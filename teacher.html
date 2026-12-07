@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Teacher · IELTS L19 · L20</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<header><h1>Teacher · <span>L19</span> · <span>L20</span></h1><a class="btn" href="./" style="text-decoration:none;display:inline-flex;align-items:center">Student page</a></header>
+<div id="status" class="status hide"></div>
+<main id="app"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="common.js"></script>
+<script>
+{
+const REPO = "Ipasslanguagehub/ielts-class";
+const API = "https://api.github.com/repos/" + REPO + "/contents/";
+const HINT = {
+  pron: "One word or phrase per line. Add a short note after a dash, e.g. think - /θ/. A line starting with Tip: becomes a tip.",
+  vocab: "One word per line with its meaning after a dash, e.g. commute - đi lại hằng ngày",
+  p1: "One question per line.",
+  p2: "First line: You should say: (optional). Then one bullet point per line."
+};
+const st = { token: store.get("gh-token") || "", pw: {}, data: {}, sha: {}, ready: false, msg: "", ttab: "class", tcls: "L20", edit: "", open: "" };
+CLASSES.forEach(c => st.pw[c] = store.get("tpw-" + c) || "");
+
+const utf8b64 = s => b64(new TextEncoder().encode(s));
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { Authorization: "Bearer " + st.token, Accept: "application/vnd.github+json", ...(opts.headers || {}) }, cache: "no-store" });
+  if (!r.ok) { const e = new Error("gh " + r.status); e.status = r.status; throw e }
+  return r.json();
+}
+async function readFile(path) {
+  const j = await gh(path + "?t=" + Date.now());
+  st.sha[path] = j.sha;
+  return JSON.parse(new TextDecoder().decode(unb64(j.content.replace(/\s/g, ""))));
+}
+const chains = {};
+function writeFile(path, makeText, label) {
+  chains[path] = (chains[path] || Promise.resolve()).then(async () => {
+    const text = await makeText();
+    const put = () => gh(path, { method: "PUT", body: JSON.stringify({ message: label, content: utf8b64(text), sha: st.sha[path] }) });
+    let j;
+    try { j = await put() } catch (e) { if (e.status === 409 || e.status === 422) { await gh(path + "?t=" + Date.now()).then(x => st.sha[path] = x.sha); j = await put() } else throw e }
+    st.sha[path] = j.content.sha; toast("Saved. Students see it in about a minute.");
+  }).catch(e => toast("Could not save (" + (e.status || "network") + "). Check the token."));
+}
+const saveClass = c => writeFile("data/" + c + ".json", async () => JSON.stringify(await encryptData(st.data[c], st.pw[c])), "Update class " + c);
+const saveLib = () => writeFile("data/lib.json", async () => JSON.stringify(lib, null, 1), "Update pronunciation and speaking");
+
+async function connect() {
+  st.msg = "Connecting…"; render();
+  try {
+    setLib(await readFile("data/lib.json"));
+    for (const c of CLASSES) {
+      const box = await readFile("data/" + c + ".json");
+      try { st.data[c] = normClass(c, await decryptData(box, st.pw[c])) } catch (e) { st.msg = "The password for " + c + " is not right."; st.ready = false; render(); return }
+    }
+    store.set("gh-token", st.token); CLASSES.forEach(c => store.set("tpw-" + c, st.pw[c]));
+    st.ready = true; st.msg = "";
+  } catch (e) { st.ready = false; st.msg = e.status === 401 || e.status === 403 || e.status === 404 ? "GitHub didn't accept that token. Check it has Contents read and write access to the ielts-class repository." : "Can't reach GitHub. Check your internet." }
+  render();
+}
+
+function setupHTML() {
+  return `<section class="card" style="max-width:560px"><h2>Sign in</h2>
+  <p class="note">Saving changes uses your GitHub access token, so only you can change the class data. Everything stays in this browser only.</p>
+  <form class="form" id="fSetup">
+   <label for="tok">GitHub access token</label><input id="tok" type="password" value="${esc(st.token)}" autocomplete="off" required>
+   ${CLASSES.map(c => `<label for="p-${c}">Class ${c} password</label><input id="p-${c}" type="password" value="${esc(st.pw[c])}" required>`).join("")}
+   <div><button class="pri" type="submit">Open teacher page</button></div>
+   ${st.msg ? `<p class="note" style="color:var(--red)">${esc(st.msg)}</p>` : ""}
+  </form></section>`;
+}
+
+function classHTML() {
+  const c = st.tcls, d = st.data[c], list = sortStudents(d.students);
+  const tasks = [...d.tasks].sort((a, b) => (b.due || "").localeCompare(a.due || ""));
+  return `<div class="classes">${CLASSES.map(x => `<button class="cls ${c === x ? "on" : ""}" data-tcls="${x}">${x}<small>${st.data[x].students.length} students · ${st.data[x].tasks.length} tasks</small></button>`).join("")}</div>
+  <section class="card"><h2>Homework for ${esc(c)}</h2>
+   <form class="form" id="fTask"><div class="grid2"><input id="tTitle" placeholder="Task, e.g. Speaking Part 2: Describe an app" required><input id="tDue" type="date" aria-label="Due date"></div>
+   <input id="tNote" placeholder="Note for students (optional)"><div><button class="pri" type="submit">Add homework</button></div></form>
+   <div style="margin-top:12px">${tasks.length ? tasks.map(t => { const n = list.filter(s => d.done?.[t.id]?.[s.id]).length;
+     return `<details class="task" data-open="${esc(t.id)}" ${st.open === t.id ? "open" : ""}><summary><span class="t" style="flex:1"><b>${esc(t.title)}</b>${t.due ? ` <span class="due">· due ${fmtDate(t.due)}</span>` : ""}</span><span class="count">${n}/${list.length} done</span></summary>
+     ${t.note ? `<p class="note">${esc(t.note)}</p>` : ""}
+     <div class="inline"><button type="button" data-all="${esc(t.id)}">Tick everyone</button><button type="button" data-none="${esc(t.id)}">Clear ticks</button><button type="button" class="del" data-deltask="${esc(t.id)}">Delete task</button></div>
+     <div class="ticks">${list.map(s => `<label><input type="checkbox" data-tick="${esc(t.id)}" data-s="${esc(s.id)}" ${d.done?.[t.id]?.[s.id] ? "checked" : ""}>${esc(full(s))}</label>`).join("") || `<span class="note">Add students first.</span>`}</div></details>` }).join("") : `<p class="note">No homework yet. Add the first task above.</p>`}</div>
+  </section>
+  <section class="card"><h2>Students in ${esc(c)} (${list.length})</h2>
+   <form class="inline" id="fOne"><input id="sGiven" placeholder="Family and middle name, e.g. Nguyễn Thị Hương"><input id="sFirst" placeholder="First name, e.g. Giang" required><button class="pri" type="submit">Add student</button></form>
+   <div class="scroll" style="margin-top:12px"><table><thead><tr><th>#</th><th>Family and middle name</th><th>First name</th><th></th></tr></thead><tbody>
+   ${list.map((s, i) => `<tr><td class="n">${i + 1}</td><td><input value="${esc(s.given)}" data-edit="${esc(s.id)}" data-f="given" aria-label="Family and middle name"></td><td><input value="${esc(s.first)}" data-edit="${esc(s.id)}" data-f="first" aria-label="First name"></td><td><button class="del" data-delstu="${esc(s.id)}">Remove</button></td></tr>`).join("") || `<tr><td colspan="4" class="note">No students yet.</td></tr>`}
+   </tbody></table></div>
+   <details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:600">Paste a whole class list</summary>
+   <form class="form" id="fPaste"><p class="note" style="margin:0">One student per line, copied from Excel or Word. A tab between the family/middle name and the first name is used if present; otherwise the last word is the first name. Names already in the class are skipped.</p>
+   <textarea id="paste"></textarea><div><button class="pri" type="submit">Add these students</button></div></form></details>
+  </section>`;
+}
+function libEditor(k) {
+  const items = lib[k];
+  return `<section class="card"><h2>${KINDS[k]} (${items.length})</h2><p class="note">${HINT[k]} Both classes see the same content.</p>
+  ${items.map(it => st.edit === it.id ? editForm(k, it) : `<div class="row" style="border-bottom:1px solid var(--rule)"><div class="t"><b>${esc(it.title)}</b><div class="note">${it.lines.length} lines</div></div><button data-edititem="${esc(it.id)}">Edit</button><button class="del" data-delitem="${esc(it.id)}">Delete</button></div>`).join("")}
+  ${st.edit === "new" ? editForm(k, { id: "new", title: "", lines: [] }) : `<div style="margin-top:12px"><button class="pri" data-edititem="new">Add ${k === "p2" ? "cue card" : "topic"}</button></div>`}</section>
+  <section class="card"><h2>Preview</h2>${k === "pron" ? pronHTML() : (ui.sub = k, speakHTML())}</section>`;
+}
+function editForm(k, it) {
+  return `<form class="form card" id="fItem" data-id="${esc(it.id)}"><input id="iTitle" value="${esc(it.title)}" placeholder="${k === "p2" ? "Describe a person who taught you a new skill" : "Topic, e.g. Hometown"}" required>
+  <textarea id="iBody" placeholder="${esc(HINT[k])}">${esc(it.lines.join("\n"))}</textarea><div class="inline"><button class="pri" type="submit">Save</button><button type="button" data-edititem="">Cancel</button></div></form>`;
+}
+function render() {
+  if (!st.ready) { $("#app").innerHTML = setupHTML(); return }
+  const tabs = `<div class="tabs">${[["class", "Classes and homework"], ["pron", "Pronunciation"], ["vocab", "Vocabulary"], ["p1", "Part 1"], ["p2", "Part 2"]].map(([k, l]) => `<button data-ttab="${k}" class="${st.ttab === k ? "on" : ""}">${l}</button>`).join("")}<button data-signout="1">Sign out</button></div>`;
+  $("#app").innerHTML = tabs + (st.ttab === "class" ? classHTML() : libEditor(st.ttab));
+}
+ui.rerender = render;
+
+function parseLine(line) {
+  if (!line.trim()) return null;
+  let given, first;
+  if (line.includes("\t")) { const p = line.split("\t").map(clean).filter(Boolean); first = p.pop() || ""; given = p.join(" ") }
+  else { const p = clean(line).split(" "); first = p.pop(); given = p.join(" ") }
+  return first ? { id: uid(), given, first } : null;
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !st.ready) return;
+  const c = st.tcls, d = st.data[c];
+  if (b.dataset.signout) { store.del("gh-token"); CLASSES.forEach(x => store.del("tpw-" + x)); st.token = ""; CLASSES.forEach(x => st.pw[x] = ""); st.ready = false; render(); return }
+  if (b.dataset.tcls) { st.tcls = b.dataset.tcls; render(); return }
+  if (b.dataset.ttab) { st.ttab = b.dataset.ttab; st.edit = ""; render(); return }
+  if (b.dataset.edititem !== undefined) { st.edit = b.dataset.edititem; render(); document.getElementById("iTitle")?.focus(); return }
+  if (b.dataset.delitem) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return } lib[st.ttab] = lib[st.ttab].filter(x => x.id !== b.dataset.delitem); saveLib(); render(); return }
+  if (b.dataset.all || b.dataset.none) { const id = b.dataset.all || b.dataset.none; d.done[id] = {}; if (b.dataset.all) d.students.forEach(s => d.done[id][s.id] = true); st.open = id; saveClass(c); render(); return }
+  if (b.dataset.deltask) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return } d.tasks = d.tasks.filter(x => x.id !== b.dataset.deltask); delete d.done[b.dataset.deltask]; saveClass(c); render(); return }
+  if (b.dataset.delstu) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again"; return } d.students = d.students.filter(s => s.id !== b.dataset.delstu); Object.values(d.done).forEach(m => delete m[b.dataset.delstu]); saveClass(c); render(); return }
+});
+let tickT;
+document.addEventListener("change", e => {
+  const el = e.target; if (!st.ready) return; const c = st.tcls, d = st.data[c];
+  if (el.dataset.tick) {
+    const m = d.done[el.dataset.tick] = d.done[el.dataset.tick] || {}; if (el.checked) m[el.dataset.s] = true; else delete m[el.dataset.s]; st.open = el.dataset.tick;
+    el.closest("details").querySelector(".count").textContent = d.students.filter(s => m[s.id]).length + "/" + d.students.length + " done";
+    clearTimeout(tickT); tickT = setTimeout(() => saveClass(c), 1500); return
+  }
+  if (el.dataset.edit) { const s = d.students.find(x => x.id === el.dataset.edit), v = clean(el.value); if (!s || (el.dataset.f === "first" && !v)) { render(); return } if (s[el.dataset.f] !== v) { s[el.dataset.f] = v; saveClass(c) } }
+});
+document.addEventListener("toggle", e => { if (e.target.matches?.("details.task") && e.target.open) st.open = e.target.dataset.open }, true);
+document.addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target.id;
+  if (f === "fSetup") { st.token = clean($("#tok").value); CLASSES.forEach(c => st.pw[c] = $("#p-" + c).value); connect(); return }
+  const c = st.tcls, d = st.data[c];
+  if (f === "fItem") {
+    const k = st.ttab, title = clean($("#iTitle").value); if (!title) return; const lines = $("#iBody").value.split(/\r?\n/).map(clean).filter(Boolean);
+    const id = e.target.dataset.id; if (id === "new") lib[k].push({ id: uid(), title, lines }); else { const it = lib[k].find(x => x.id === id); if (it) { it.title = title; it.lines = lines } }
+    st.edit = ""; saveLib(); render(); return
+  }
+  if (f === "fTask") { const title = clean($("#tTitle").value); if (!title) return; d.tasks.push({ id: uid(), title, due: $("#tDue").value || "", note: clean($("#tNote").value), created: today() }); saveClass(c); render(); return }
+  if (f === "fOne") { const first = clean($("#sFirst").value); if (!first) return; d.students.push({ id: uid(), given: clean($("#sGiven").value), first }); saveClass(c); render(); $("#sGiven").focus(); return }
+  if (f === "fPaste") {
+    const have = new Set(d.students.map(s => full(s).toLowerCase())); let n = 0, skip = 0;
+    $("#paste").value.split(/\r?\n/).forEach(l => { const s = parseLine(l); if (!s) return; const key = full(s).toLowerCase(); if (have.has(key)) { skip++; return } have.add(key); d.students.push(s); n++ });
+    if (n) saveClass(c); render(); toast(`Added ${n} student${n === 1 ? "" : "s"}${skip ? `, skipped ${skip} already listed` : ""}`)
+  }
+});
+
+render();
+if (st.token && CLASSES.every(c => st.pw[c])) connect();
+}
+</script>
+</body>
+</html>
