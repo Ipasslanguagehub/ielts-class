@@ -2,7 +2,7 @@
 // and sends a result to the teacher's report when an assigned exercise is finished.
 // Data is kept in the Google Sheet through the Worker (/class). See teacher.html for the teacher side.
 (function(){
-  const URL_ = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) || 'https://ielts082026.dothithanhdung.workers.dev').replace(/\/+$/, '') + '/class';
+  const URL_ = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) || 'https://ielts-l19-l20.dothithanhdung.workers.dev').replace(/\/+$/, '') + '/class';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const student = () => { try{ const s = JSON.parse(localStorage.getItem('rs_student')||'null'); return s && s.name && s.cls ? s : null; }catch(e){ return null; } };
   const CACHE = 'asg_cache_v1';

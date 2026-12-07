@@ -1,0 +1,52 @@
+// Student accounts for the IELTS L19 · L20 site. Only students listed here can log in.
+// Passwords are NOT stored here – only a fingerprint (SHA-256 of "username:password").
+// Username = full name, lowercase, no accents, no spaces (a class number is added when two students share a name).
+// When a student changes their password, the new fingerprint is kept in the Google Sheet tab "Accounts".
+// The Cloudflare Worker ielts-l19-l20 reads this file to know the students and their starting password.
+window.LESSON_ACCOUNTS = [
+// Class L19
+  {user:"luukhanhlinh19", name:"Lưu Khánh Linh", cls:"L19", hash:"100c6ad7026add0b06961d0f08dd6d00826e856ee79066ac8c22e67008f76fe6"},
+  {user:"nguyenhoangson", name:"Nguyễn Hoàng Sơn", cls:"L19", hash:"56ce9499470a9d497408e30a73b05f6c3c148ca750b5e5eb5723108e630faadc"},
+  {user:"daoducminh", name:"Đào Đức Minh", cls:"L19", hash:"1ab82243cbb3a672911990e7c8e2d1143770702b0da35a88d2d9daf629510711"},
+  {user:"phanthaoanh", name:"Phan Thảo Anh", cls:"L19", hash:"c47b9a4ed4ef31bdedc2ca2107b2f6391c8444277ca6a6387664a2b1f9f07255"},
+  {user:"doquochung", name:"Đỗ Quốc Hưng", cls:"L19", hash:"4821fdc3813bb47fac32a6d2e7608f5030ab3c0e042ad767d188729e2f964716"},
+  {user:"ngobaochau", name:"Ngô Bảo Châu", cls:"L19", hash:"7b91207b90d939439c9220d7e1f0faba38846c043a7f7f140c2216549ee29f2f"},
+  {user:"domanhdung", name:"Đỗ Mạnh Dũng", cls:"L19", hash:"5d76f66bb39abd8edea82cd79c9b696d5c734b45e814066778b0aed2095bb66d"},
+  {user:"phamhuonggiang", name:"Phạm Hương Giang", cls:"L19", hash:"3bdb46bb51445d4122416ec7648d03e4b919c1c771588f6de4c547a51605e689"},
+  {user:"phamtuandung", name:"Phạm Tuấn Dũng", cls:"L19", hash:"324cd87019c85c532b0e10bdd3bf2c0a68f6f92fe0ed4ad4b8cc42c697a5dbd3"},
+  {user:"phandieuanh", name:"Phan Diệu Anh", cls:"L19", hash:"11a6bd4f6a5128b7ca02835c328c1868c06afb915fc5478101bff28e1d0ed04f"},
+  {user:"lethuychi", name:"Lê Thuỳ Chi", cls:"L19", hash:"a838f0e55513e6d7b8e4433d43252f6f6615c8faced6b96b66efa5c3ac1ee81c"},
+  {user:"nguyenkhanhlinh", name:"Nguyễn Khánh Linh", cls:"L19", hash:"24f11ea7ded7cc7afb814d75908d9adb50d5af87a36b9f4be5a510f3e1481d08"},
+  {user:"nguyenbaohan", name:"Nguyễn Bảo Hân", cls:"L19", hash:"4f7dea2b659b1701a1ca7d943171509c4d70bc83d369f0180c232aa696a9a07d"},
+  {user:"tranminhngoc", name:"Trần Minh Ngọc", cls:"L19", hash:"378f64d6c763b005b2c02c057240571c179989b9ad3a1b021e987009e44c16e1"},
+  {user:"maianhduong", name:"Mai Ánh Dương", cls:"L19", hash:"fbe14c0ea58b7583770d350784808e9524edf8f94208ca81ac557bb3ce846634"},
+  {user:"nguyendangiang", name:"Nguyễn Đan Giang", cls:"L19", hash:"b2dd2a99b8d1b7e7ff29c6a7fd229ce1b353fc6d5fecb69fec2f7121a878da90"},
+  {user:"nguyenngocminhanh", name:"Nguyễn Ngọc Minh Anh", cls:"L19", hash:"b2797d6b765861617bada55bb09bcc7490774e5aade5b073e9337242585fee20"},
+  {user:"phanyenchi", name:"Phan Yến Chi", cls:"L19", hash:"904475b3cc00b12c4e8da70c089a9203b18b5a9ea615677e021d8fcdc7a0c907"},
+  {user:"ngobaongoc", name:"Ngô Bảo Ngọc", cls:"L19", hash:"c78f805ee864771ad507aeaeaed5ef53d9e13c1d92b240a6e2f733c2fb7719c2"},
+// Class L20
+  {user:"leducthinh", name:"Lê Đức Thịnh", cls:"L20", hash:"749b5f0715f87c095a6c03482edecc46e8f68f8654f0071cac7bf71bf4c3a708"},
+  {user:"nguyenquanghuy", name:"Nguyễn Quang Huy", cls:"L20", hash:"31ac5a120e53cf43980e04bfecc9b0fcc29311b8e56495ce15ea04889de12591"},
+  {user:"nguyenquockhanh", name:"Nguyễn Quốc Khánh", cls:"L20", hash:"e2a3772188f8b28193e88b429a8ce2258ee9795f5306b6fdd37017c37fef6a6e"},
+  {user:"tranthianhduong", name:"Trần Thị Ánh Dương", cls:"L20", hash:"ec95505d73d64246c736d9c03481d46c0945deaa0fe59baea1616e86244c40a7"},
+  {user:"hathithuthao", name:"Hà Thị Thu Thảo", cls:"L20", hash:"2428ca4857c038bf63e1c7c9410a5315ff8be944db341945ae958fb9df9ae4ae"},
+  {user:"dotranxuananh", name:"Đỗ Trần Xuân Anh", cls:"L20", hash:"1e848b33e2ae3e02365419e7a73c9dbc790dc20465322823c5fa7612152a9927"},
+  {user:"phamkhanhha", name:"Phạm Khánh Hà", cls:"L20", hash:"c949b7c93ce82fcb080c9ec39d50fb89ad44ad165adfe8e89e86884da8e23ea0"},
+  {user:"trieuthuhuong", name:"Triệu Thu Hương", cls:"L20", hash:"bb3d0d89e451a959be2c883dd1545cced7cb0a1adb0be9dec1fdf913f5c2bbad"},
+  {user:"nguyenhoanglinh", name:"Nguyễn Hoàng Linh", cls:"L20", hash:"63291d5dbf4f43da2ad8052aa2acdf5780855ddd1bec81efed39d9fc36d22d6d"},
+  {user:"phamkhanhngoc", name:"Phạm Khánh Ngọc", cls:"L20", hash:"b0ce88d77dd670b0ec0a8427c1870f1de475b11112c9a0c0b58425d8e2e09294"},
+  {user:"trannguyennhuquynh", name:"Trần Nguyễn Như Quỳnh", cls:"L20", hash:"82d3d65aff4ad97f8a723544ab81f30e89c74d4fc58cd3e806a80e62432727f1"},
+  {user:"tranngocanhduong", name:"Trần Ngọc Ánh Dương", cls:"L20", hash:"4e0ab1f944dfa472cf84203121eb9fd2b3a0bcb951b17955536924427e68e1d3"},
+  {user:"lebaochau", name:"Lê Bảo Châu", cls:"L20", hash:"0b1b83751e080bd5a7caa04cb92e646b6d0fe09855bd21617d72f539a2f7c3ea"},
+  {user:"tranthanhloc", name:"Trần Thành Lộc", cls:"L20", hash:"4cac75fed5867f63fa87fcae0d755b71c75eaf214a7a9b24681d31b9cdb12d40"},
+  {user:"nguyenthuyduong", name:"Nguyễn Thuỳ Dương", cls:"L20", hash:"14f0d76fad611049355fa60965d5e2ba1709235fae63397b4cf1f285566f3a48"},
+  {user:"trandangphuchung", name:"Trần Đăng Phúc Hưng", cls:"L20", hash:"d6a44c4fa93899017dca398ee8f933cc08828304575c161b24a4e35fb9bcd0bf"},
+  {user:"nguyentruongphuc", name:"Nguyễn Trường Phúc", cls:"L20", hash:"ff1b5bb9f083bf29dcadda763431b14dd1b4e945c9f4e75a0989f1c698aafd23"},
+  {user:"nguyenhuyentrang", name:"Nguyễn Huyền Trang", cls:"L20", hash:"ada598d9123fef589b5cd0fd68d26db99dd4a562f1016b20131dea2f1fd2f226"},
+  {user:"tranchicong", name:"Trần Chí Công", cls:"L20", hash:"dca3b74f2cc304023ca1fb13dd6ed9847d7ce985379714123fdc73d5f4fbd975"},
+  {user:"hoangthihonganh", name:"Hoàng Thị Hồng Anh", cls:"L20", hash:"3db7a66ac21002610f5e2392ab6ae0d4004fd20eb0319d30458adc3399633e41"},
+  {user:"luukhanhlinh20", name:"Lưu Khánh Linh", cls:"L20", hash:"7c50dba03d09ae4d719a71d60d1119a9ead129629a1cdeef5ce30ff955c61f73"},
+  {user:"daokhanhlinh", name:"Đào Khánh Linh", cls:"L20", hash:"0965704eb3c39d670f977fc1977f49367b103d61b6e8f8e0e6259b75d8926b1a"},
+  {user:"phamthanhhien", name:"Phạm Thanh Hiền", cls:"L20", hash:"3f2ec79b666545ce182768ff40d3134f3a3333168fe33aef3499848ad1ee4ff5"},
+  {user:"nguyenthihuonggiang", name:"Nguyễn Thị Hương Giang", cls:"L20", hash:"4b1b11461cc45a67bf7c7e7514e9109e8593034f468c29fd101b09e9af26f0d0"},
+];

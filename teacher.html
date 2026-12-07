@@ -27,8 +27,7 @@ const HINT = {
   p1: "One question per line.",
   p2: "First line: You should say: (optional). Then one bullet point per line."
 };
-const st = { token: store.get("gh-token") || "", pw: {}, data: {}, sha: {}, ready: false, msg: "", ttab: "class", tcls: "L20", edit: "", open: "" };
-CLASSES.forEach(c => st.pw[c] = store.get("tpw-" + c) || "");
+const st = { token: store.get("gh-token") || "", data: {}, sha: {}, ready: false, msg: "", ttab: "class", tcls: "L20", edit: "", open: "" };
 
 const utf8b64 = s => b64(new TextEncoder().encode(s));
 async function gh(path, opts = {}) {
@@ -51,17 +50,16 @@ function writeFile(path, makeText, label) {
     st.sha[path] = j.content.sha; toast("Saved. Students see it in about a minute.");
   }).catch(e => toast("Could not save (" + (e.status || "network") + "). Check the token."));
 }
-const saveClass = c => writeFile("data/" + c + ".json", async () => JSON.stringify(await encryptData(st.data[c], st.pw[c])), "Update class " + c);
+const saveClass = c => writeFile("data/" + c + ".json", async () => JSON.stringify(st.data[c], null, 1), "Update class " + c);
 const saveLib = () => writeFile("data/lib.json", async () => JSON.stringify(lib, null, 1), "Update pronunciation and speaking");
 
 async function connect() {
   st.msg = "Connecting…"; render();
   try {
     for (const c of CLASSES) {
-      const box = await readFile("data/" + c + ".json");
-      try { st.data[c] = normClass(c, await decryptData(box, st.pw[c])) } catch (e) { st.msg = "The password for " + c + " is not right."; st.ready = false; render(); return }
+      st.data[c] = normClass(c, await readFile("data/" + c + ".json"));
     }
-    store.set("gh-token", st.token); CLASSES.forEach(c => store.set("tpw-" + c, st.pw[c]));
+    store.set("gh-token", st.token);
     st.ready = true; st.msg = "";
   } catch (e) { st.ready = false; st.msg = e.status === 401 || e.status === 403 || e.status === 404 ? "GitHub didn't accept that token. Check it has Contents read and write access to the ielts-class repository." : "Can't reach GitHub. Check your internet." }
   render();
@@ -69,10 +67,9 @@ async function connect() {
 
 function setupHTML() {
   return `<section class="card" style="max-width:560px"><h2>Sign in</h2>
-  <p class="note">Saving changes uses your GitHub access token, so only you can change the class data. Everything stays in this browser only.</p>
+  <p class="note">Saving changes uses your GitHub access token, so only you can change the class data. The token stays in this browser only.</p>
   <form class="form" id="fSetup">
    <label for="tok">GitHub access token</label><input id="tok" type="password" value="${esc(st.token)}" autocomplete="off" required>
-   ${CLASSES.map(c => `<label for="p-${c}">Class ${c} password</label><input id="p-${c}" type="password" value="${esc(st.pw[c])}" required>`).join("")}
    <div><button class="pri" type="submit">Open teacher page</button></div>
    ${st.msg ? `<p class="note" style="color:var(--red)">${esc(st.msg)}</p>` : ""}
   </form></section>`;
@@ -96,6 +93,7 @@ function classHTML() {
    <div class="scroll" style="margin-top:12px"><table><thead><tr><th>#</th><th>Family and middle name</th><th>First name</th><th></th></tr></thead><tbody>
    ${list.map((s, i) => `<tr><td class="n">${i + 1}</td><td><input value="${esc(s.given)}" data-edit="${esc(s.id)}" data-f="given" aria-label="Family and middle name"></td><td><input value="${esc(s.first)}" data-edit="${esc(s.id)}" data-f="first" aria-label="First name"></td><td><button class="del" data-delstu="${esc(s.id)}">Remove</button></td></tr>`).join("") || `<tr><td colspan="4" class="note">No students yet.</td></tr>`}
    </tbody></table></div>
+   <p class="note">A new student also needs a log-in account. Ask Claude to add it and make a password.</p>
    <details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:600">Paste a whole class list</summary>
    <form class="form" id="fPaste"><p class="note" style="margin:0">One student per line, copied from Excel or Word. A tab between the family/middle name and the first name is used if present; otherwise the last word is the first name. Names already in the class are skipped.</p>
    <textarea id="paste"></textarea><div><button class="pri" type="submit">Add these students</button></div></form></details>
@@ -130,7 +128,7 @@ function parseLine(line) {
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || !st.ready) return;
   const c = st.tcls, d = st.data[c];
-  if (b.dataset.signout) { store.del("gh-token"); CLASSES.forEach(x => store.del("tpw-" + x)); st.token = ""; CLASSES.forEach(x => st.pw[x] = ""); st.ready = false; render(); return }
+  if (b.dataset.signout) { store.del("gh-token"); st.token = ""; st.ready = false; render(); return }
   if (b.dataset.tcls) { st.tcls = b.dataset.tcls; render(); return }
   if (b.dataset.ttab) { st.ttab = b.dataset.ttab; st.edit = ""; render(); return }
   if (b.dataset.edititem !== undefined) { st.edit = b.dataset.edititem; render(); document.getElementById("iTitle")?.focus(); return }
@@ -152,7 +150,7 @@ document.addEventListener("change", e => {
 document.addEventListener("toggle", e => { if (e.target.matches?.("details.task") && e.target.open) st.open = e.target.dataset.open }, true);
 document.addEventListener("submit", e => {
   e.preventDefault(); const f = e.target.id;
-  if (f === "fSetup") { st.token = clean($("#tok").value); CLASSES.forEach(c => st.pw[c] = $("#p-" + c).value); connect(); return }
+  if (f === "fSetup") { st.token = clean($("#tok").value); connect(); return }
   const c = st.tcls, d = st.data[c];
   if (f === "fItem") {
     const k = st.ttab, title = clean($("#iTitle").value); if (!title) return; const lines = $("#iBody").value.split(/\r?\n/).map(clean).filter(Boolean);
@@ -169,7 +167,7 @@ document.addEventListener("submit", e => {
 });
 
 render();
-if (st.token && CLASSES.every(c => st.pw[c])) connect();
+if (st.token) connect();
 }
 </script>
 </body>

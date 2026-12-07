@@ -1,1 +1,127 @@
-{"v":1,"salt":"UJEzb/5ftrZ5Mu5roeysTQ==","iv":"sNc/lgXiID38DtX7","ct":"zF8ZSGU5QqHFIywulcIgoMlJ7qbBeHF739ODiQYBACbwMQzHeCULTXpCauCzewg+vKVdo0w5yCd3Dfm2egv3ZUn8dCXGsHkxBojM2CV2EtLBLh4FDbCEgeqPQBBykl0fiLQ6c7G4upSw/K8RUbqqKQKzioskOQth28ehgXHMncx5AHvCt2D/K+zV6n6tNrJC76SsCQKMDl2yQiY9LIJ21f0i6A3lya1pc3ZPg9PL2xCvgRqw7YsE7Df3MdgqiiH0h7yOL0jNhYREgd8Y7g1qAhePHwz5E+9MLG+/nvT3v9ILRr5qkFmgAsf6h1IikL5uUpJb2vRnuFLneZ9mq9M9c4TujspJAYVqQEJQefuyKGMLfZiN0YTgf1Y3Xt4zOTjluYsJgMTeC6Z80Ay1+clRDjQh7kalw+72AJlsh0At/1LXhtKLkWHDC7WpcB1nqa3xcs8WaHmqCAXLk8Ydt9s6SkETQzpQXBw2XaI/AM9p1BB+0V3XUk0YzBjrD1uCjynNp2vitnLTk600a7ptGuk3HXUj4qjFPTfSVmJzSdIzX70MQMyOixj+604M1cv8kI+SpvRJcUmMldOb2w/lDYTtNnEqLZYo+op2bFbRBUWYMdIE3fRE7BUjdnv3qkBDstZacy4LTN/HLfnypTRWPMKxzmuZRB8SvxDvOIo+iKEkwCMrAqS2kTIbiczmHkAgjyxqgjTUCcEp8ty7B23BtA2fyZnw7hB3RYcCrNCENcZjPQxPqiDNk2ZPVSuY+BKZjF2xSXZJNsKS7mzkFPc86o5jfQ4n+hLkau1PwLiZi97QJzs+2x9UvCbz51rvUdEHxvOJvh2vrJFFS7t+9veabs/DimGgXLqG2/FrtpzDlUtTo24IvcC8668hXjc+OOKdvfJ5Kz340YNVCpiwcYomWjalaO5nHS4vf0gquuSnPDu0CCLgLVCE4PzRsjerLKCQcIQA0GzW3YayF2Nr1jaq0Ra/bL4WlfD4xnhv/yKxPn+MJ78ULU7IvadhH+Z2hM13/3DKSby5AGpwm0pD4Itih4NA/OlyiDD7wsW6DH0/OCB6l2+IYQPl8dEPYQVb/21tKBXJGjzpZVCzaAEATUK6kERw0DbFelxhJ3fr/vyblnflpZAbSoewP2F7yeCBi6GtI1B6Uor8JMcKMshDY/fc1AkAlgcQOmyU1izjTrh0CFHpynRjFh6xkCIECae0ifH2+WyHYBDeOAtqZWulweH4JNrjMd4aaSp6prAdGmOdChMxLPUGOf0o8Q/l/F00YIFWWg38ICPvZvHBf4a0eoqAmf8bLHW/6b7EPOYrhB/NmA5LZAcxbSRYuHT5kVlREr8QlHUNz87FImduhnOTHKbgGiABb/CIX6aICF4QWheZunzlWGPbzOXIr3kbLPXXn9Fvg1AnKE7KgvpRVzAA0fSWhhdWjoRXrCWO1oxso8qXv72fKlY2enRIOW896GWqvC+KJuzWigEIs0kPtiHIO/CSYK2z7LtK0LKzWMSb42x/5GcdjCSOSYEdLAja3gIDRgt4gXIvqVWiPzYtiPTa3+/Tp4pjizwvzLiOVXfrDCa35ImptclhEofWydNgg4FBsPBvlTSrK/hCSXB77W29s6YWtJMEluccWP/fbq9EKL9enEhwsyXDMcjYLRSozwFzwo2i9SC45aPluGeNm9wZEIy7904XjaLwQLW2/H2xO26SPEZFy0xjeEj6Qu6mZCiWe8ywqvpBUwOOm1uEepMuaPBpT2SHoFjlpcYACq7J1xxsQGjrjLjwqeBSn1fQfeLgzwKWQj+Bpyc+HVLpyplhauePZWTrpnUZOdtA4spKh8iu5xwU+MDXR9J+gHpr"}
+{
+ "name": "L20",
+ "students": [
+  {
+   "id": "a01",
+   "given": "Lê Đức",
+   "first": "Thịnh"
+  },
+  {
+   "id": "a02",
+   "given": "Nguyễn Quang",
+   "first": "Huy"
+  },
+  {
+   "id": "a03",
+   "given": "Nguyễn Quốc",
+   "first": "Khánh"
+  },
+  {
+   "id": "a04",
+   "given": "Trần Thị Ánh",
+   "first": "Dương"
+  },
+  {
+   "id": "a05",
+   "given": "Hà Thị Thu",
+   "first": "Thảo"
+  },
+  {
+   "id": "a06",
+   "given": "Đỗ Trần Xuân",
+   "first": "Anh"
+  },
+  {
+   "id": "a07",
+   "given": "Phạm Khánh",
+   "first": "Hà"
+  },
+  {
+   "id": "a08",
+   "given": "Triệu Thu",
+   "first": "Hương"
+  },
+  {
+   "id": "a09",
+   "given": "Nguyễn Hoàng",
+   "first": "Linh"
+  },
+  {
+   "id": "a10",
+   "given": "Phạm Khánh",
+   "first": "Ngọc"
+  },
+  {
+   "id": "a11",
+   "given": "Trần Nguyễn Như",
+   "first": "Quỳnh"
+  },
+  {
+   "id": "a12",
+   "given": "Trần Ngọc Ánh",
+   "first": "Dương"
+  },
+  {
+   "id": "a13",
+   "given": "Lê Bảo",
+   "first": "Châu"
+  },
+  {
+   "id": "a14",
+   "given": "Trần Thành",
+   "first": "Lộc"
+  },
+  {
+   "id": "a15",
+   "given": "Nguyễn Thuỳ",
+   "first": "Dương"
+  },
+  {
+   "id": "a16",
+   "given": "Trần Đăng Phúc",
+   "first": "Hưng"
+  },
+  {
+   "id": "a17",
+   "given": "Nguyễn Trường",
+   "first": "Phúc"
+  },
+  {
+   "id": "a18",
+   "given": "Nguyễn Huyền",
+   "first": "Trang"
+  },
+  {
+   "id": "a19",
+   "given": "Trần Chí",
+   "first": "Công"
+  },
+  {
+   "id": "a20",
+   "given": "Hoàng Thị Hồng",
+   "first": "Anh"
+  },
+  {
+   "id": "a21",
+   "given": "Lưu Khánh",
+   "first": "Linh"
+  },
+  {
+   "id": "a22",
+   "given": "Đào Khánh",
+   "first": "Linh"
+  },
+  {
+   "id": "a23",
+   "given": "Phạm Thanh",
+   "first": "Hiền"
+  },
+  {
+   "id": "a24",
+   "given": "Nguyễn Thị Hương",
+   "first": "Giang"
+  }
+ ],
+ "tasks": [],
+ "done": {}
+}

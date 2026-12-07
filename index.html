@@ -11,83 +11,101 @@
 <body>
 <div class="wrap">
 <header><h1>IELTS <span>L19</span> · <span>L20</span></h1></header>
-<div id="status" class="status hide"></div>
 <main id="app"></main>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<script>window.ROLL_SPEAK_CONFIG = {aiUrl: "https://ielts-l19-l20.dothithanhdung.workers.dev"};</script>
+<script src="accounts.js"></script>
 <script src="common.js"></script>
 <script>
 {
-const st = { cls: store.get("cls") || "", me: store.get("me") || "", tab: store.get("tab") || "hw", data: null, err: "", loading: false };
-const key = s => clean(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
-const pwOf = c => store.get("pw-" + c) || "";
-let libLoaded = false;
-
-async function loadLib() {
-  try { const r = await fetch("data/lib.json?t=" + Date.now(), { cache: "no-store" }); setLib(await r.json()); libLoaded = true } catch (e) { }
-}
-async function loadClass(c, pw, typedName) {
-  pw = String(pw || "").trim();
-  st.loading = true; st.err = ""; render();
+const AI_URL = window.ROLL_SPEAK_CONFIG.aiUrl;
+const ACCOUNTS = (window.LESSON_ACCOUNTS || []).filter(a => CLASSES.includes(a.cls));
+const uname = n => String(n).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]/g, "");
+const key = s => uname(s);
+async function sha256(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("") }
+async function accountCall(body) {
   try {
-    const r = await fetch("data/" + c + ".json?t=" + Date.now(), { cache: "no-store" });
-    if (!r.ok) throw new Error("net");
-    const box = await r.json();
-    let d = null;
-    try { d = normClass(c, await decryptData(box, pw)) } catch (e) { st.data = null; store.del("pw-" + c); st.err = "That password is not right. Check capital letters and try again." }
-    if (d && typedName !== undefined) {
-      const k = key(typedName), hit = d.students.filter(s => key(full(s)) === k);
-      if (hit.length === 1) { st.me = hit[0].id; store.set("me", st.me) }
-      else { st.data = null; st.err = "We couldn't find that name in class " + c + ". Type your full name as your teacher has it, for example Nguyễn Thị Hương Giang."; d = null }
-    }
-    if (d) { st.data = d; store.set("pw-" + c, pw); setRS() }
-  } catch (e) { st.data = null; st.err = "Can't reach the class list. Check your internet and try again." }
-  st.loading = false; render();
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
+    const r = await fetch(AI_URL + "/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    clearTimeout(t); return await r.json();
+  } catch (e) { return null }
+}
+let student = null;
+try { const s = JSON.parse(store.get("rs_student") || "null"); if (s && s.auth === "p1" && ACCOUNTS.some(a => a.user === s.user && a.cls === s.cls)) student = s } catch (e) { }
+const st = { data: null, err: "", busy: false, pwOpen: false, pwMsg: "" };
+
+async function loadClass() {
+  if (!student) return;
+  try { const r = await fetch("data/" + student.cls + ".json?t=" + Date.now(), { cache: "no-store" }); st.data = normClass(student.cls, await r.json()) }
+  catch (e) { st.data = null; st.err = "Can't load the homework list. Check your internet." }
+  render();
 }
 
-function setRS() {
-  const me = st.data && st.data.students.find(s => s.id === st.me);
-  if (me) store.set("rs_student", JSON.stringify({ user: key(full(me)).replace(/[^a-z0-9]/g, ""), name: full(me), cls: st.cls, auth: "p1" }));
+function loginHTML() {
+  return `<section class="card" style="max-width:460px"><h2>Log in</h2>
+  <p class="note">Your username is your full name with no accents or spaces, for example nguyenthihuonggiang. Your teacher gives you your password.</p>
+  <form class="form" id="fLogin"><label for="un">Username</label><input id="un" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+  <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+  <div><button class="pri" type="submit" ${st.busy ? "disabled" : ""}>${st.busy ? "Checking…" : "Log in"}</button></div>${st.err ? `<p class="note" style="color:var(--red)">${esc(st.err)}</p>` : ""}</form></section>`;
+}
+function pwHTML() {
+  return `<section class="card" style="max-width:460px"><h2>Change your password</h2><form class="form" id="fPw">
+  <label for="p0">Current password</label><input id="p0" type="password" autocomplete="current-password" required>
+  <label for="p1">New password (at least 6 characters)</label><input id="p1" type="password" autocomplete="new-password" minlength="6" required>
+  <div class="inline"><button class="pri" type="submit">Save new password</button><button type="button" data-pw="close">Cancel</button></div>${st.pwMsg ? `<p class="note">${esc(st.pwMsg)}</p>` : ""}</form></section>`;
 }
 function render() {
-  const h = `<div class="classes">${CLASSES.map(c => `<button class="cls ${st.cls === c ? "on" : ""}" data-cls="${c}">${c}<small>Class ${c}</small></button>`).join("")}</div>`;
-  let body = "";
-  if (!st.cls) body = `<p class="note">Choose your class to begin.</p>`;
-  else if (st.loading) body = `<p class="status">Opening class ${esc(st.cls)}…</p>`;
-  else if (!st.data) body = `<section class="card" style="max-width:440px"><h2>Log in to class ${esc(st.cls)}</h2><p class="note">Log in once on this device. Vietnamese accents are optional.</p>
-    <form class="form" id="fLock"><label for="nm">Your full name</label><input id="nm" autocomplete="name" autocapitalize="words" placeholder="e.g. Nguyễn Thị Hương Giang" value="${esc(st.typed || "")}" required>
-    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required><div><button class="pri" type="submit">Open</button></div>${st.err ? `<p class="note" style="color:var(--red)">${esc(st.err)}</p>` : ""}</form></section>`;
+  if (!student) { $("#app").innerHTML = loginHTML(); return }
+  const first = student.name.split(" ").pop();
+  let body = `<div class="inline" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0">Xin chào, ${esc(first)}!</h2><div class="inline"><span class="note">${esc(student.name)} · ${esc(student.cls)}</span><button data-pw="open">Change password</button><button data-logout="1">Log out</button></div></div>`;
+  if (st.pwOpen) body += pwHTML();
+  body += `<div class="parts"><a class="part" href="pronunciation.html"><span class="ico">🔊</span><span><b>Pronunciation</b><span class="note">Practise 41 sounds of English out loud, and watch videos.</span></span></a>
+  <a class="part" href="speaking.html"><span class="ico">🎤</span><span><b>Speaking</b><span class="note">IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. Roll the dice and answer out loud.</span></span></a></div>
+  <h2 style="margin-top:22px">Homework</h2>`;
+  const d = st.data, me = d && d.students.find(s => key(full(s)) === key(student.name));
+  if (!d) body += `<p class="status">${esc(st.err || "Loading…")}</p>`;
   else {
-    const list = sortStudents(st.data.students), me = list.find(s => s.id === st.me);
-    if (!me) { st.data = null; store.del("pw-" + st.cls); return render() }
-    else {
-      body = `<div class="inline" style="justify-content:space-between"><h2 style="margin:0">Xin chào, ${esc(me.first)}!</h2><button data-logout="1">Log out</button></div>
-      <div class="parts"><a class="part" href="pronunciation.html"><span class="ico">🔊</span><span><b>Pronunciation</b><span class="note">Practise 41 sounds of English out loud, and watch videos.</span></span></a>
-      <a class="part" href="speaking.html"><span class="ico">🎤</span><span><b>Speaking</b><span class="note">IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. Roll the dice and answer out loud.</span></span></a></div>
-      <h2 style="margin-top:22px">Homework</h2>`;
-      {
-        const d = st.data, tasks = [...d.tasks].sort((a, b) => (b.due || "").localeCompare(a.due || ""));
-        const done = tasks.filter(t => d.done?.[t.id]?.[me.id]).length;
-        body += `<p class="note">${esc(full(me))} · class ${esc(st.cls)} · ${done} of ${tasks.length} homework tasks marked done</p>
-        <div class="reg">${tasks.length ? tasks.map(t => { const ok = d.done?.[t.id]?.[me.id], late = !ok && t.due && t.due < today();
-          return `<div class="row"><div class="t"><b>${esc(t.title)}</b>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</div>${t.due ? `<span class="due">Due ${fmtDate(t.due)}</span>` : ""}<span class="badge ${ok ? "done" : "todo"}">${ok ? "Done ✓" : late ? "Late" : "Not yet"}</span></div>` }).join("") : `<div class="row note">No homework yet.</div>`}</div>`;
-      }
-    }
+    const tasks = [...d.tasks].sort((a, b) => (b.due || "").localeCompare(a.due || ""));
+    const ok = t => me && d.done?.[t.id]?.[me.id];
+    body += `<p class="note">${tasks.filter(ok).length} of ${tasks.length} homework tasks marked done</p>
+    <div class="reg">${tasks.length ? tasks.map(t => { const k = ok(t), late = !k && t.due && t.due < today();
+      return `<div class="row"><div class="t"><b>${esc(t.title)}</b>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</div>${t.due ? `<span class="due">Due ${fmtDate(t.due)}</span>` : ""}<span class="badge ${k ? "done" : "todo"}">${k ? "Done ✓" : late ? "Late" : "Not yet"}</span></div>` }).join("") : `<div class="row note">No homework yet.</div>`}</div>`;
   }
-  $("#app").innerHTML = h + body;
+  $("#app").innerHTML = body;
 }
 ui.rerender = render;
 
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.cls) { if (st.cls !== b.dataset.cls) { st.cls = b.dataset.cls; store.set("cls", st.cls); st.data = null; st.err = ""; st.me = ""; store.set("me", ""); } render(); return }
-  if (b.dataset.logout) { store.del("rs_student"); st.me = ""; store.set("me", ""); store.del("pw-" + st.cls); st.data = null; st.err = ""; render(); return }
-  if (b.dataset.tab) { st.tab = b.dataset.tab; store.set("tab", st.tab); render(); return }
+  if (b.dataset.logout) { store.del("rs_student"); student = null; st.data = null; st.err = ""; render(); return }
+  if (b.dataset.pw) { st.pwOpen = b.dataset.pw === "open"; st.pwMsg = ""; render(); return }
 });
-document.addEventListener("submit", e => { e.preventDefault(); if (e.target.id === "fLock") { st.typed = $("#nm").value; loadClass(st.cls, $("#pw").value, st.typed) } });
-
-render();
-if (st.cls && st.me && pwOf(st.cls)) loadClass(st.cls, pwOf(st.cls));
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (e.target.id === "fLogin") {
+    const acc = ACCOUNTS.find(a => a.user === uname($("#un").value)), pass = $("#pw").value.trim();
+    if (!acc) { st.err = "Username not found. It is your full name with no accents or spaces, e.g. nguyenthihuonggiang."; render(); return }
+    const h = await sha256(acc.user + ":" + pass);
+    st.busy = true; st.err = ""; render();
+    const r = await accountCall({ action: "login", user: acc.user, hash: h });
+    st.busy = false;
+    let ok;
+    if (r && r.acc && (r.ok || r.error === "wrong password")) ok = r.ok; else ok = h === acc.hash;   // service not reachable: only the starting password works
+    if (!ok) { st.err = "Wrong password. Please try again, or ask your teacher."; render(); return }
+    student = { user: acc.user, name: acc.name, cls: acc.cls, auth: "p1" }; store.set("rs_student", JSON.stringify(student));
+    render(); loadClass(); return
+  }
+  if (e.target.id === "fPw") {
+    const oldH = await sha256(student.user + ":" + $("#p0").value.trim()), newP = $("#p1").value.trim();
+    if (newP.length < 6) { st.pwMsg = "The new password needs at least 6 characters."; render(); return }
+    st.pwMsg = "Saving…"; render();
+    const r = await accountCall({ action: "change", user: student.user, hash: oldH, newHash: await sha256(student.user + ":" + newP) });
+    st.pwMsg = r && r.ok ? "Done! Use your new password next time." : r && r.error === "wrong password" ? "Your current password is not right." : "Couldn't save it now. Please try again later or ask your teacher.";
+    if (r && r.ok) st.pwOpen = false; render(); if (r && r.ok) toast("Password changed");
+  }
+});
+render(); loadClass();
 }
 </script>
 </body>
