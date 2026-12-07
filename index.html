@@ -34,6 +34,7 @@ async function accountCall(body) {
 let student = null;
 try { const s = JSON.parse(store.get("rs_student") || "null"); if (s && s.auth === "p1" && ACCOUNTS.some(a => a.user === s.user && a.cls === s.cls)) student = s } catch (e) { }
 const st = { data: null, err: "", busy: false, pwOpen: false, pwMsg: "" };
+if (student && store.get("rs_mustchange") === student.user) { st.pwOpen = st.forced = true; st.pwMsg = "Please choose your own password now, so only you can open your account." }
 
 async function loadClass() {
   if (!student) return;
@@ -53,13 +54,14 @@ function pwHTML() {
   return `<section class="card" style="max-width:460px"><h2>Change your password</h2><form class="form" id="fPw">
   <label for="p0">Current password</label><input id="p0" type="password" autocomplete="current-password" required>
   <label for="p1">New password (at least 6 characters)</label><input id="p1" type="password" autocomplete="new-password" minlength="6" required>
-  <div class="inline"><button class="pri" type="submit">Save new password</button><button type="button" data-pw="close">Cancel</button></div>${st.pwMsg ? `<p class="note">${esc(st.pwMsg)}</p>` : ""}</form></section>`;
+  <div class="inline"><button class="pri" type="submit">Save new password</button>${st.forced ? "" : `<button type="button" data-pw="close">Cancel</button>`}</div>${st.pwMsg ? `<p class="note">${esc(st.pwMsg)}</p>` : ""}</form></section>`;
 }
 function render() {
   if (!student) { $("#app").innerHTML = loginHTML(); return }
   const first = student.name.split(" ").pop();
   let body = `<div class="inline" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0">Xin chào, ${esc(first)}!</h2><div class="inline"><span class="note">${esc(student.name)} · ${esc(student.cls)}</span><button data-pw="open">Change password</button><button data-logout="1">Log out</button></div></div>`;
   if (st.pwOpen) body += pwHTML();
+  if (st.forced) { $("#app").innerHTML = body; return }
   body += `<div class="parts"><a class="part" href="pronunciation.html"><span class="ico">🔊</span><span><b>Pronunciation</b><span class="note">Practise 41 sounds of English out loud, and watch videos.</span></span></a>
   <a class="part" href="speaking.html"><span class="ico">🎤</span><span><b>Speaking</b><span class="note">IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. Roll the dice and answer out loud.</span></span></a></div>
   <h2 style="margin-top:22px">Homework</h2>`;
@@ -78,7 +80,7 @@ ui.rerender = render;
 
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.logout) { store.del("rs_student"); student = null; st.data = null; st.err = ""; render(); return }
+  if (b.dataset.logout) { store.del("rs_student"); st.forced = st.pwOpen = false; student = null; st.data = null; st.err = ""; render(); return }
   if (b.dataset.pw) { st.pwOpen = b.dataset.pw === "open"; st.pwMsg = ""; render(); return }
 });
 document.addEventListener("submit", async e => {
@@ -94,6 +96,7 @@ document.addEventListener("submit", async e => {
     if (r && r.acc && (r.ok || r.error === "wrong password")) ok = r.ok; else ok = h === acc.hash;   // service not reachable: only the starting password works
     if (!ok) { st.err = "Wrong password. Please try again, or ask your teacher."; render(); return }
     student = { user: acc.user, name: acc.name, cls: acc.cls, auth: "p1" }; store.set("rs_student", JSON.stringify(student));
+    if (r && r.ok && r.isDefault) { st.pwOpen = true; st.forced = true; store.set("rs_mustchange", student.user); st.pwMsg = "Welcome! Please choose your own password now, so only you can open your account."; }
     render(); loadClass(); return
   }
   if (e.target.id === "fPw") {
@@ -102,7 +105,7 @@ document.addEventListener("submit", async e => {
     st.pwMsg = "Saving…"; render();
     const r = await accountCall({ action: "change", user: student.user, hash: oldH, newHash: await sha256(student.user + ":" + newP) });
     st.pwMsg = r && r.ok ? "Done! Use your new password next time." : r && r.error === "wrong password" ? "Your current password is not right." : "Couldn't save it now. Please try again later or ask your teacher.";
-    if (r && r.ok) st.pwOpen = false; render(); if (r && r.ok) toast("Password changed");
+    if (r && r.ok) { st.pwOpen = false; st.forced = false; store.del("rs_mustchange") } render(); if (r && r.ok) toast("Password changed");
   }
 });
 render(); loadClass();
