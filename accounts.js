@@ -24,6 +24,7 @@ window.LESSON_ACCOUNTS = [
   {user:"nguyenngocminhanh", name:"Nguyễn Ngọc Minh Anh", cls:"L19", hash:"b2797d6b765861617bada55bb09bcc7490774e5aade5b073e9337242585fee20"},
   {user:"phanyenchi", name:"Phan Yến Chi", cls:"L19", hash:"904475b3cc00b12c4e8da70c089a9203b18b5a9ea615677e021d8fcdc7a0c907"},
   {user:"ngobaongoc", name:"Ngô Bảo Ngọc", cls:"L19", hash:"c78f805ee864771ad507aeaeaed5ef53d9e13c1d92b240a6e2f733c2fb7719c2"},
+  {user:"ngonhatminh19", name:"Ngô Nhật Minh", cls:"L19", hash:"9d5c589e489f169a1d1d9f85da39252805805ccd2ef0363092525fd6d2ff1925"},
 // Class L20
   {user:"leducthinh", name:"Lê Đức Thịnh", cls:"L20", hash:"749b5f0715f87c095a6c03482edecc46e8f68f8654f0071cac7bf71bf4c3a708"},
   {user:"nguyenquanghuy", name:"Nguyễn Quang Huy", cls:"L20", hash:"31ac5a120e53cf43980e04bfecc9b0fcc29311b8e56495ce15ea04889de12591"},
@@ -49,4 +50,5 @@ window.LESSON_ACCOUNTS = [
   {user:"daokhanhlinh", name:"Đào Khánh Linh", cls:"L20", hash:"0965704eb3c39d670f977fc1977f49367b103d61b6e8f8e0e6259b75d8926b1a"},
   {user:"phamthanhhien", name:"Phạm Thanh Hiền", cls:"L20", hash:"3f2ec79b666545ce182768ff40d3134f3a3333168fe33aef3499848ad1ee4ff5"},
   {user:"nguyenthihuonggiang", name:"Nguyễn Thị Hương Giang", cls:"L20", hash:"4b1b11461cc45a67bf7c7e7514e9109e8593034f468c29fd101b09e9af26f0d0"},
+  {user:"ngonhatminh20", name:"Ngô Nhật Minh", cls:"L20", hash:"ac90a2729fb572aec9b100670d49f542d5045c65e0c8d3532304c70cdf23eb97"},
 ];
