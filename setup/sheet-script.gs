@@ -1,8 +1,8 @@
 // Roll & Speak – saves student work into this Google Sheet (one tab per topic).
 // Paste this into the sheet: Extensions → Apps Script. See README.md, "Saving student work".
 
-const SECRET = 'CHANGE-ME-to-your-password'; // ← keep YOUR password here (the same one as SHEET_SECRET in Cloudflare)
-const TEACHER_PASSWORD = 'CHANGE-ME-teacher'; // ← the password YOU type on the teacher page (assignments + reports). Keep it secret.
+const SECRET = 'Hochocnuahocmai2112'; // ← keep YOUR password here (the same one as SHEET_SECRET in Cloudflare)
+const TEACHER_PASSWORD = 'Hochocnuahocmaiteacher'; // ← the password YOU type on the teacher page (assignments + reports). Keep it secret.
 
 const HEADERS = ['Date & time', 'Name', 'Class', 'Question group', 'Question', 'Times listened', 'Used hint',
   'Thinking time (s)', 'Speaking time (s)', 'Time limit (s)', 'Words', 'Student answer', 'Upgraded answer', 'ID'];
