@@ -57,7 +57,6 @@ const saveLib = () => writeFile("data/lib.json", async () => JSON.stringify(lib,
 async function connect() {
   st.msg = "Connecting…"; render();
   try {
-    setLib(await readFile("data/lib.json"));
     for (const c of CLASSES) {
       const box = await readFile("data/" + c + ".json");
       try { st.data[c] = normClass(c, await decryptData(box, st.pw[c])) } catch (e) { st.msg = "The password for " + c + " is not right."; st.ready = false; render(); return }
@@ -115,7 +114,7 @@ function editForm(k, it) {
 }
 function render() {
   if (!st.ready) { $("#app").innerHTML = setupHTML(); return }
-  const tabs = `<div class="tabs">${[["class", "Classes and homework"], ["pron", "Pronunciation"], ["vocab", "Vocabulary"], ["p1", "Part 1"], ["p2", "Part 2"]].map(([k, l]) => `<button data-ttab="${k}" class="${st.ttab === k ? "on" : ""}">${l}</button>`).join("")}<button data-signout="1">Sign out</button></div>`;
+  const tabs = `<div class="tabs">${[["class", "Classes and homework"]].map(([k, l]) => `<button data-ttab="${k}" class="${st.ttab === k ? "on" : ""}">${l}</button>`).join("")}<button data-signout="1">Sign out</button></div>`;
   $("#app").innerHTML = tabs + (st.ttab === "class" ? classHTML() : libEditor(st.ttab));
 }
 ui.rerender = render;
