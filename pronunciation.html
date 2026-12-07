@@ -330,6 +330,15 @@ button.asg-item{font:inherit;font-size:14.5px;text-align:left;font-weight:600;ba
   .lqrail{display:none}
   .lq-hint{display:none}
 }
+.mp-pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.mp-game{background:var(--card);gap:12px}
+.mp-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mp-opt{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:14px 10px;font:600 20px Fredoka,Nunito,sans-serif;cursor:pointer;min-height:56px}
+.mp-opt:hover:not(:disabled){border-color:var(--blue)}
+.mp-opt.right{border-color:var(--green);background:var(--green);color:#fff}
+.mp-opt.wrong{border-color:var(--coral);background:var(--coral);color:#fff}
+#pPairs .pbtns button{min-height:36px}
 </style>
 </head>
 <body>
@@ -345,6 +354,7 @@ button.asg-item{font:inherit;font-size:14.5px;text-align:left;font-weight:600;ba
         <h2 class="colh" style="margin-bottom:8px">🔊 Pronunciation</h2>
         <div class="ptabs">
           <button class="chip" type="button" data-pt="practice" aria-pressed="true">🎯 Practice</button>
+          <button class="chip" type="button" data-pt="pairs" aria-pressed="false">👂 Minimal pairs</button>
           <button class="chip" type="button" data-pt="videos" aria-pressed="false">📺 Videos</button>
         </div>
         <div id="pPractice" class="two-side">
@@ -355,6 +365,7 @@ button.asg-item{font:inherit;font-size:14.5px;text-align:left;font-weight:600;ba
           </div>
           <div class="right" id="soundBox"></div>
         </div>
+        <div id="pPairs" hidden></div>
         <div id="pVideos" hidden>
         <p class="note" style="margin:0 0 14px">Watch these videos to improve your sounds and intonation. Practise a little every day – say the words out loud with the teacher!</p>
         <div class="res">
@@ -381,6 +392,7 @@ button.asg-item{font:inherit;font-size:14.5px;text-align:left;font-weight:600;ba
       </section>
 </div>
 <script src="pron-data.js"></script>
+<script src="minpairs.js" defer></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -541,7 +553,7 @@ else $('whoName').textContent = '👤 ' + student.name;
   });
   document.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-pt]').forEach(x => x.setAttribute('aria-pressed', x===b));
-    $('pPractice').hidden = b.dataset.pt!=='practice'; $('pVideos').hidden = b.dataset.pt!=='videos'; stopRec();
+    $('pPractice').hidden = b.dataset.pt!=='practice'; $('pVideos').hidden = b.dataset.pt!=='videos'; $('pPairs').hidden = b.dataset.pt!=='pairs'; stopRec();
   });
   document.addEventListener('partchange', e => {
     stopRec();
