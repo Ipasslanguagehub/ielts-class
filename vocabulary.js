@@ -1,0 +1,102 @@
+// Vocabulary page: lesson list + interactive exercises from vocab-lessons.js.
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const norm = s => String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[.,!?]/g,'').replace(/\s+/g,' ').trim();
+const okAns = (val, ans) => String(ans).split('|').some(a => norm(a) === norm(val));
+let student = null;
+try{ const s = JSON.parse(store.get('rs_student')||'null'); if(s && s.name && ['L19','L20'].includes(String(s.cls))) student = s; }catch(e){}
+if(!student) location.replace('index.html');
+else $('whoName').textContent = '👤 ' + student.name;
+
+const LESSONS = window.VOCAB_LESSONS || [];
+let cur = LESSONS.find(l => l.id === location.hash.slice(1)) || LESSONS[0];
+
+function voices(){ return (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang)); }
+function best(pref){ const q = v => (/natural|neural/i.test(v.name)?10:/online|enhanced|premium/i.test(v.name)?7:/google/i.test(v.name)?5:0) + (pref && pref(v) ? 3 : 0); return voices().sort((a,b)=>q(b)-q(a))[0] || null; }
+function utter(t, v, rate){ const u = new SpeechSynthesisUtterance(t); if(v){u.voice=v;u.lang=v.lang;} else u.lang='en-GB'; u.rate = rate||.9; return u; }
+function speak(t){ if(!window.speechSynthesis) return; speechSynthesis.cancel(); speechSynthesis.speak(utter(t, best(v=>/en[-_]gb/i.test(v.lang)))); }
+// two voices for a dialogue
+function speakDialogue(lines){
+  if(!window.speechSynthesis) return; speechSynthesis.cancel();
+  const vs = voices(), names = [...new Set(lines.map(l=>l[0]))];
+  const male = vs.find(v => /male|daniel|george|ryan|guy|david|arthur/i.test(v.name) && !/female/i.test(v.name));
+  const female = vs.find(v => /female|samantha|sonia|libby|jenny|aria|kate|serena|karen|moira/i.test(v.name));
+  const pick = [male || best(), female || vs.find(v => v !== (male||best())) || best()];
+  lines.forEach(([who, text]) => speechSynthesis.speak(utter(text, pick[names.indexOf(who) % 2], .95)));
+}
+
+function lessonList(){
+  $('lessons').innerHTML = LESSONS.map(l => `<button type="button" class="lcard" data-lesson="${esc(l.id)}" aria-pressed="${l===cur}"><span class="ico">🧩</span><span><span class="note">${esc(l.unit)}</span><b>${esc(l.title)}</b></span></button>`).join('');
+}
+const sayB = t => `<button type="button" class="say" data-say="${esc(t)}" aria-label="Listen">🔊</button>`;
+
+function exHTML(ex, i){
+  const id = 'ex' + i;
+  let h = `<section class="vbox" data-ex="${i}"><h3>${esc(ex.title)}</h3>`;
+  if(ex.type === 'gap'){
+    h += ex.items.map(([a, ans, b], k) => `<div class="gapl">${k+1}. ${esc(a)} <input class="gin" data-ans="${esc(ans)}" aria-label="Gap ${k+1}" autocomplete="off" autocapitalize="off"> ${esc(b)}</div>`).join('');
+  } else if(ex.type === 'match'){
+    h += `<div class="article">${ex.text}</div>` + ex.items.map(([m, ans], k) => `<div class="mrow"><span>${k+1}. ${esc(m)}</span><select class="msel" data-ans="${esc(ans)}" aria-label="Meaning ${k+1}"><option value="">– choose –</option>${ex.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select></div>`).join('');
+  } else if(ex.type === 'pick'){
+    h += ex.groups.map((g, k) => `<div class="pk" data-ans="${esc(g.answer.join('|'))}"><p style="margin:8px 0 2px"><b>${esc(g.q)}</b></p>${g.options.map(o=>`<label><input type="checkbox" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>`).join('');
+  } else if(ex.type === 'dialogue'){
+    let n = 0;
+    h += `<div class="dl">${ex.lines.map(([who, text]) => `<b>${esc(who)}:</b><span>${esc(text).replace(/\{([^}]+)\}/g, (m, ans) => { const cont = ans[0] === '+'; if(cont) ans = ans.slice(1); else n++; return `<span style="white-space:nowrap">${cont ? '' : `(${n}) `}<input class="gin" data-ans="${ans}" aria-label="Gap ${n}" autocomplete="off" autocapitalize="off"></span>`; })}</span>`).join('')}</div>`;
+  } else if(ex.type === 'speak'){
+    const key = 'vnotes_' + cur.id + '_' + i + '_' + (student ? student.user : '');
+    h += `<ul>${ex.prompts.map(p=>`<li>${esc(p)} ${sayB(p)}</li>`).join('')}</ul><p class="note" style="margin:6px 0">Make notes first, then tell your partner. Your notes stay on this device.</p><textarea class="notes" data-key="${esc(key)}" placeholder="My activity: …">${esc(store.get(key)||'')}</textarea>`;
+    return h + '</section>';
+  }
+  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button><button class="btn ghost" type="button" data-show="${i}">Show answers</button><button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div></section>`;
+  return h;
+}
+
+function draw(){
+  lessonList();
+  const l = cur; if(!l){ $('lesson').innerHTML = '<p>No lessons yet.</p>'; return; }
+  $('lesson').innerHTML = `${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
+  <section class="vbox intro"><p style="margin:0">${l.intro}</p></section>
+  <section class="vbox"><h3>⭐ Words to learn</h3><table class="wtable"><tbody>${l.words.map(([w, m, vi]) => `<tr><td>${esc(w)} ${sayB(w)}</td><td>${esc(m)}<div class="vi">${esc(vi)}</div></td></tr>`).join('')}</tbody></table></section>
+  ${l.exercises.map(exHTML).join('')}`;
+}
+
+function check(i, show){
+  const sec = document.querySelector(`[data-ex="${i}"]`); let right = 0, total = 0;
+  sec.querySelectorAll('.gin, .msel').forEach(el => {
+    total++;
+    const ans = el.dataset.ans, good = okAns(el.value, ans);
+    if(show && !good) el.value = ans.split('|')[0];
+    const g2 = show || good; el.classList.toggle('ok', g2); el.classList.toggle('no', !g2); if(good) right++;
+  });
+  sec.querySelectorAll('.pk').forEach(g => {
+    const ans = g.dataset.ans.split('|'); total++;
+    let good = true;
+    g.querySelectorAll('input').forEach(c => { const should = ans.includes(c.value); if(show) c.checked = should; if(c.checked !== should) good = false;
+      c.nextElementSibling.className = !show && !c.checked ? '' : should ? 'ok' : 'no'; });
+    if(good) right++;
+  });
+  $('sc' + i).textContent = show ? '' : (right === total ? `🎉 ${right} / ${total} – excellent!` : `${right} / ${total} correct`);
+}
+function reset(i){
+  const sec = document.querySelector(`[data-ex="${i}"]`);
+  sec.querySelectorAll('.gin, .msel').forEach(el => { el.value = ''; el.classList.remove('ok','no'); });
+  sec.querySelectorAll('.pk input').forEach(c => { c.checked = false; c.nextElementSibling.className = ''; });
+  $('sc' + i).textContent = '';
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); history.replaceState(null, '', '#' + cur.id); draw(); return; }
+  if(b.dataset.say){ speak(b.dataset.say); return; }
+  if(b.dataset.check){ check(+b.dataset.check, false); return; }
+  if(b.dataset.show){ check(+b.dataset.show, true); return; }
+  if(b.dataset.reset){ reset(+b.dataset.reset); return; }
+  if(b.dataset.listen){ const ex = cur.exercises[+b.dataset.listen]; speakDialogue(ex.lines.map(([w, t]) => [w, t.replace(/\{([^}]+)\}/g, (m, a) => a.replace(/^\+/, '').split('|')[0])])); return; }
+});
+let saveT;
+document.addEventListener('input', e => { const t = e.target; if(t.matches('textarea.notes')){ clearTimeout(saveT); saveT = setTimeout(() => store.set(t.dataset.key, t.value), 400); } });
+if(window.speechSynthesis) speechSynthesis.getVoices();
+draw();
+}

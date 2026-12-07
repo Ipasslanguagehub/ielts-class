@@ -61,6 +61,7 @@ function render() {
   let body = `<div class="inline" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0">Xin chào, ${esc(first)}!</h2><div class="inline"><span class="note">${esc(student.name)} · ${esc(student.cls)}</span><button data-pw="open">Change password</button><button data-logout="1">Log out</button></div></div>`;
   if (st.pwOpen) body += pwHTML();
   body += `<div class="parts"><a class="part" href="pronunciation.html"><span class="ico">🔊</span><span><b>Pronunciation</b><span class="note">Practise 41 sounds of English out loud, and watch videos.</span></span></a>
+  <a class="part" href="vocabulary.html"><span class="ico">📚</span><span><b>Vocabulary</b><span class="note">Lessons with words to learn and exercises. Unit 3: Phrasal verbs.</span></span></a>
   <a class="part" href="speaking.html"><span class="ico">🎤</span><span><b>Speaking</b><span class="note">IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. Roll the dice and answer out loud.</span></span></a></div>
   <h2 style="margin-top:22px">Homework</h2>`;
   const d = st.data, me = d && d.students.find(s => key(full(s)) === key(student.name));
