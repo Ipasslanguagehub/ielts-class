@@ -127,7 +127,7 @@ function answerKey(ex) {
   if (ex.type === "match") return ex.items.map((x, k) => `${k + 1} ${x[1]}`).join(" · ");
   if (ex.type === "pick") return ex.groups.map(g => g.answer.join(", ")).join(" · ");
   if (ex.type === "dialogue") { let n = 0; const a = []; ex.lines.forEach(l => l[1].replace(/\{([^}]+)\}/g, (m, x) => { if (x[0] === "+") a[a.length - 1] += " … " + x.slice(1); else a.push(`${++n} ${x.split("|")[0]}`); })); return a.join(" · ") }
-  if (ex.type === "mcq") return ex.questions.map((q, k) => `${k + 1}${"ABC"[q.answer]}`).join(" ") + " (students see only right/wrong; the audioscript opens after 2 full listens)";
+  if (ex.type === "mcq") return ex.questions.map((q, k) => `${k + 1}${"ABC"[q.answer]}`).join(" ") + " (students see only right/wrong; the audioscript opens after 2 full listens and shows on the left, questions on the right)";
   return "Students' own answers." + (ex.record ? ` Students can record up to ${Math.round(ex.record / 60)} minutes (kept on their device; they can save the file and send it to you).` : "") + (ex.sample ? ` ${ex.sample.title || "Sample answer"}: ${ex.sample.text}` + (ex.sample.phrasal ? ` (phrasal verbs: ${ex.sample.phrasal.join(", ")})` : "") : "");
 }
 function hwLinks() {

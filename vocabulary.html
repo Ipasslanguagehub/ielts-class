@@ -400,6 +400,13 @@ textarea.notes{width:100%;min-height:110px;font:16px/1.5 Nunito,sans-serif;borde
 .rec-t{font-weight:700;font-variant-numeric:tabular-nums}.rec-out:empty{display:none}.rec-out{margin-top:8px}
 .btn.recording{animation:recp 1s infinite}@keyframes recp{50%{opacity:.6}}
 details.sample mark{background:light-dark(#fff1a8,#5a4a00);color:inherit;border-radius:4px;padding:0 2px;font-weight:700}
+.lgrid .lscript{display:none}
+.lgrid.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.lgrid.split .lscript{display:block;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;background:var(--tint);border:3px solid var(--blue);border-radius:16px;padding:10px 14px}
+.lscript h4{margin:0 0 6px}.lscript p{margin:8px 0;line-height:1.55}.lscript p b{color:var(--blue)}
+@media(max-width:700px){.lgrid.split{grid-template-columns:minmax(0,1fr)}.lgrid.split .lscript{position:static;max-height:50vh}}
+button.sbox{width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;display:flex;gap:12px;align-items:center}
+button.sbox:not(.shown){animation:sglow 1.6s ease-in-out 3}
 .sbox{display:block;margin:12px 0;border:3px solid var(--blue);border-radius:16px;padding:12px 14px;background:var(--tint)}
 .sbox.locked{display:flex;gap:12px;align-items:flex-start;border-style:dashed;border-color:var(--coral);background:light-dark(#fff4ef,#3a2622)}
 .sbox .sico{font-size:30px;line-height:1}.sbox b{font-size:17px}

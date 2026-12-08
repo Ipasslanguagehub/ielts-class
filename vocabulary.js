@@ -83,6 +83,8 @@ function exHTML(ex, i){
     if(ex.advice) h += `<div class="advice"><b>${esc(ex.adviceTitle || 'Exam advice')}</b><ul>${ex.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`;
     if(ex.intro) h += `<p style="margin:0 0 8px"><b>${esc(ex.intro)}</b></p>`;
     h += `<div class="listen">${ex.audio ? `${playerHTML(ex.audio)}` : ex.script ? `<button class="btn coral" type="button" data-play="${i}">🔊 Listen</button><button class="btn ghost" type="button" data-stop="1">⏹ Stop</button><span class="note">Computer voice for now.</span>` : ''}</div>${ex.script ? `<div class="scriptwrap" data-sw="${i}">${scriptHTML(ex, i)}</div>` : ''}`;
+    // questions sit in a grid; when the audioscript is open it goes on the left and the questions on the right
+    h += `<div class="lgrid" data-lg="${i}"><div class="lscript"></div><div class="lqs">`;
     h += ex.questions.map((q, k) => `<div class="mq" data-ans="${q.answer}"><p><b>${k+1}. ${esc(q.q)}</b></p>${q.options.map((o, j) => `<label><input type="radio" name="mq${i}_${k}" value="${j}"><span class="lt">${'ABC'[j]}</span><span>${esc(o)}</span></label>`).join('')}</div>`).join('');
   } else if(ex.type === 'speak'){
     const key = 'vnotes_' + cur.id + '_' + (ex.notesKey || i) + '_' + (student ? student.user : '');
@@ -94,7 +96,7 @@ function exHTML(ex, i){
       h += `<details class="script sample"><summary>💬 ${esc(ex.sample.title || 'Sample answer')} – look after you try</summary><p>${t}</p>${ex.sample.phrasal ? `<p class="note">Phrasal verbs used: ${ex.sample.phrasal.map(esc).join(', ')}</p>` : ''}<button type="button" class="btn ghost" data-say="${esc(ex.sample.text)}">🔊 Listen</button></details>`; }
     return h + '</section>';
   }
-  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button>${ex.type === 'mcq' ? '' : `<button class="btn ghost" type="button" data-show="${i}">Show answers</button>`}<button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div></section>`;
+  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button>${ex.type === 'mcq' ? '' : `<button class="btn ghost" type="button" data-show="${i}">Show answers</button>`}<button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div>${ex.type === 'mcq' ? '</div></div>' : ''}</section>`;
   if(ex.audio) h += `<section class="vbox"><h3>${esc(ex.audioTitle || 'Listen and check')}</h3><p class="note" style="margin:0 0 8px">Listen to the dialogue and check your answers in Exercise 4.</p>${playerHTML(ex.audio)}</section>`;
   return h;
 }
@@ -125,7 +127,16 @@ function scriptHTML(ex, i){
   const n = ex.audio ? listens(i) : NEED;
   if(n < NEED) return `<div class="sbox locked"><span class="sico">🔒</span><div><b>AUDIOSCRIPT</b><div>Listen to the whole recording <b>${NEED} times</b> to open the audioscript.</div>
     <div class="sdots">${Array.from({length: NEED}, (_, k) => `<span class="${k < n ? 'on' : ''}">🎧 ${k + 1}</span>`).join('')}<span class="note">Listened: ${n} / ${NEED}</span></div></div></div>`;
-  return `<details class="sbox open"><summary><span class="sico">📄</span><span><b>AUDIOSCRIPT – OPEN NOW</b><br><span class="note">You listened ${n} times. Press here to read what the speakers say and check your answers.</span></span></summary>${ex.script.map(([w, t]) => `<p><b>${esc(w)}:</b> ${esc(t)}</p>`).join('')}</details>`;
+  const on = !!splitOpen[i];
+  return `<button type="button" class="sbox open${on ? ' shown' : ''}" data-sopen="${i}"><span class="sico">📄</span><span><b>${on ? 'AUDIOSCRIPT – SHOWN BELOW' : 'AUDIOSCRIPT – OPEN NOW'}</b><br><span class="note">${on ? 'The audioscript is on the left, the questions on the right. Press here to hide it.' : `You listened ${n} times. Press here to read the audioscript next to the questions.`}</span></span></button>`;
+}
+const splitOpen = {};
+function scriptBody(ex){ return `<h4>📄 Audioscript</h4>${ex.script.map(([w, t]) => `<p><b>${esc(w)}:</b> ${esc(t)}</p>`).join('')}`; }
+function toggleSplit(i){
+  const ex = cur.exercises[i], g = document.querySelector(`[data-lg="${i}"]`); if(!g) return;
+  splitOpen[i] = !splitOpen[i]; g.classList.toggle('split', splitOpen[i]); g.querySelector('.lscript').innerHTML = splitOpen[i] ? scriptBody(ex) : '';
+  const w = document.querySelector(`[data-sw="${i}"]`); if(w) w.innerHTML = scriptHTML(ex, i);
+  if(splitOpen[i]) g.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 document.addEventListener('timeupdate', e => {
   const a = e.target; if(a.tagName !== 'AUDIO') return; const sec = a.closest('[data-ex]'); if(!sec) return;
@@ -188,6 +199,7 @@ function fullList(l){
 function markSaved(){ document.querySelectorAll('[data-save]').forEach(b => { if(inBank(cur.words[+b.dataset.save][0])) b.outerHTML = '<span class="saved">✓ Saved</span>'; }); count(); }
 function draw(){
   lessonList(); count();
+  Object.keys(splitOpen).forEach(k => delete splitOpen[k]);
   const l = cur; if(!l){ $('lesson').innerHTML = '<p>No lessons yet.</p>'; return; }
   $('lesson').innerHTML = hwBanner() + `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
   <section class="vbox intro"><p style="margin:0">${l.intro}</p></section>
@@ -231,6 +243,7 @@ function reset(i){
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.ap){ apClick(b); return; }
+  if(b.dataset.sopen){ toggleSplit(+b.dataset.sopen); return; }
   if(b.dataset.recgo){ recStart(+b.dataset.recgo); return; }
   if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); hw = []; history.replaceState(null, '', '#' + cur.id); draw(); return; }
   if(b.dataset.goex){ const sec = document.querySelector(`[data-ex="${b.dataset.goex}"]`); if(sec) sec.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
