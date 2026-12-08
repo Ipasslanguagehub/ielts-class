@@ -117,7 +117,7 @@ function exHTML(ex, i){
     h += `<ul>${ex.prompts.map(p=>`<li>${esc(p)} ${sayB(p)}</li>`).join('')}</ul><p class="note" style="margin:6px 0">Make notes first, then tell your partner. Your notes stay on this device.</p><textarea class="notes" data-key="${esc(key)}" placeholder="My activity: …">${esc(store.get(key)||'')}</textarea>`;
     if(ex.record) h += `<div class="rec" data-rec="${i}" data-max="${ex.record}"><h4>🎙️ Record your answer <span class="note">(up to ${Math.round(ex.record / 60)} minutes)</span></h4>
       <div class="ap-row"><button type="button" class="btn coral" data-recgo="${i}">● Start recording</button><span class="rec-t">0:00 / ${fmt(ex.record)}</span></div>
-      <div class="rec-out"></div><p class="note" style="margin:6px 0 0">Your recording stays on this device. Listen to yourself, then try again or save it to send to your teacher.</p></div>`;
+      <div class="rec-out"></div><p class="note" style="margin:6px 0 0">When you press ■ Stop, your recording is sent to your teacher automatically. Listen to yourself and try again as many times as you like.</p></div>`;
     h += upHTML(ex, i);
     if(ex.sample){ let t = esc(ex.sample.text); (ex.sample.phrasal || []).forEach(p => { t = t.replace(new RegExp('\\b' + esc(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i'), m => `<mark>${m}</mark>`); });
       h += `<details class="script sample"><summary>💬 ${esc(ex.sample.title || 'Sample answer')} – look after you try</summary><p>${t}</p>${ex.sample.phrasal ? `<p class="note">${esc(ex.sample.label || 'Phrasal verbs used')}: ${ex.sample.phrasal.map(esc).join(', ')}</p>` : ''}<button type="button" class="btn ghost" data-say="${esc(ex.sample.text)}">🔊 Listen</button></details>`; }
@@ -196,7 +196,9 @@ async function recStart(i){
     const blob = new Blob(chunks, {type: mr.mimeType || 'audio/webm'}), url = URL.createObjectURL(blob), ext = /mp4|aac/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
     const name = 'Lesson-' + (cur.unit || '').replace(/\D/g, '') + '-speaking-' + (student.user || 'me') + '.' + ext;
     box.querySelector('.rec-out').innerHTML = playerHTML(url, secs) + `<div class="acts"><a class="btn ghost" href="${url}" download="${esc(name)}" style="text-decoration:none">⬇ Save my recording</a><span class="note rec-sent"></span></div>`;
-    if(secs >= 3) sendVoice(i, blob, Math.round(secs), box.querySelector('.rec-sent')); };
+    if(secs >= 3) sendVoice(i, blob, Math.round(secs), box.querySelector('.rec-sent'));
+    recBlobs[i] = {blob, secs}; const uv = document.querySelector(`[data-up="${i}"] .up-voice`);
+    if(uv && secs >= VOICE_MIN) uv.innerHTML = upVoiceHTML(i); else if(uv) uv.innerHTML = `<p class="note" style="margin:0 0 6px">Your recording was ${Math.round(secs)} seconds. Speak for at least ${VOICE_MIN} seconds so the AI can upgrade what you said – or write your answer here.</p>`; };
   mr.start(1000); btn.textContent = '■ Stop'; btn.classList.add('recording'); box.querySelector('.rec-out').innerHTML = '<p class="note">🔴 Recording… speak now. It stops by itself after ' + Math.round(max / 60) + ' minutes.</p>';
 }
 // ---- Send results and recordings to the teacher (Google Sheet + Drive, through the Worker /class) ----
@@ -244,11 +246,47 @@ function upHTML(ex, i){
   if(!AI_URL) return '';
   let saved = null; try{ saved = JSON.parse(store.get(upKey(ex, i)) || 'null'); }catch(e){}
   return `<div class="upbox" data-up="${i}"><h4>✨ Upgrade my answer</h4>
-    <p class="note" style="margin:0 0 6px">Write what you would say (at least ${UP_MIN} words). The AI keeps your ideas and shows you a better version, with new words to learn.</p>
+    <div class="up-voice">${recBlobs[i] && recBlobs[i].secs >= VOICE_MIN ? upVoiceHTML(i) : `<p class="note" style="margin:0 0 6px">🎙️ Record your answer above for at least ${VOICE_MIN} seconds and the AI can upgrade what you <b>said</b> – no typing. Or write it here (at least ${UP_MIN} words).</p>`}</div>
     <textarea class="notes upin" data-key="${esc(upKey(ex, i))}_text" placeholder="I'd like to talk about …">${esc(store.get(upKey(ex, i) + '_text') || '')}</textarea>
     <div class="ap-row"><button type="button" class="btn" data-upgo="${i}">✨ Upgrade my answer</button><span class="note up-wc">${wc(store.get(upKey(ex, i) + '_text') || '')} words</span></div>
     <p class="note up-left" style="margin:4px 0 0">${upLeft()}</p>
     <div class="up-out">${saved ? upResult(saved) : ''}</div></div>`;
+}
+// ---- Upgrade from the recording (30 s or more): the audio goes to the AI as a small WAV file, the AI writes what the student said and upgrades it ----
+const VOICE_MIN = 30, recBlobs = {};
+function upVoiceHTML(i){ return `<p class="note" style="margin:0 0 6px">You spoke for <b>${Math.round(recBlobs[i].secs)} seconds</b>. Press the button and the AI will write what you said and upgrade it – no typing.</p><div class="ap-row"><button type="button" class="btn coral" data-upvoice="${i}">✨ Upgrade my spoken answer</button></div><p class="note" style="margin:6px 0">Or write your answer below:</p>`; }
+async function toWav16k(blob){
+  const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC();
+  const buf = await new Promise((ok, bad) => blob.arrayBuffer().then(ab => ac.decodeAudioData(ab, ok, bad)).catch(bad)); try{ ac.close(); }catch(e){}
+  const rate = 16000, len = Math.ceil(buf.duration * rate), off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, rate);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start(0);
+  const pcm = (await off.startRendering()).getChannelData(0), out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const w = (o, t) => { for(let k = 0; k < t.length; k++) out.setUint8(o + k, t.charCodeAt(k)); };
+  w(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, 'data'); out.setUint32(40, pcm.length * 2, true);
+  for(let k = 0; k < pcm.length; k++){ const v = Math.max(-1, Math.min(1, pcm[k])); out.setInt16(44 + k * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+  const bytes = new Uint8Array(out.buffer); let bin = ''; for(let k = 0; k < bytes.length; k += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+  return btoa(bin);
+}
+async function upVoiceGo(i){
+  const ex = cur.exercises[i], box = document.querySelector(`[data-up="${i}"]`), out = box.querySelector('.up-out'), btn = box.querySelector('[data-upvoice]'), rb = recBlobs[i];
+  if(!rb) return;
+  if(!isTeacher() && upUsed() >= UP_MAX){ out.innerHTML = `<p class="up-msg">You have used your ${UP_MAX} upgrades for today. Come back tomorrow!</p>`; return; }
+  btn.disabled = true; out.innerHTML = '<p class="note">🎧 The AI is listening to your answer…</p>';
+  let audio; try{ audio = await toWav16k(rb.blob); }catch(e){ btn.disabled = false; out.innerHTML = '<p class="up-msg">This browser could not prepare the recording. Please write your answer instead.</p>'; return; }
+  const question = ex.title.replace(/^\d+\.\s*/, '') + (ex.prompts ? ' ' + ex.prompts.join(' ') : '');
+  const res = await upAsk({question, part: 0, answer: '', audio, mime: 'audio/wav', secs: Math.round(rb.secs), level: 'IELTS Speaking, target band 6-6.5 (B2)'},
+    ms => { out.innerHTML = `<p class="note">⏳ Lots of students are using the AI right now. Trying again in ${Math.round(ms / 1000)} seconds…</p>`; });
+  btn.disabled = false;
+  if(!res.data){ out.innerHTML = `<p class="up-msg">${res.msg}${/setup|could not answer/i.test(res.msg) ? ' (If this keeps happening, your teacher needs to update the class Worker.)' : ''}</p>`; return; }
+  if(!isTeacher()) store.set(upDayKey(), String(upUsed() + 1));
+  const said = String(res.data.transcript || '').trim();
+  if(said){ const ta = box.querySelector('.upin'); ta.value = said; store.set(ta.dataset.key, said); const n = box.querySelector('.up-wc'); if(n) n.textContent = wc(said) + ' words'; }
+  store.set(upKey(ex, i), JSON.stringify(res.data));
+  out.innerHTML = (said ? `<p class="note">📝 What you said is in the box above.</p>` : '') + upResult(res.data); box.querySelector('.up-left').textContent = upLeft();
+  if(!isTeacher()) fetch(AI_URL + '/log', {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({type: 'attempt',
+    id: Date.now().toString(36), name: student.name, cls: student.cls, topic: cur.unit || 'Lesson', group: cur.title, question,
+    speakSecs: Math.round(rb.secs), words: wc(said), answer: said || '(spoken)', upgraded: res.data.upgraded})}).catch(() => {});
 }
 function upResult(d){
   const words = (d.words || []).filter(w => w && w.word);
@@ -452,6 +490,7 @@ document.addEventListener('click', e => {
   if(b.dataset.sopen){ toggleSplit(+b.dataset.sopen); return; }
   if(b.dataset.rushgo){ startRush(+b.dataset.rushgo); return; }
   if(b.dataset.fc){ fcDo(b.dataset.fc); return; }
+  if(b.dataset.upvoice){ upVoiceGo(+b.dataset.upvoice); return; }
   if(b.dataset.recgo){ recStart(+b.dataset.recgo); return; }
   if(b.dataset.upgo){ upGo(+b.dataset.upgo); return; }
   if(b.dataset.upsave){ addWord(b.dataset.upsave, b.dataset.vi, ''); b.outerHTML = '<span class="saved">✓ Saved</span>'; count(); return; }

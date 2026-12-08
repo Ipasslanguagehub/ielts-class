@@ -199,7 +199,7 @@ function resultsHTML() {
   if (!d && !R.busy && !R.err) { setTimeout(() => loadResults(c)); }
   let body = "";
   if (R.busy) body = `<p class="note">Loading results…</p>`;
-  else if (R.err) body = `<p class="note" style="color:var(--red)">${R.err === "OLD_SCRIPT" ? "Your Apps Script is an older version. Please paste the new sheet script (version 10) and deploy a new version – see the steps I sent." : R.err === "wrong teacher password" ? "That teacher password is not right." : esc(R.err)}</p>
+  else if (R.err) body = `<p class="note" style="color:var(--red)">${(R.err === "OLD_SCRIPT" || R.err === "not found") ? "Your Apps Script is an older version. Please paste the new sheet script (version 10) and deploy a new version – see the steps I sent." : R.err === "wrong teacher password" ? "That teacher password is not the one on line 5 (TEACHER_PASSWORD) of your Apps Script." : /TEACHER_PASSWORD/.test(R.err) ? "Line 5 of your Apps Script still says CHANGE-ME-teacher. Put your own teacher password there, then Deploy → Manage deployments → ✏️ → New version → Deploy." : esc(R.err)}</p>
     <div class="inline"><button data-rload="1">Try again</button><button data-tpassreset="1">Change teacher password</button></div>`;
   else if (d) {
     const rows = studentRows(c), who = rows.find(r => r.key === R.who);
