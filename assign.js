@@ -4,7 +4,7 @@
 (function(){
   const URL_ = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) || 'https://ielts-l19-l20.dothithanhdung.workers.dev').replace(/\/+$/, '') + '/class';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const student = () => { try{ const s = JSON.parse(localStorage.getItem('rs_student')||'null'); return s && s.name && s.cls ? s : null; }catch(e){ return null; } };
+  const student = () => { try{ const s = JSON.parse(localStorage.getItem('rs_student')||'null'); return s && s.name && s.cls && s.user !== 'teacher' ? s : null; }catch(e){ return null; } };   // the teacher's preview sends nothing
   const CACHE = 'asg_cache_v1';
 
   // ---------- catalogue of everything that can be assigned ----------
@@ -76,7 +76,8 @@
   const active = () => state.assignments;   // started assignments; past ones stay visible (marked late) until the teacher deletes them
   const assignedIds = () => new Set(active().flatMap(a => a.items));
   // the assigned item for an exercise (an exercise page reports "speak:p1:hometown"; the homework may say "speak:p1:hometown~0.2")
-  const resolve = item => { const ids = [...assignedIds()]; return ids.includes(item) ? item : ids.find(i => baseOf(i) === item) || null; };
+  // L19/L20 site: every exercise's result and recording goes to the teacher, assigned or not (DD, 2026-12-08)
+  const resolve = item => { const ids = [...assignedIds()]; return ids.includes(item) ? item : ids.find(i => baseOf(i) === item) || item || null; };
   // chosen(item): the question numbers (from 0) the teacher chose for this exercise, or null = all questions
   const chosen = item => { const ids = [...assignedIds()].filter(i => baseOf(i) === item); if(!ids.length || ids.some(i => !qsOf(i))) return null;
     return [...new Set(ids.flatMap(qsOf))].sort((a,b) => a - b); };

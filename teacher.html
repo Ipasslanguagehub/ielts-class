@@ -158,10 +158,85 @@ function pagesHTML() {
 }
 // Opening a student page from here logs this browser in as "Teacher" for the chosen class.
 document.addEventListener("click", e => { const a = e.target.closest("a[data-preview]"); if (a) store.set("rs_student", JSON.stringify({ user: "teacher", name: "Teacher", cls: st.tcls, auth: "p1" })); }, true);
+// ---- Student results: every exercise each student finished (score) and their speaking recordings ----
+// Saved by the student pages in the Google Sheet ("Results" and "Recordings" tabs; recordings in your Google Drive)
+// and read here through the class Worker with the TEACHER_PASSWORD from the Apps Script.
+const WORKER = "https://ielts-l19-l20.dothithanhdung.workers.dev/class";
+const R = { tpass: store.get("t-pass") || "", data: {}, busy: false, err: "", who: "", play: {} };
+const nm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/\s+/g, " ").trim();
+async function workerCall(body) {
+  const r = await fetch(WORKER, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, tpass: R.tpass }) });
+  const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error(j.error || "HTTP " + r.status); return j;
+}
+async function loadResults(c) {
+  R.busy = true; R.err = ""; render();
+  try { const j = await workerCall({ type: "asg_report", id: "ALL:" + c });
+    if (j.version !== 10) throw new Error("OLD_SCRIPT");
+    R.data[c] = { results: j.results || [], voices: j.voices || [], at: new Date() };
+  } catch (e) { R.err = e.message; }
+  R.busy = false; render();
+}
+const groupOf = item => /^lesson:/.test(item) ? "Lessons" : /^speak:/.test(item) ? "Speaking" : "Other";
+function studentRows(c) {
+  const d = R.data[c], roster = sortStudents(st.data[c].students).map(s => ({ name: full(s), key: nm(full(s)) }));
+  const map = {}; roster.forEach(s => map[s.key] = { ...s, res: [], voices: [] });
+  d.results.forEach(r => { const k = nm(r.name); (map[k] = map[k] || { name: r.name, key: k, res: [], voices: [] }).res.push(r) });
+  d.voices.forEach(v => { const k = nm(v.name); (map[k] = map[k] || { name: v.name, key: k, res: [], voices: [] }).voices.push(v) });
+  return Object.values(map);
+}
+function latestBy(list) {   // newest result for each exercise, plus best score and number of tries
+  const m = {}; list.forEach(r => { const x = m[r.item] = m[r.item] || { ...r, tries: 0, best: r }; x.tries++;
+    if (r.t > x.t) Object.assign(x, r, { tries: x.tries, best: x.best }); if (r.score / r.total > x.best.score / x.best.total) x.best = r; });
+  return Object.values(m).sort((a, b) => (a.label || a.item).localeCompare(b.label || b.item));
+}
+function resultsHTML() {
+  const c = st.tcls;
+  const head = `<div class="classes">${CLASSES.map(x => `<button class="cls ${c === x ? "on" : ""}" data-tcls="${x}">${x}</button>`).join("")}</div>`;
+  if (!R.tpass) return head + `<section class="card" style="max-width:560px"><h2>Teacher password</h2>
+    <p class="note">Type the teacher password from your Apps Script (the line <b>TEACHER_PASSWORD</b>). It stays in this browser only.</p>
+    <form class="form" id="fTpass"><input id="tpassIn" type="password" required autocomplete="off"><div><button class="pri" type="submit">Show results</button></div></form></section>`;
+  const d = R.data[c];
+  if (!d && !R.busy && !R.err) { setTimeout(() => loadResults(c)); }
+  let body = "";
+  if (R.busy) body = `<p class="note">Loading results…</p>`;
+  else if (R.err) body = `<p class="note" style="color:var(--red)">${R.err === "OLD_SCRIPT" ? "Your Apps Script is an older version. Please paste the new sheet script (version 10) and deploy a new version – see the steps I sent." : R.err === "wrong teacher password" ? "That teacher password is not right." : esc(R.err)}</p>
+    <div class="inline"><button data-rload="1">Try again</button><button data-tpassreset="1">Change teacher password</button></div>`;
+  else if (d) {
+    const rows = studentRows(c), who = rows.find(r => r.key === R.who);
+    body = `<p class="note">Updated ${d.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · <button data-rload="1">↻ Refresh</button> <button data-tpassreset="1">Change teacher password</button></p>
+    <div class="scroll"><table><thead><tr><th>Student</th><th>Lesson exercises done</th><th>Speaking answers</th><th>Recordings</th><th>Last active</th><th></th></tr></thead><tbody>
+    ${rows.map(r => { const L = latestBy(r.res); const last = [...r.res.map(x => x.t), ...r.voices.map(x => x.t)].sort().pop();
+      return `<tr class="${r.key === R.who ? "sel" : ""}"><td><b>${esc(r.name)}</b></td><td>${L.filter(x => groupOf(x.item) === "Lessons").length || "–"}</td><td>${L.filter(x => groupOf(x.item) === "Speaking").length || "–"}</td><td>${r.voices.length || "–"}</td><td>${last ? new Date(last).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–"}</td><td><button data-rwho="${esc(r.key)}">${r.key === R.who ? "Hide" : "Details"}</button></td></tr>` }).join("")}
+    </tbody></table></div>${who ? detailHTML(who) : ""}`;
+  }
+  return head + `<section class="card"><h2>Student results – ${esc(c)}</h2>
+  <p class="note">Every exercise a student checks (Lessons and Speaking) and every speaking recording. Score = the newest try; best score in brackets.</p>${body}</section>`;
+}
+function detailHTML(r) {
+  const L = latestBy(r.res);
+  const sec = g => { const list = L.filter(x => groupOf(x.item) === g); return list.length ? `<h3>${g}</h3><table><thead><tr><th>Exercise</th><th>Score</th><th>Tries</th><th>When</th></tr></thead><tbody>${list.map(x => {
+      const extra = (x.answers || []).filter(a => a.s === "Word Rush points").map(a => ` · ${esc(a.a)} points`).join("");
+      return `<tr><td>${esc(x.label || x.item)}</td><td><b>${x.score} / ${x.total}</b>${x.best !== x && (x.best.score / x.best.total) > (x.score / x.total) ? ` <span class="note">(best ${x.best.score}/${x.best.total})</span>` : ""}${extra}</td><td>${x.tries}</td><td>${new Date(x.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td></tr>` }).join("")}</tbody></table>` : "" };
+  const V = [...r.voices].sort((a, b) => b.t.localeCompare(a.t));
+  return `<section class="card" style="margin-top:14px"><h2>${esc(r.name)}</h2>${sec("Lessons")}${sec("Speaking")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
+   <h3>🎙️ Recordings (${V.length})</h3>${V.length ? `<table><tbody>${V.map(v => `<tr><td style="width:55%">${esc(v.text || v.item)}<div class="note">${esc(v.item)}${v.heard ? " · computer heard: “" + esc(v.heard.slice(0, 160)) + "”" : ""}</div></td><td>${new Date(v.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>${R.play[v.id] ? `<audio controls autoplay src="${R.play[v.id]}"></audio>` : `<button data-rplay="${esc(v.id)}">▶ Play</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="note">No recordings yet.</p>`}</section>`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b || !st.ready || st.ttab !== "results") return;
+  if (b.dataset.rload) { delete R.data[st.tcls]; R.err = ""; loadResults(st.tcls); return }
+  if (b.dataset.tpassreset) { R.tpass = ""; store.del("t-pass"); R.err = ""; R.data = {}; render(); return }
+  if (b.dataset.rwho) { R.who = R.who === b.dataset.rwho ? "" : b.dataset.rwho; render(); return }
+  if (b.dataset.rplay) { b.textContent = "Loading…"; b.disabled = true;
+    try { const j = await workerCall({ type: "voice_get", id: b.dataset.rplay }); const bytes = Uint8Array.from(atob(j.data), ch => ch.charCodeAt(0));
+      R.play[b.dataset.rplay] = URL.createObjectURL(new Blob([bytes], { type: j.mime || "audio/webm" })); render() }
+    catch (err) { b.textContent = "Could not load"; } return }
+});
+document.addEventListener("submit", e => { if (e.target.id !== "fTpass") return; e.preventDefault(); e.stopImmediatePropagation();
+  R.tpass = $("#tpassIn").value.trim(); if (!R.tpass) return; store.set("t-pass", R.tpass); R.data = {}; R.err = ""; render() }, true);
 function render() {
   if (!st.ready) { $("#app").innerHTML = setupHTML(); return }
-  const tabs = `<div class="tabs">${[["class", "Classes and homework"], ["pages", "Student pages"]].map(([k, l]) => `<button data-ttab="${k}" class="${st.ttab === k ? "on" : ""}">${l}</button>`).join("")}<button data-signout="1">Sign out</button></div>`;
-  $("#app").innerHTML = tabs + (st.ttab === "class" ? classHTML() : st.ttab === "pages" ? pagesHTML() : libEditor(st.ttab));
+  const tabs = `<div class="tabs">${[["class", "Classes and homework"], ["results", "Student results"], ["pages", "Student pages"]].map(([k, l]) => `<button data-ttab="${k}" class="${st.ttab === k ? "on" : ""}">${l}</button>`).join("")}<button data-signout="1">Sign out</button></div>`;
+  $("#app").innerHTML = tabs + (st.ttab === "class" ? classHTML() : st.ttab === "pages" ? pagesHTML() : st.ttab === "results" ? resultsHTML() : libEditor(st.ttab));
 }
 ui.rerender = render;
 
@@ -177,7 +252,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || !st.ready) return;
   const c = st.tcls, d = st.data[c];
   if (b.dataset.signout) { store.del("gh-token"); st.token = ""; st.ready = false; render(); return }
-  if (b.dataset.tcls) { st.tcls = b.dataset.tcls; render(); return }
+  if (b.dataset.tcls) { st.tcls = b.dataset.tcls; R.err = ""; R.who = ""; render(); return }
   if (b.dataset.ttab) { st.ttab = b.dataset.ttab; st.edit = ""; render(); return }
   if (b.dataset.edititem !== undefined) { st.edit = b.dataset.edititem; render(); document.getElementById("iTitle")?.focus(); return }
   if (b.dataset.delitem) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return } lib[st.ttab] = lib[st.ttab].filter(x => x.id !== b.dataset.delitem); saveLib(); render(); return }

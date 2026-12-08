@@ -20,7 +20,7 @@ const inBank = w => getBank().some(x => wnorm(x.word) === wnorm(w));
 function addWord(word, vi, note, example){
   const b = getBank(); if(b.some(x => wnorm(x.word) === wnorm(word))) return false;
   b.unshift({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), word, vi: vi || '', note: note || '', example: example || '',
-    topic: (cur.unit ? cur.unit + ' – ' : 'Lesson – ') + cur.title, added: Date.now(), box: 1, due: Date.now(), right: 0, wrong: 0});
+    topic: cur ? (cur.unit ? cur.unit + ' – ' : 'Lesson – ') + cur.title : 'My own words', added: Date.now(), box: 1, due: Date.now(), right: 0, wrong: 0});
   putBank(b); return true;
 }
 const cambridge = w => 'https://dictionary.cambridge.org/dictionary/english/' + encodeURIComponent(w.toLowerCase().trim().replace(/\s+/g, '-'));
@@ -187,15 +187,38 @@ async function recStart(i){
   let stream; try{ stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
   catch(e){ box.querySelector('.rec-out').innerHTML = '<p class="note">Please allow the microphone (press the 🔒 or 🎙️ next to the web address), then try again.</p>'; return; }
   document.querySelectorAll('audio').forEach(a => a.pause()); if(window.speechSynthesis) speechSynthesis.cancel();
-  const mr = new MediaRecorder(stream), chunks = [], t0 = Date.now(); rec = mr;
+  let mr; try{ mr = new MediaRecorder(stream, {audioBitsPerSecond: 32000}); }catch(e){ mr = new MediaRecorder(stream); }
+  const chunks = [], t0 = Date.now(); rec = mr;
   mr.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
   const tick = setInterval(() => { const s = (Date.now() - t0) / 1000; tEl.textContent = fmt(s) + ' / ' + fmt(max); if(s >= max) mr.stop(); }, 250);
   mr.onstop = () => { clearInterval(tick); const secs = Math.round((Date.now() - t0) / 100) / 10; stream.getTracks().forEach(t => t.stop()); rec = null;
     btn.textContent = '● Record again'; btn.classList.remove('recording');
     const blob = new Blob(chunks, {type: mr.mimeType || 'audio/webm'}), url = URL.createObjectURL(blob), ext = /mp4|aac/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
     const name = 'Lesson-' + (cur.unit || '').replace(/\D/g, '') + '-speaking-' + (student.user || 'me') + '.' + ext;
-    box.querySelector('.rec-out').innerHTML = playerHTML(url, secs) + `<div class="acts"><a class="btn ghost" href="${url}" download="${esc(name)}" style="text-decoration:none">⬇ Save my recording</a></div>`; };
+    box.querySelector('.rec-out').innerHTML = playerHTML(url, secs) + `<div class="acts"><a class="btn ghost" href="${url}" download="${esc(name)}" style="text-decoration:none">⬇ Save my recording</a><span class="note rec-sent"></span></div>`;
+    if(secs >= 3) sendVoice(i, blob, Math.round(secs), box.querySelector('.rec-sent')); };
   mr.start(1000); btn.textContent = '■ Stop'; btn.classList.add('recording'); box.querySelector('.rec-out').innerHTML = '<p class="note">🔴 Recording… speak now. It stops by itself after ' + Math.round(max / 60) + ' minutes.</p>';
+}
+// ---- Send results and recordings to the teacher (Google Sheet + Drive, through the Worker /class) ----
+const CLASS_URL = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) || 'https://ielts-l19-l20.dothithanhdung.workers.dev').replace(/\/+$/, '') + '/class';
+const noSend = () => !student || student.user === 'teacher';
+async function sendWork(body){
+  if(noSend()) return {ok: false};
+  try{ const r = await fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({...body, name: student.name, cls: student.cls}), keepalive: body.type !== 'voice_add'});
+    return await r.json(); }catch(e){ return {ok: false, error: e.message}; }
+}
+const itemOf = i => 'lesson:' + cur.id + ':' + i;
+const labelOf = (i, what) => `${cur.unit || 'Lesson'} · ${cur.title} · ${what || exName(cur.exercises[i])}`;
+function report(i, score, total, answers, what){ if(!total) return; sendWork({type: 'res_add', item: itemOf(i), label: labelOf(i, what), score, total, answers}); }
+async function sendVoice(i, blob, secs, statusEl){
+  if(noSend() || !blob || !blob.size) return;
+  if(blob.size > 2000000){ if(statusEl) statusEl.textContent = 'This recording is too long to send. Your teacher can hear recordings up to about 3 minutes.'; return; }
+  if(statusEl) statusEl.textContent = '⏳ Sending your recording to your teacher…';
+  const data = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => res(''); fr.readAsDataURL(blob); });
+  const ex = cur.exercises[i];
+  const j = await sendWork({type: 'voice_add', item: itemOf(i), q: '1', text: (ex.title + ' – ' + (ex.prompts || []).join(' / ')).slice(0, 400), heard: '', mime: (blob.type || 'audio/webm').split(';')[0], data});
+  if(j && j.ok){ report(i, 1, 1, [{q: 1, s: 'Recorded answer', a: secs + ' seconds', ok: true, c: ''}], 'Speaking (recorded)'); if(statusEl) statusEl.textContent = '✓ Sent to your teacher.'; }
+  else if(statusEl) statusEl.textContent = '⚠ Could not send the recording to your teacher. Press ⬇ to save it and send it another way.';
 }
 function apClick(b){
   const ap = apOf(b), a = apAudio(ap), k = b.dataset.ap;
@@ -304,7 +327,8 @@ function fcDo(k){
   const st = fcState[cur.id] || fcInit();
   if(k === 'draw'){ st.card = st.queue.shift(); st.flipped = false; }
   else if(k === 'flip') st.flipped = !st.flipped;
-  else if(k === 'yes'){ st.known.add(cur.words[st.card][0]); store.set(fcKey(), JSON.stringify([...st.known])); st.card = st.queue.length ? st.queue.shift() : null; st.flipped = false; }
+  else if(k === 'yes'){ st.known.add(cur.words[st.card][0]); store.set(fcKey(), JSON.stringify([...st.known])); st.card = st.queue.length ? st.queue.shift() : null; st.flipped = false;
+    if(st.card === null){ const W = fcWords(); report('fc', W.filter(w => st.known.has(w[0])).length, W.length, null, 'Flashcards'); } }
   else if(k === 'no'){ const pos = Math.min(st.queue.length, 3); st.queue.splice(pos, 0, st.card); st.card = st.queue.shift(); if(st.queue.length === 0 && st.card === undefined) st.card = null; st.flipped = false; }
   else if(k === 'restart'){ store.set(fcKey(), '[]'); fcInit(); }
   const box = $('fcBox'); if(box) box.outerHTML = fcHTML();
@@ -364,6 +388,7 @@ function endRush(i){
   const r = rushes[i], box = rushBox(i); if(!r) return; stopRush(i); if(!box) return;
   const best = +store.get(rushBest()) || 0, isBest = r.score > best;
   if(isBest) store.set(rushBest(), r.score);
+  if(r.asked) report(i, r.right, r.asked, [{q: 1, s: 'Word Rush points', a: String(r.score), ok: true, c: ''}], 'Word Rush');
   box.innerHTML = `<div class="donebox"><b>${isBest ? '🏆 New high score!' : '⏱ Time is up!'}</b>
     <span><b style="font-size:28px">${r.score}</b> points · ${r.right} of ${r.asked} right${isBest ? '' : ' · best: ' + best}</span>
     <div class="acts" style="margin:0"><button class="btn coral" type="button" data-rushgo="${i}">Play again</button></div></div>`;
@@ -410,6 +435,7 @@ function check(i, show){
     g.querySelectorAll('label').forEach(lb => { const c = lb.querySelector('input'); lb.className = c.value === ans && (c.checked || show) ? 'ok' : c.checked ? 'no' : ''; });
     if(show && sel && sel.value !== ans) sel.closest('label').className = 'no';
   });
+  if(!show) report(i, right, total);
   $('sc' + i).textContent = show ? '' : (right === total ? `🎉 ${right} / ${total} – excellent!` : `${right} / ${total} correct`);
 }
 function reset(i){
@@ -456,6 +482,21 @@ document.addEventListener('submit', async e => {
 let saveT;
 document.addEventListener('input', e => { const t = e.target; if(t.matches('textarea.notes')){ clearTimeout(saveT); saveT = setTimeout(() => store.set(t.dataset.key, t.value), 400); }
   if(t.matches('.upin')){ const n = t.closest('.upbox').querySelector('.up-wc'); if(n) n.textContent = wc(t.value) + ' words'; } });
+// ---- ＋ Add a word: always on screen, for any word or phrase the student wants to keep ----
+const fab = document.createElement('div'); fab.className = 'fab';
+fab.innerHTML = `<button type="button" class="fab-btn" aria-expanded="false">＋ Add a word</button>
+  <form class="fab-form" hidden><b>Save any word or phrase</b><input name="w" placeholder="Word or phrase" required autocomplete="off"><input name="vi" placeholder="Meaning (optional – added for you)" autocomplete="off">
+  <div class="acts" style="margin:0"><button class="btn" type="submit">⭐ Save</button><button class="btn ghost" type="button" data-fabclose="1">Close</button></div><p class="note fab-msg" style="margin:0"></p></form>`;
+document.body.appendChild(fab);
+fab.querySelector('.fab-btn').onclick = () => { const f = fab.querySelector('.fab-form'), open = f.hidden; f.hidden = !open; fab.querySelector('.fab-btn').setAttribute('aria-expanded', open); if(open){ const sel = String(window.getSelection() || '').trim(); if(sel && sel.length < 60) f.w.value = sel; f.w.focus(); } };
+fab.addEventListener('click', e => { if(e.target.closest('[data-fabclose]')){ fab.querySelector('.fab-form').hidden = true; fab.querySelector('.fab-btn').setAttribute('aria-expanded', false); } });
+fab.querySelector('.fab-form').addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, msg = f.querySelector('.fab-msg'), w = f.w.value.trim().replace(/\s+/g, ' '); let vi = f.vi.value.trim(); if(!w) return;
+  if(inBank(w)){ msg.textContent = `“${w}” is already in My word bank.`; return; }
+  if(!vi){ msg.textContent = 'Finding the Vietnamese meaning…'; vi = await toVi(w); }
+  addWord(w, vi, ''); if(cur) markSaved(); else count(); f.w.value = ''; f.vi.value = '';
+  msg.innerHTML = `✓ “${esc(w)}”${vi ? ' – ' + esc(vi) : ''} saved. <a href="${cambridge(w)}" target="_blank" rel="noopener">Cambridge ↗</a>`;
+});
 // ---- Select any word or phrase in the lesson → save it ----
 const selBar = document.createElement('div'); selBar.className = 'selbar'; selBar.hidden = true; document.body.appendChild(selBar);
 let selText = '', selExample = '', selT;
