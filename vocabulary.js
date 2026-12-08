@@ -92,6 +92,7 @@ function exHTML(ex, i){
     if(ex.record) h += `<div class="rec" data-rec="${i}" data-max="${ex.record}"><h4>🎙️ Record your answer <span class="note">(up to ${Math.round(ex.record / 60)} minutes)</span></h4>
       <div class="ap-row"><button type="button" class="btn coral" data-recgo="${i}">● Start recording</button><span class="rec-t">0:00 / ${fmt(ex.record)}</span></div>
       <div class="rec-out"></div><p class="note" style="margin:6px 0 0">Your recording stays on this device. Listen to yourself, then try again or save it to send to your teacher.</p></div>`;
+    h += upHTML(ex, i);
     if(ex.sample){ let t = esc(ex.sample.text); (ex.sample.phrasal || []).forEach(p => { t = t.replace(new RegExp('\\b' + esc(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i'), m => `<mark>${m}</mark>`); });
       h += `<details class="script sample"><summary>💬 ${esc(ex.sample.title || 'Sample answer')} – look after you try</summary><p>${t}</p>${ex.sample.phrasal ? `<p class="note">Phrasal verbs used: ${ex.sample.phrasal.map(esc).join(', ')}</p>` : ''}<button type="button" class="btn ghost" data-say="${esc(ex.sample.text)}">🔊 Listen</button></details>`; }
     return h + '</section>';
@@ -181,6 +182,66 @@ function apClick(b){
   apSync(ap);
 }
 
+// ---- ✨ Upgrade my answer (AI, Gemini Flash-Lite through the class Worker; the key stays in the Worker) ----
+const AI_URL = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) || '').trim().replace(/\/+$/, '');
+const UP_MAX = 10, UP_MIN = 15;   // upgrades per student per day (the free AI limit is shared by both classes); fewest words
+const isTeacher = () => student && student.user === 'teacher';
+const upDayKey = () => 'rs_aiup_' + (student ? student.user : '') + '_' + new Date().toLocaleDateString('en-CA');
+const upUsed = () => +(store.get(upDayKey()) || 0);
+const upKey = (ex, i) => 'vup_' + cur.id + '_' + (ex.notesKey || i) + '_' + (student ? student.user : '');
+const wc = t => String(t).trim().split(/\s+/).filter(Boolean).length;
+function upLeft(){ return isTeacher() ? '' : `You can upgrade ${Math.max(0, UP_MAX - upUsed())} more answer${UP_MAX - upUsed() === 1 ? '' : 's'} today.`; }
+function upHTML(ex, i){
+  if(!AI_URL) return '';
+  let saved = null; try{ saved = JSON.parse(store.get(upKey(ex, i)) || 'null'); }catch(e){}
+  return `<div class="upbox" data-up="${i}"><h4>✨ Upgrade my answer</h4>
+    <p class="note" style="margin:0 0 6px">Write what you would say (at least ${UP_MIN} words). The AI keeps your ideas and shows you a better version, with new words to learn.</p>
+    <textarea class="notes upin" data-key="${esc(upKey(ex, i))}_text" placeholder="I'd like to talk about …">${esc(store.get(upKey(ex, i) + '_text') || '')}</textarea>
+    <div class="ap-row"><button type="button" class="btn" data-upgo="${i}">✨ Upgrade my answer</button><span class="note up-wc">${wc(store.get(upKey(ex, i) + '_text') || '')} words</span></div>
+    <p class="note up-left" style="margin:4px 0 0">${upLeft()}</p>
+    <div class="up-out">${saved ? upResult(saved) : ''}</div></div>`;
+}
+function upResult(d){
+  const words = (d.words || []).filter(w => w && w.word);
+  return `${d.praise ? `<p class="up-praise">👏 ${esc(d.praise)}</p>` : ''}
+  <div class="up-ans"><b>Your upgraded answer</b><p>${esc(d.upgraded || '')}</p><button type="button" class="btn ghost sm" data-say="${esc(d.upgraded || '')}">🔊 Listen</button></div>
+  ${(d.changes || []).length ? `<b>Changes</b><ul class="up-ch">${d.changes.map(c => `<li><s>${esc(c.from || '')}</s> → <b>${esc(c.to || '')}</b>${c.why ? ` <span class="note">(${esc(c.why)})</span>` : ''}</li>`).join('')}</ul>` : ''}
+  ${words.length ? `<b>New words</b><table class="wtable"><tbody>${words.map(w => `<tr><td>${esc(w.word)} ${sayB(w.word)}<a class="say" href="${cambridge(w.word)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a></td><td><div class="vi">${esc(w.vi || '')}</div></td><td style="text-align:right">${inBank(w.word) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-upsave="${esc(w.word)}" data-vi="${esc(w.vi || '')}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>` : ''}
+  ${d.tip ? `<p class="up-tip">💡 ${esc(d.tip)}</p>` : ''}`;
+}
+async function upAsk(payload, onWait){
+  for(let waits = 0, busy = 0;;){
+    let r; try{ r = await fetch(AI_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)}); }
+    catch(e){ return {msg: 'Could not reach the AI. Check your internet and try again.'}; }
+    let j = null; try{ j = await r.json(); }catch(e){}
+    if(r.ok && j && j.upgraded) return {data: j};
+    if(r.status === 429 && j && j.kind === 'minute' && waits < 4){ waits++; const ms = (Math.min(60, Math.max(10, +j.retryAfter || 20)) + Math.floor(Math.random() * 8)) * 1000; onWait(ms); await new Promise(res => setTimeout(res, ms)); continue; }
+    if((r.status === 503 || r.status === 504) && busy < 1){ busy++; onWait(5000); await new Promise(res => setTimeout(res, 5000)); continue; }
+    if(r.status === 429 && j && j.kind === 'day') return {msg: 'The class AI has used up today\'s free limit. Please try again tomorrow.'};
+    if(r.status === 429 || r.status === 503) return {msg: 'Lots of students are using the AI right now. Please try again in a minute.'};
+    return {msg: 'The AI could not answer this time. Please try again later.' + (isTeacher() && j ? ` (Teacher info: ${esc(j.error || '')} ${esc(j.detail || '')})` : '')};
+  }
+}
+async function upGo(i){
+  const ex = cur.exercises[i], box = document.querySelector(`[data-up="${i}"]`), out = box.querySelector('.up-out'), btn = box.querySelector('[data-upgo]');
+  const answer = box.querySelector('.upin').value.trim();
+  if(wc(answer) < UP_MIN){ out.innerHTML = `<p class="up-msg">Please write at least ${UP_MIN} words first (you have ${wc(answer)}).</p>`; return; }
+  if(!isTeacher() && upUsed() >= UP_MAX){ out.innerHTML = `<p class="up-msg">You have used your ${UP_MAX} upgrades for today. Come back tomorrow! Try the sample answer below in the meantime.</p>`; return; }
+  btn.disabled = true; out.innerHTML = '<p class="note">✨ The AI is reading your answer…</p>';
+  const question = ex.title.replace(/^\d+\.\s*/, '') + (ex.prompts ? ' ' + ex.prompts.join(' ') : '');
+  const res = await upAsk({question, part: 0, answer, secs: 120, level: 'IELTS Speaking, target band 6-6.5 (B2)'},
+    ms => { out.innerHTML = `<p class="note">⏳ Lots of students are using the AI right now. Trying again in ${Math.round(ms / 1000)} seconds…</p>`; });
+  btn.disabled = false;
+  if(!res.data){ out.innerHTML = `<p class="up-msg">${res.msg}</p>`; return; }
+  if(!isTeacher()) store.set(upDayKey(), String(upUsed() + 1));
+  store.set(upKey(ex, i), JSON.stringify(res.data));
+  out.innerHTML = upResult(res.data); box.querySelector('.up-left').textContent = upLeft();
+  // a copy for the teacher in the class Google Sheet (same sheet as Speaking answers); fine if it fails
+  if(!isTeacher()) fetch(AI_URL + '/log', {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({type: 'attempt',
+    id: Date.now().toString(36), name: student.name, cls: student.cls, topic: cur.unit || 'Lesson', group: cur.title, question,
+    words: wc(answer), answer, upgraded: res.data.upgraded})}).catch(() => {});
+}
+
 let revealed = {};
 function wordsTable(words, from){
   return `<p class="note" style="margin:0 0 6px">Press <b>+ Save</b> to keep a word in My word bank. Press 📖 to open it in the Cambridge Dictionary.</p>
@@ -245,6 +306,8 @@ document.addEventListener('click', e => {
   if(b.dataset.ap){ apClick(b); return; }
   if(b.dataset.sopen){ toggleSplit(+b.dataset.sopen); return; }
   if(b.dataset.recgo){ recStart(+b.dataset.recgo); return; }
+  if(b.dataset.upgo){ upGo(+b.dataset.upgo); return; }
+  if(b.dataset.upsave){ addWord(b.dataset.upsave, b.dataset.vi, ''); b.outerHTML = '<span class="saved">✓ Saved</span>'; count(); return; }
   if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); hw = []; history.replaceState(null, '', '#' + cur.id); draw(); return; }
   if(b.dataset.goex){ const sec = document.querySelector(`[data-ex="${b.dataset.goex}"]`); if(sec) sec.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if(b.dataset.say){ speak(b.dataset.say); return; }
@@ -267,7 +330,8 @@ document.addEventListener('submit', async e => {
   $('ownMsg').innerHTML = ok ? `✓ “${esc(w)}”${vi ? ' – ' + esc(vi) : ''} saved. <a href="${cambridge(w)}" target="_blank" rel="noopener">Look it up in Cambridge ↗</a>` : `“${esc(w)}” is already in My word bank.`;
 });
 let saveT;
-document.addEventListener('input', e => { const t = e.target; if(t.matches('textarea.notes')){ clearTimeout(saveT); saveT = setTimeout(() => store.set(t.dataset.key, t.value), 400); } });
+document.addEventListener('input', e => { const t = e.target; if(t.matches('textarea.notes')){ clearTimeout(saveT); saveT = setTimeout(() => store.set(t.dataset.key, t.value), 400); }
+  if(t.matches('.upin')){ const n = t.closest('.upbox').querySelector('.up-wc'); if(n) n.textContent = wc(t.value) + ' words'; } });
 // ---- Select any word or phrase in the lesson → save it ----
 const selBar = document.createElement('div'); selBar.className = 'selbar'; selBar.hidden = true; document.body.appendChild(selBar);
 let selText = '', selExample = '', selT;
