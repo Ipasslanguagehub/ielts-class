@@ -142,8 +142,52 @@
    "id": "mxdz9d0pp769p",
    "title": "Lesson 22",
    "due": "2026-12-10",
+   "dueTime": "",
    "note": "",
    "created": "2026-12-08"
+  },
+  {
+   "id": "mxev2bylfznmn",
+   "title": "Pronunciation + Favorite subjects",
+   "due": "2026-12-07",
+   "dueTime": "23:00",
+   "note": "",
+   "created": "2026-12-08",
+   "items": [
+    {
+     "link": "vocabulary.html#phrasal-verbs/hw=6",
+     "label": "Lesson 22 · Phrasal verbs and Listening (activity 7)"
+    },
+    {
+     "link": "vocabulary.html#favourite-subjects/literature",
+     "label": "Lesson 21 · Favourite subjects – Literature"
+    },
+    {
+     "link": "vocabulary.html#favourite-subjects/maths",
+     "label": "Lesson 21 · Favourite subjects – Maths"
+    },
+    {
+     "link": "vocabulary.html#favourite-subjects/biology",
+     "label": "Lesson 21 · Favourite subjects – Biology"
+    },
+    {
+     "link": "pronunciation.html#sound/i%CB%90",
+     "label": "Pronunciation /iː/ (see)"
+    },
+    {
+     "link": "pronunciation.html#sound/%C9%AA",
+     "label": "Pronunciation /ɪ/ (sit)"
+    },
+    {
+     "link": "pronunciation.html#sound/t",
+     "label": "Pronunciation /t/ (ten)"
+    },
+    {
+     "link": "pronunciation.html#sound/d",
+     "label": "Pronunciation /d/ (day)"
+    }
+   ],
+   "link": "vocabulary.html#phrasal-verbs/hw=6"
   }
  ],
  "done": {}
