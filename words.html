@@ -352,7 +352,7 @@ button.asg-item{font:inherit;font-size:14.5px;text-align:left;font-weight:600;ba
     </div>
   </div>
       <section class="spanel bankbox" id="words">
-    <p class="note" style="margin:0">Every word you save in Vocabulary, Speaking or the dictionary comes here – on every phone and computer where you log in. Click a word to hear it. <span id="syncState"></span></p>
+    <p class="note" style="margin:0">Every word you save in Lessons, Speaking or the dictionary comes here – on every phone and computer where you log in. Click a word to hear it. <span id="syncState"></span></p>
     <div class="stats" id="stats"></div>
     <div class="modes">
       <button class="btn" type="button" data-mode="list" aria-pressed="true">📋 List</button>
@@ -400,7 +400,7 @@ function save(){ if(window.WordSync) bank = WordSync.commit(student, bank); else
 const LESSONS = {};
 function source(x){
   const t = x.topic || '';
-  if(/^vocabulary/i.test(t)) return t;
+  if(/^(vocabulary|lesson)/i.test(t)) return t;
   if(/my own/i.test(t) || !t) return 'My own words';
   if(/dictionary/i.test(t)) return 'Dictionary';
   return 'Speaking';

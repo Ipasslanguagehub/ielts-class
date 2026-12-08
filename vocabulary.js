@@ -1,4 +1,4 @@
-// Vocabulary page: lesson list + interactive exercises from vocab-lessons.js.
+// Lessons page (vocabulary.html): lesson list + interactive exercises from vocab-lessons.js.
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,7 +20,7 @@ const inBank = w => getBank().some(x => wnorm(x.word) === wnorm(w));
 function addWord(word, vi, note, example){
   const b = getBank(); if(b.some(x => wnorm(x.word) === wnorm(word))) return false;
   b.unshift({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), word, vi: vi || '', note: note || '', example: example || '',
-    topic: 'Vocabulary – ' + cur.title, added: Date.now(), box: 1, due: Date.now(), right: 0, wrong: 0});
+    topic: (cur.unit ? cur.unit + ' – ' : 'Lesson – ') + cur.title, added: Date.now(), box: 1, due: Date.now(), right: 0, wrong: 0});
   putBank(b); return true;
 }
 const cambridge = w => 'https://dictionary.cambridge.org/dictionary/english/' + encodeURIComponent(w.toLowerCase().trim().replace(/\s+/g, '-'));
@@ -45,8 +45,11 @@ function speakDialogue(lines){
   const vs = voices(), names = [...new Set(lines.map(l=>l[0]))];
   const male = vs.find(v => /male|daniel|george|ryan|guy|david|arthur/i.test(v.name) && !/female/i.test(v.name));
   const female = vs.find(v => /female|samantha|sonia|libby|jenny|aria|kate|serena|karen|moira/i.test(v.name));
-  const pick = [male || best(), female || vs.find(v => v !== (male||best())) || best()];
-  lines.forEach(([who, text]) => speechSynthesis.speak(utter(text, pick[names.indexOf(who) % 2], .95)));
+  const m = male || best(), f = female || vs.find(v => v !== m) || best();
+  const narr = vs.find(v => v !== m && v !== f && /en[-_]gb/i.test(v.lang)) || vs.find(v => v !== m && v !== f) || m;
+  // women's names get the female voice; the narrator gets a third voice; with only two speakers, the second is female
+  const voiceOf = who => /narrator/i.test(who) ? narr : /^(ava|amy|megan|girl|woman|sarah|emma|anna)/i.test(who) ? f : /^(chris|ryan|boy|man|presenter)/i.test(who) ? m : (names.indexOf(who) % 2 ? f : m);
+  lines.forEach(([who, text]) => speechSynthesis.speak(utter(text, voiceOf(who), .95)));
 }
 
 function lessonList(){
@@ -66,12 +69,17 @@ function exHTML(ex, i){
   } else if(ex.type === 'dialogue'){
     let n = 0;
     h += `<div class="dl">${ex.lines.map(([who, text]) => `<b>${esc(who)}:</b><span>${esc(text).replace(/\{([^}]+)\}/g, (m, ans) => { const cont = ans[0] === '+'; if(cont) ans = ans.slice(1); else n++; return `<span style="white-space:nowrap">${cont ? '' : `(${n}) `}<input class="gin" data-ans="${ans}" aria-label="Gap ${n}" autocomplete="off" autocapitalize="off"></span>`; })}</span>`).join('')}</div>`;
+  } else if(ex.type === 'mcq'){
+    if(ex.advice) h += `<div class="advice"><b>${esc(ex.adviceTitle || 'Exam advice')}</b><ul>${ex.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`;
+    if(ex.intro) h += `<p style="margin:0 0 8px"><b>${esc(ex.intro)}</b></p>`;
+    h += `<div class="listen">${ex.audio ? `<audio controls preload="none" src="${esc(ex.audio)}"></audio>` : ex.script ? `<button class="btn coral" type="button" data-play="${i}">🔊 Listen</button><button class="btn ghost" type="button" data-stop="1">⏹ Stop</button><span class="note">Computer voice for now.</span>` : ''}</div>`;
+    h += ex.questions.map((q, k) => `<div class="mq" data-ans="${q.answer}"><p><b>${k+1}. ${esc(q.q)}</b></p>${q.options.map((o, j) => `<label><input type="radio" name="mq${i}_${k}" value="${j}"><span class="lt">${'ABC'[j]}</span><span>${esc(o)}</span></label>`).join('')}</div>`).join('');
   } else if(ex.type === 'speak'){
-    const key = 'vnotes_' + cur.id + '_' + i + '_' + (student ? student.user : '');
+    const key = 'vnotes_' + cur.id + '_' + (ex.notesKey || i) + '_' + (student ? student.user : '');
     h += `<ul>${ex.prompts.map(p=>`<li>${esc(p)} ${sayB(p)}</li>`).join('')}</ul><p class="note" style="margin:6px 0">Make notes first, then tell your partner. Your notes stay on this device.</p><textarea class="notes" data-key="${esc(key)}" placeholder="My activity: …">${esc(store.get(key)||'')}</textarea>`;
     return h + '</section>';
   }
-  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button><button class="btn ghost" type="button" data-show="${i}">Show answers</button><button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div></section>`;
+  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button><button class="btn ghost" type="button" data-show="${i}">Show answers</button><button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div>${ex.script ? `<details class="script"><summary>📄 Audioscript – read it after you check your answers</summary>${ex.script.map(([w, t]) => `<p><b>${esc(w)}:</b> ${esc(t)}</p>`).join('')}</details>` : ''}</section>`;
   if(ex.audio) h += `<section class="vbox"><h3>${esc(ex.audioTitle || 'Listen and check')}</h3><p class="note" style="margin:0 0 8px">Listen to the dialogue and check your answers in Exercise 4.</p><audio controls preload="none" src="${esc(ex.audio)}" style="width:100%"></audio></section>`;
   return h;
 }
@@ -116,12 +124,20 @@ function check(i, show){
       c.nextElementSibling.className = !show && !c.checked ? '' : should ? 'ok' : 'no'; });
     if(good) right++;
   });
+  sec.querySelectorAll('.mq').forEach(g => {
+    total++; const ans = g.dataset.ans, sel = g.querySelector('input:checked');
+    if(show) g.querySelector(`input[value="${ans}"]`).checked = true;
+    const picked = g.querySelector('input:checked'); if(picked && picked.value === ans && !show) right++;
+    g.querySelectorAll('label').forEach(lb => { const c = lb.querySelector('input'); lb.className = c.value === ans && (c.checked || show) ? 'ok' : c.checked ? 'no' : ''; });
+    if(show && sel && sel.value !== ans) sel.closest('label').className = 'no';
+  });
   $('sc' + i).textContent = show ? '' : (right === total ? `🎉 ${right} / ${total} – excellent!` : `${right} / ${total} correct`);
 }
 function reset(i){
   const sec = document.querySelector(`[data-ex="${i}"]`);
   sec.querySelectorAll('.gin, .msel').forEach(el => { el.value = ''; el.classList.remove('ok','no'); });
   sec.querySelectorAll('.pk input').forEach(c => { c.checked = false; c.nextElementSibling.className = ''; });
+  sec.querySelectorAll('.mq input').forEach(c => { c.checked = false; c.closest('label').className = ''; });
   $('sc' + i).textContent = '';
 }
 
@@ -135,6 +151,8 @@ document.addEventListener('click', e => {
   if(b.dataset.check){ check(+b.dataset.check, false); return; }
   if(b.dataset.show){ check(+b.dataset.show, true); return; }
   if(b.dataset.reset){ reset(+b.dataset.reset); return; }
+  if(b.dataset.play){ speakDialogue(cur.exercises[+b.dataset.play].script); return; }
+  if(b.dataset.stop){ if(window.speechSynthesis) speechSynthesis.cancel(); return; }
   if(b.dataset.listen){ const ex = cur.exercises[+b.dataset.listen]; speakDialogue(ex.lines.map(([w, t]) => [w, t.replace(/\{([^}]+)\}/g, (m, a) => a.replace(/^\+/, '').split('|')[0])])); return; }
 });
 document.addEventListener('submit', async e => {
@@ -151,7 +169,7 @@ document.addEventListener('input', e => { const t = e.target; if(t.matches('text
 const selBar = document.createElement('div'); selBar.className = 'selbar'; selBar.hidden = true; document.body.appendChild(selBar);
 let selText = '', selExample = '', selT;
 function sentenceOf(node, phrase){
-  const el = node && (node.nodeType === 1 ? node : node.parentElement); const block = el && el.closest('p, .gapl, .dl span, td, li, .article');
+  const el = node && (node.nodeType === 1 ? node : node.parentElement); const block = el && el.closest('p, .gapl, .dl span, td, li, .article, .mq label');
   const txt = (block ? block.textContent : '').replace(/\s+/g, ' ');
   return (txt.split(/(?<=[.!?])\s+/).find(x => x.toLowerCase().includes(phrase.toLowerCase())) || '').trim();
 }
