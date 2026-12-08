@@ -84,13 +84,14 @@ function exHTML(ex, i){
   let h = `<section class="vbox" data-ex="${i}"><h3>${esc(ex.title)}</h3>`;
   if(ex.type === 'gap'){
     // word list beside the sentences (on top and sticky on phones); tap a word to put it in the gap you are on
-    const bank = ex.bank || (cur.examples ? cur.words.slice(0, cur.examples) : cur.words).map(w => w[0]);
-    h += `<div class="gapwrap"><aside class="wbank"><b>Word list</b><span class="note">Tap a word to put it in the gap.</span>${bank.map(w => `<button type="button" class="wchip" data-fill="${esc(w)}">${esc(w)}</button>`).join('')}</aside><div class="gaps">`;
+    // word list beside the sentences (A–Z, in two columns when it is long); students type the words
+    const bank = (ex.bank || (cur.examples ? cur.words.slice(0, cur.examples) : cur.words).map(w => w[0])).slice().sort((x, y) => x.localeCompare(y, 'en', {sensitivity: 'base'}));
+    h += `<div class="gapwrap${bank.length > 10 ? ' long' : ''}"><aside class="wbank"><b>Word list (A–Z)</b><ul>${bank.map(w => `<li>${esc(w)}</li>`).join('')}</ul></aside><div class="gaps">`;
     h += ex.items.map(([a, ans, b], k) => `<div class="gapl">${k+1}. ${esc(a)} <input class="gin" data-ans="${esc(ans)}" aria-label="Gap ${k+1}" autocomplete="off" autocapitalize="off"> ${esc(b)}</div>`).join('');
     h += `</div></div>`;
   } else if(ex.type === 'match'){
-    // matching game (same as Roll & Speak): drag each meaning to its word, or tap a meaning then tap the word
-    return h + `<div class="article">${ex.text}</div><div class="mgame" data-mg="${i}"></div></section>`;
+    // the "match" exercise is played as Word Rush (the 60-second game from Roll & Speak)
+    return `<section class="vbox" data-ex="${i}"><h3>${esc(ex.rushTitle || (String(i + 1) + '. 🎮 Word Rush'))}</h3>${ex.keepText ? `<div class="article">${ex.text}</div>` : ''}<div class="rush" data-rush="${i}"></div></section>`;
     h += `<div class="article">${ex.text}</div>` + ex.items.map(([m, ans], k) => `<div class="mrow"><span>${k+1}. ${esc(m)}</span><select class="msel" data-ans="${esc(ans)}" aria-label="Meaning ${k+1}"><option value="">– choose –</option>${ex.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select></div>`).join('');
   } else if(ex.type === 'pick'){
     h += ex.groups.map((g, k) => `<div class="pk" data-ans="${esc(g.answer.join('|'))}"><p style="margin:8px 0 2px"><b>${esc(g.q)}</b></p>${g.options.map(o=>`<label><input type="checkbox" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>`).join('');
@@ -268,7 +269,7 @@ async function upGo(i){
 }
 
 let revealed = {};
-let lastGap = null; document.addEventListener('focusin', e => { if(e.target.matches && e.target.matches('.gapwrap .gin')) lastGap = e.target; });
+
 function wordsTable(words, from){
   return `<p class="note" style="margin:0 0 6px">Press <b>+ Save</b> to keep a word in My word bank. Press 📖 to open it in the Cambridge Dictionary.</p>
   <table class="wtable"><tbody>${words.map(([w, m, vi, ipa, ex], k) => `<tr><td><b>${esc(w)}</b> ${sayB(w)}<a class="say" href="${cambridge(w)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a>${ipa ? `<div class="ipa">${esc(ipa)}</div>` : ''}</td><td>${ex ? `<div class="wex"><i>${esc(ex)}</i> ${sayB(ex)}</div>` : ''}${esc(m)}<div class="vi">${esc(vi)}</div></td><td style="text-align:right">${inBank(w) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-save="${from + k}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>`;
@@ -308,80 +309,66 @@ function fcDo(k){
   else if(k === 'restart'){ store.set(fcKey(), '[]'); fcInit(); }
   const box = $('fcBox'); if(box) box.outerHTML = fcHTML();
 }
-// ---- 🧩 Matching game, copied from Roll & Speak (speaking.html) ----
-// ---- Drag (mouse and touch) or tap: shared by Match and Complete ----
-// chips: .mchip buttons; targets: elements with [data-drop]. onDrop(chip, target) is called for a drop or a tap-tap.
-function makeDraggable(root, onDrop){
-  // one set of listeners per container: remove the ones from the last round
-  if(root._dd){ root.removeEventListener('click', root._dd.click); root.removeEventListener('pointerdown', root._dd.down); }
-  let sel = null;
-  const clear = () => { if(sel) sel.setAttribute('aria-pressed','false'); sel = null; root.querySelectorAll('[data-drop].hot').forEach(t => t.classList.remove('hot')); };
-  const click = e => {
-    const chip = e.target.closest('.mchip'), tgt = e.target.closest('[data-drop]');
-    if(chip && root.contains(chip)){ if(chip.dataset.justDragged){ delete chip.dataset.justDragged; return; }
-      const was = sel === chip; clear(); if(!was){ sel = chip; chip.setAttribute('aria-pressed','true'); } return; }
-    if(tgt && sel){ const c = sel; clear(); onDrop(c, tgt); return; }
-    if(tgt && !sel && tgt.dataset.filled){ onDrop(null, tgt); }   // tap a filled gap to take the word back
-  };
-  const down = e => {
-    const chip = e.target.closest('.mchip'); if(!chip || e.button > 0) return;
-    const sx = e.clientX, sy = e.clientY; let ghost = null, over = null;
-    const move = ev => {
-      if(!ghost){ if(Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return;
-        ghost = chip.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = chip.offsetWidth + 'px'; document.body.appendChild(ghost); chip.classList.add('dragging'); }
-      ev.preventDefault();
-      ghost.style.left = (ev.clientX - chip.offsetWidth/2) + 'px'; ghost.style.top = (ev.clientY - 22) + 'px';
-      const t = document.elementFromPoint(ev.clientX, ev.clientY); const tgt = t && t.closest('[data-drop]');
-      if(over && over !== tgt) over.classList.remove('hot'); over = tgt && root.contains(tgt) ? tgt : null; if(over) over.classList.add('hot');
-    };
-    const up = () => {
-      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      if(!ghost) return;
-      ghost.remove(); chip.classList.remove('dragging'); chip.dataset.justDragged = '1'; setTimeout(() => delete chip.dataset.justDragged, 50);
-      if(over){ over.classList.remove('hot'); clear(); onDrop(chip, over); }
-    };
-    addEventListener('pointermove', move, {passive:false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  };
-  root.addEventListener('click', click); root.addEventListener('pointerdown', down);
-  root._dd = {click, down};
-}
-
+// ---- 🎮 Word Rush, copied from Roll & Speak (speaking.html): 60 seconds, a clue each round, pick the word ----
 const shuffle = a => { a = [...a]; for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const mgames = {};
-function mgStart(i){
-  const ex = cur.exercises[i], all = shuffle(ex.items), rounds = [];   // items: [meaning, word]
-  if(all.length <= 6) rounds.push(all); else for(let k = 0; k < all.length; k += 5) rounds.push(all.slice(k, k + 5));
-  if(rounds.length > 1 && rounds[rounds.length - 1].length < 3) rounds[rounds.length - 2].push(...rounds.pop());
-  mgames[i] = {rounds, ri: 0, first: 0, total: all.length, tries: {}}; mgRender(i);
+const RUSH_SECS = 60, rushes = {};
+const rushBest = () => 'ls_rush_best_' + cur.id + '_' + (student ? student.user : '');
+function stopRush(i){ const r = rushes[i]; if(r && r.timer){ clearInterval(r.timer); r.timer = null; } }
+function rushBox(i){ return document.querySelector(`[data-rush="${i}"]`); }
+function renderRushStart(i){
+  const box = rushBox(i); if(!box) return;
+  if(cur.words.length < 4){ box.innerHTML = '<p class="act-intro">There are not enough words for this game yet.</p>'; return; }
+  const best = +store.get(rushBest()) || 0;
+  box.innerHTML = `<p class="act-intro">You have <b>${RUSH_SECS} seconds</b>. Each round gives you a clue – <b>🔊 listen</b>, <b>🇻🇳 the meaning</b> or <b>✏️ a sentence with a gap</b>. Pick the right word as fast as you can. Answer in a row for bonus points!</p>
+    <div class="rush-q"><div><div class="big">🎮 Word Rush</div><div class="note">${best ? 'Your best score: <b>' + best + '</b>' : 'Set your first high score!'}</div></div></div>
+    <div class="acts"><button class="btn coral" type="button" data-rushgo="${i}">▶ Start the game</button></div>`;
 }
-function mgRender(i){
-  const box = document.querySelector(`[data-mg="${i}"]`), m = mgames[i]; if(!box) return; const list = m.rounds[m.ri];
-  box.innerHTML = `<p class="act-intro">Drag each meaning to its word – or tap a meaning, then tap the word.</p>
-    <div class="act-top"><span>Round ${m.ri + 1} of ${m.rounds.length}</span><span class="mg-score">✅ ${m.first} right first time</span></div>
-    <div class="bankchips" aria-label="Meanings">${shuffle(list).map(v => `<button class="mchip" type="button" aria-pressed="false" data-w="${esc(v[1])}">${esc(v[0])}</button>`).join('')}</div>
-    <ul class="mrows">${list.map(v => `<li class="mgrow"><span class="w">${esc(v[1])} ${sayB(v[1])}</span><button class="slot" type="button" data-drop data-w="${esc(v[1])}" aria-label="Meaning of ${esc(v[1])}">Drop here</button></li>`).join('')}</ul>`;
-  makeDraggable(box, (chip, slot) => {
-    if(!chip || slot.classList.contains('ok')) return;
-    const w = slot.dataset.w;
-    if(chip.dataset.w === w){
-      if(!m.tries[w]) m.first++;
-      slot.textContent = chip.textContent; slot.classList.add('ok'); slot.removeAttribute('data-drop'); slot.setAttribute('aria-label', w + ': ' + chip.textContent + ' – correct');
-      chip.remove(); speak(w);
-      box.querySelector('.mg-score').textContent = '✅ ' + m.first + ' right first time';
-      if(!box.querySelector('.bankchips .mchip')) setTimeout(() => mgRoundDone(i), 500);
-    } else {
-      m.tries[w] = (m.tries[w] || 0) + 1; m.tries[chip.dataset.w] = (m.tries[chip.dataset.w] || 0) + 1;
-      slot.classList.remove('bad'); void slot.offsetWidth; slot.classList.add('bad');
-    }
+function startRush(i){
+  stopRush(i);
+  const r = rushes[i] = {words: cur.words, score: 0, right: 0, asked: 0, streak: 0, end: Date.now() + RUSH_SECS * 1000, timer: null, last: ''};
+  r.timer = setInterval(() => { const box = rushBox(i); if(!box){ stopRush(i); return; } const left = Math.max(0, r.end - Date.now());
+    const bar = box.querySelector('.rushBar'), num = box.querySelector('.rushLeft'); if(bar) bar.style.width = (100 * left / (RUSH_SECS * 1000)) + '%'; if(num) num.textContent = Math.ceil(left / 1000) + 's';
+    if(!left) endRush(i); }, 250);
+  nextRush(i);
+}
+function gapSentence(ex, w){
+  if(!ex) return null; const k = ex.toLowerCase().indexOf(w.toLowerCase());
+  return k < 0 ? null : esc(ex.slice(0, k)) + '<b>______</b>' + esc(ex.slice(k + w.length));
+}
+function nextRush(i){
+  const r = rushes[i], box = rushBox(i); if(!r || !r.timer || !box) return;
+  const words = r.words;   // [word, meaning, vi, ipa, example]
+  let x; do{ x = words[Math.floor(Math.random() * words.length)]; } while(words.length > 1 && x[0] === r.last);
+  r.last = x[0];
+  const kinds = ['say', 'vi', 'gap'].filter(k => k !== 'gap' || gapSentence(x[4], x[0])).filter(k => k !== 'vi' || x[2]).filter(k => k !== 'say' || window.speechSynthesis);
+  const kind = kinds[Math.floor(Math.random() * kinds.length)] || 'vi';
+  const opts = shuffle([x, ...shuffle(words.filter(y => y[0] !== x[0])).slice(0, 3)]);
+  const clue = kind === 'say' ? `<div class="kind">🔊 Listen</div><button class="btn" type="button" data-say="${esc(x[0])}">🔊 Play again</button>`
+    : kind === 'vi' ? `<div class="kind">🇻🇳 Which word means…</div><div class="big">${esc(x[2] || x[1])}</div>`
+    : `<div class="kind">✏️ Complete the sentence</div><div class="gapline">${gapSentence(x[4], x[0])}</div>`;
+  box.innerHTML = `<div class="act-top"><span>⭐ ${r.score} points</span><span class="combo">${r.streak >= 2 ? '🔥 ' + r.streak + ' in a row' : ''}</span><span class="rushLeft">${Math.ceil(Math.max(0, r.end - Date.now()) / 1000)}s</span></div>
+    <div class="timebar" aria-hidden="true"><i class="rushBar" style="width:${100 * Math.max(0, r.end - Date.now()) / (RUSH_SECS * 1000)}%"></i></div>
+    <div class="rush-q" aria-live="polite"><div>${clue}</div></div>
+    <div class="rush-opts">${opts.map(o => `<button type="button" data-rw="${esc(o[0])}">${esc(o[0])}</button>`).join('')}</div>`;
+  if(kind === 'say') speak(x[0]);
+  box.querySelectorAll('.rush-opts button').forEach(b => b.onclick = () => {
+    if(!r.timer) return;
+    const ok = b.dataset.rw === x[0]; r.asked++;
+    box.querySelectorAll('.rush-opts button').forEach(o => { o.disabled = true; if(o.dataset.rw === x[0]) o.classList.add('right'); });
+    if(ok){ r.right++; r.streak++; r.score += 10 + Math.min(r.streak - 1, 5) * 2; }
+    else { b.classList.add('wrong'); r.streak = 0; }
+    setTimeout(() => nextRush(i), ok ? 450 : 1200);
   });
 }
-function mgRoundDone(i){
-  const m = mgames[i], box = document.querySelector(`[data-mg="${i}"]`); if(!box) return;
-  if(m.ri < m.rounds.length - 1){ m.ri++; mgRender(i); return; }
-  box.innerHTML = `<div class="donebox"><b>🎉 Well done!</b><span>You matched all ${m.total} words – ${m.first} right the first time.</span>
-    <div class="acts" style="margin:0"><button class="btn" type="button" data-mgagain="${i}">Play again</button></div></div>`;
+function endRush(i){
+  const r = rushes[i], box = rushBox(i); if(!r) return; stopRush(i); if(!box) return;
+  const best = +store.get(rushBest()) || 0, isBest = r.score > best;
+  if(isBest) store.set(rushBest(), r.score);
+  box.innerHTML = `<div class="donebox"><b>${isBest ? '🏆 New high score!' : '⏱ Time is up!'}</b>
+    <span><b style="font-size:28px">${r.score}</b> points · ${r.right} of ${r.asked} right${isBest ? '' : ' · best: ' + best}</span>
+    <div class="acts" style="margin:0"><button class="btn coral" type="button" data-rushgo="${i}">Play again</button></div></div>`;
 }
-function mgInitAll(){ document.querySelectorAll('[data-mg]').forEach(b => mgStart(+b.dataset.mg)); }
+function rushInitAll(){ Object.keys(rushes).forEach(stopRush); document.querySelectorAll('[data-rush]').forEach(b => renderRushStart(+b.dataset.rush)); }
 function fullList(l){
   if(!revealed[l.id]) return `<section class="vbox intro" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3><p class="note" style="margin:0 0 10px">Finish the exercises above first. Then open the whole list to check and save the words.</p><button type="button" class="btn" data-reveal="1">Show the whole list</button></section>`;
   return `<section class="vbox" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3>${wordsTable(l.words, 0)}${saveBox()}</section>${fcHTML()}`;
@@ -397,7 +384,7 @@ function draw(){
   ${l.intro ? `<section class="vbox intro"><p style="margin:0">${l.intro}</p></section>` : ''}
   <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>${l.examples ? '' : fcHTML()}
   ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
-  hwMark(); mgInitAll();
+  hwMark(); rushInitAll();
 }
 
 function check(i, show){
@@ -437,10 +424,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.ap){ apClick(b); return; }
   if(b.dataset.sopen){ toggleSplit(+b.dataset.sopen); return; }
-  if(b.dataset.mgagain){ mgStart(+b.dataset.mgagain); return; }
+  if(b.dataset.rushgo){ startRush(+b.dataset.rushgo); return; }
   if(b.dataset.fc){ fcDo(b.dataset.fc); return; }
-  if(b.dataset.fill){ const box = b.closest('.gapwrap'); let inp = lastGap && box.contains(lastGap) ? lastGap : null;
-    if(!inp || inp.value) inp = [...box.querySelectorAll('.gin')].find(x => !x.value) || inp; if(inp){ inp.value = b.dataset.fill; inp.classList.remove('ok', 'no'); const all = [...box.querySelectorAll('.gin')]; lastGap = all[all.indexOf(inp) + 1] || inp; lastGap.focus({preventScroll: true}); } return; }
   if(b.dataset.recgo){ recStart(+b.dataset.recgo); return; }
   if(b.dataset.upgo){ upGo(+b.dataset.upgo); return; }
   if(b.dataset.upsave){ addWord(b.dataset.upsave, b.dataset.vi, ''); b.outerHTML = '<span class="saved">✓ Saved</span>'; count(); return; }

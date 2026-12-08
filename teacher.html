@@ -124,7 +124,7 @@ const PAGES = [["words.html", "⭐", "My word bank", "Words students save from l
   ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers."]];
 function answerKey(ex) {
   if (ex.type === "gap") return ex.items.map((x, k) => `${k + 1} ${x[1].split("|")[0]}`).join(" · ");
-  if (ex.type === "match") return ex.items.map((x, k) => `${k + 1} ${x[1]}`).join(" · ");
+  if (ex.type === "match") return "🎮 Word Rush (60-second game, marks itself; best score kept on each student's device). Meanings: " + ex.items.map((x, k) => `${k + 1} ${x[1]}`).join(" · ");
   if (ex.type === "pick") return ex.groups.map(g => g.answer.join(", ")).join(" · ");
   if (ex.type === "dialogue") { let n = 0; const a = []; ex.lines.forEach(l => l[1].replace(/\{([^}]+)\}/g, (m, x) => { if (x[0] === "+") a[a.length - 1] += " … " + x.slice(1); else a.push(`${++n} ${x.split("|")[0]}`); })); return a.join(" · ") }
   if (ex.type === "cloze") { let n = 0; const a = []; ex.paras.forEach(p => p.replace(/\{([^}]+)\}/g, (m, x) => { a.push(`${++n} ${x === "?" ? "(not set yet)" : x.split("|")[0]}`) })); return a.join(" · ") }
