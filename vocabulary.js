@@ -42,10 +42,11 @@ function pick(l, partId){
   return Object.assign({}, l, p, {id: l.id + '-' + p.id, base: l.id, partId: p.id, title: l.title + ' – ' + p.name});
 }
 const hashOf = c => c.base ? c.base + '/' + c.partId : c.id;
-let cur = pick(LESSONS.find(l => l.id === hashId) || LESSONS[0], hashPart);
+// no lesson in the address = show the list of lessons only; a lesson opens when the student presses it
+let cur = hashId ? pick(LESSONS.find(l => l.id === hashId), hashPart) || null : null;
 // homework link from the home page: #<lesson>/hw=4,5 = the activities to do (positions in the exercises list)
 let hw = (location.hash.match(/hw=([\d,]+)/) || [])[1]; hw = hw ? hw.split(',').map(Number) : [];
-if(cur && (cur.base || cur.id) !== hashId) hw = [];
+if(!cur || (cur.base || cur.id) !== hashId) hw = [];
 const exName = ex => { const t = /^\d/.test(ex.title) ? ex.title : ex.title.split('. ')[0]; return t.length > 60 ? t.slice(0, 57) + '…' : t; };
 function hwBanner(){
   if(!hw.length) return '';
@@ -73,7 +74,8 @@ function speakDialogue(lines){
 }
 
 function lessonList(){
-  $('lessons').innerHTML = LESSONS.map(l => `<button type="button" class="lcard" data-lesson="${esc(l.id)}" aria-pressed="${l.id === (cur.base || cur.id)}"><span class="ico">🧩</span><span><span class="note">${esc(l.unit)}</span><b>${esc(l.title)}</b></span></button>`).join('');
+  if(cur){ $('lessons').innerHTML = `<button type="button" class="btn ghost" data-alllessons="1" style="width:auto">‹ All lessons</button><h2 class="lhead"><span class="note">${esc(cur.unit || '')}</span> ${esc(cur.base ? LESSONS.find(l => l.id === cur.base).title : cur.title)}</h2>`; return; }
+  $('lessons').innerHTML = `<p class="note" style="margin:0">Choose a lesson.</p>` + LESSONS.map(l => `<button type="button" class="lcard" data-lesson="${esc(l.id)}"><span class="ico">🧩</span><span><span class="note">${esc(l.unit)}</span><b>${esc(l.title)}</b>${l.parts ? `<span class="note">${l.parts.map(p => esc(p.name)).join(' · ')}</span>` : ''}</span></button>`).join('');
 }
 const sayB = t => `<button type="button" class="say" data-say="${esc(t)}" aria-label="Listen">🔊</button>`;
 
@@ -278,7 +280,7 @@ function markSaved(){ document.querySelectorAll('[data-save]').forEach(b => { if
 function draw(){
   lessonList(); count();
   Object.keys(splitOpen).forEach(k => delete splitOpen[k]);
-  const l = cur; if(!l){ $('lesson').innerHTML = '<p>No lessons yet.</p>'; return; }
+  const l = cur; if(!l){ $('lesson').innerHTML = LESSONS.length ? '' : '<p>No lessons yet.</p>'; return; }
   const tabs = cur.parts ? `<div class="ptabs" role="tablist">${cur.parts.map(p => `<button type="button" role="tab" data-part="${esc(p.id)}" aria-selected="${p.id === cur.partId}">${esc(p.name)}</button>`).join('')}</div>` : '';
   $('lesson').innerHTML = tabs + hwBanner() + `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
   ${l.intro ? `<section class="vbox intro"><p style="margin:0">${l.intro}</p></section>` : ''}
@@ -327,7 +329,8 @@ document.addEventListener('click', e => {
   if(b.dataset.recgo){ recStart(+b.dataset.recgo); return; }
   if(b.dataset.upgo){ upGo(+b.dataset.upgo); return; }
   if(b.dataset.upsave){ addWord(b.dataset.upsave, b.dataset.vi, ''); b.outerHTML = '<span class="saved">✓ Saved</span>'; count(); return; }
-  if(b.dataset.lesson){ cur = pick(LESSONS.find(l => l.id === b.dataset.lesson)); hw = []; history.replaceState(null, '', '#' + hashOf(cur)); draw(); return; }
+  if(b.dataset.lesson){ cur = pick(LESSONS.find(l => l.id === b.dataset.lesson)); hw = []; history.pushState(null, '', '#' + hashOf(cur)); draw(); scrollTo(0, 0); return; }
+  if(b.dataset.alllessons){ if(window.speechSynthesis) speechSynthesis.cancel(); cur = null; hw = []; history.pushState(null, '', location.pathname); draw(); scrollTo(0, 0); return; }
   if(b.dataset.part){ cur = pick(LESSONS.find(l => l.id === cur.base), b.dataset.part); hw = []; history.replaceState(null, '', '#' + hashOf(cur)); if(window.speechSynthesis) speechSynthesis.cancel(); draw(); $('lesson').scrollIntoView({block: 'start'}); return; }
   if(b.dataset.clozesay){ const ex = cur.exercises[+b.dataset.clozesay]; speakLong(ex.paras.map(p => p.replace(/\{([^}]+)\}/g, (m, a) => a.split('|')[0])).join(' ')); return; }
   if(b.dataset.goex){ const sec = document.querySelector(`[data-ex="${b.dataset.goex}"]`); if(sec) sec.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
@@ -378,6 +381,9 @@ selBar.addEventListener('click', async e => {
 });
 if(window.speechSynthesis) speechSynthesis.getVoices();
 draw();
+// browser Back / Forward between the list and a lesson
+addEventListener('popstate', () => { const seg = location.hash.slice(1).split('/'); if(window.speechSynthesis) speechSynthesis.cancel();
+  cur = seg[0] ? pick(LESSONS.find(l => l.id === seg[0]), (seg[1] || '').replace(/^hw=.*/, '')) || null : null; const m = location.hash.match(/hw=([\d,]+)/); hw = cur && m ? m[1].split(',').map(Number) : []; draw(); });
 if(hw.length) setTimeout(() => { const b = document.querySelector('.hwbox'); if(b) b.scrollIntoView({block: 'start'}); }, 50);
 if(window.WordSync){ WordSync.watch(() => { count(); }); WordSync.schedule(100); }
 }
