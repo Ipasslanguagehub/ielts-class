@@ -80,3 +80,16 @@ details.task summary::-webkit-details-marker{display:none}
 .part:hover,.part:focus-visible{border-color:var(--blue)}
 .part .ico{font-size:28px;line-height:1}
 .part b{display:block;font-size:19px;color:var(--blue)}
+
+/* teacher: student results grid */
+table.grid{font-size:14px;border-collapse:separate;border-spacing:0}
+table.grid th,table.grid td{border-bottom:1px solid var(--rule);padding:6px 8px;white-space:nowrap}
+table.grid th.ex{white-space:normal;min-width:90px;max-width:150px;font-weight:600;font-size:12px;vertical-align:bottom}
+table.grid th.tk{background:var(--paper);border-left:2px solid var(--blue);text-align:left}
+table.grid .sticky{position:sticky;left:0;background:var(--paper);z-index:1}
+table.grid thead th{background:var(--paper)}
+.g{text-align:center}.g.hi{background:#dff3e6}.g.mid{background:#fff1c9}.g.lo{background:#ffdede}.g.nd{color:#999}
+.pill{display:inline-block;min-width:68px;border-radius:999px;padding:1px 8px;font-weight:700;font-size:13px}
+tr.avg td{border-top:2px solid var(--ink)}
+.linkish{border:0;background:none;padding:0;min-height:0;color:var(--blue);font-weight:700;text-align:left;cursor:pointer;text-decoration:underline}
+.tdet{margin:8px 0}.tdet ul{margin:4px 0 0;padding-left:0;list-style:none}.tdet li{margin:3px 0}

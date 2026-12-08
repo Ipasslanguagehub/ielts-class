@@ -178,7 +178,7 @@ async function loadResults(c) {
 }
 const groupOf = item => /^lesson:/.test(item) ? "Lessons" : /^speak:/.test(item) ? "Speaking" : "Other";
 function studentRows(c) {
-  const d = R.data[c], roster = sortStudents(st.data[c].students).map(s => ({ name: full(s), key: nm(full(s)) }));
+  const d = R.data[c], roster = sortStudents(st.data[c].students).map(s => ({ name: full(s), key: nm(full(s)), id: s.id }));
   const map = {}; roster.forEach(s => map[s.key] = { ...s, res: [], voices: [] });
   d.results.forEach(r => { const k = nm(r.name); (map[k] = map[k] || { name: r.name, key: k, res: [], voices: [] }).res.push(r) });
   d.voices.forEach(v => { const k = nm(v.name); (map[k] = map[k] || { name: v.name, key: k, res: [], voices: [] }).voices.push(v) });
@@ -188,6 +188,61 @@ function latestBy(list) {   // newest result for each exercise, plus best score 
   const m = {}; list.forEach(r => { const x = m[r.item] = m[r.item] || { ...r, tries: 0, best: r }; x.tries++;
     if (r.t > x.t) Object.assign(x, r, { tries: x.tries, best: x.best }); if (r.score / r.total > x.best.score / x.best.total) x.best = r; });
   return Object.values(m).sort((a, b) => (a.label || a.item).localeCompare(b.label || b.item));
+}
+// ---- Tasks: every homework task of the class, split into the exercises students do online ----
+const shortTitle = t => { t = String(t).replace(/\s*\(.*$/, ""); if (!/^\d/.test(t)) t = t.split(". ")[0]; return t.length > 48 ? t.slice(0, 46).replace(/\s+\S*$/, "") + "…" : t };
+const TRACK = ["gap", "match", "pick", "dialogue", "mcq", "cloze", "speak"];
+function lessonItems(l, partId, only) {   // exercises of one lesson (or one part) that send a score
+  const parts = l.parts ? (partId ? l.parts.filter(p => p.id === partId) : l.parts) : [l];
+  return parts.flatMap(p => { const id = l.parts ? l.id + "-" + p.id : l.id, pre = l.parts ? p.name + " · " : "";
+    const ex = p.exercises.map((e, i) => ({ e, i })).filter(({ e, i }) => TRACK.includes(e.type) && (!only || only.includes(i)))
+      .map(({ e, i }) => ({ item: `lesson:${id}:${i}`, label: pre + (e.type === "match" ? "🎮 Word Rush" : e.type === "speak" ? "🎙️ Speaking (recorded)" : shortTitle(e.title)) }));
+    if (!only) ex.unshift({ item: `lesson:${id}:fc`, label: pre + "🃏 Flashcards" });
+    return ex; });
+}
+function taskItems(t) {
+  const L = window.VOCAB_LESSONS || [];
+  let link = t.link || "";
+  if (!link) { const l = L.find(x => x.unit && new RegExp("\\b" + x.unit + "\\b", "i").test(t.title)); if (l) link = "vocabulary.html#" + l.id; }
+  const v = link.match(/^vocabulary\.html#([\w-]+)(?:\/([\w-]+))?(?:\/hw=([\d,]+))?/);
+  if (v) { const l = L.find(x => x.id === v[1]); if (!l) return []; const part = v[2] && !/^hw=/.test(v[2]) ? v[2] : "";
+    return lessonItems(l, part, v[3] ? v[3].split(",").map(Number) : null); }
+  const sp = link.match(/^speaking\.html#p([12])\/([\w-]+)/);
+  if (sp) return [{ item: `speak:p${sp[1]}:${sp[2]}`, label: `Speaking Part ${sp[1]} · ${sp[2].replace(/-/g, " ")}` }];
+  if (/^speaking\.html/.test(link)) return [{ item: "speak:*", label: "Speaking (any topic)" }];
+  return [];
+}
+function scoreOf(L, item) {   // L = latestBy(results of one student)
+  if (item === "speak:*") { const sp = L.filter(x => /^speak:/.test(x.item)); return sp.length ? { score: sp.length, total: sp.length, txt: sp.length + " topic" + (sp.length > 1 ? "s" : "") } : null; }
+  const x = L.find(r => r.item === item); return x ? { score: x.score, total: x.total, txt: `${x.score}/${x.total}`, tries: x.tries, t: x.t } : null;
+}
+const pctClass = x => !x ? "nd" : x.score / x.total >= .8 ? "hi" : x.score / x.total >= .5 ? "mid" : "lo";
+function taskColumns(c) {
+  const tasks = [...st.data[c].tasks].sort((a, b) => (a.due || "").localeCompare(b.due || ""));
+  const cols = tasks.map(t => ({ t, items: taskItems(t) }));
+  const used = new Set(cols.flatMap(x => x.items.map(i => i.item)));
+  const other = (window.VOCAB_LESSONS || []).flatMap(l => lessonItems(l).map(x => ({ ...x, label: (l.unit ? l.unit + " · " : "") + x.label }))).filter(x => !used.has(x.item));
+  return { cols, other };
+}
+function gridHTML(c, rows) {
+  const { cols, other } = taskColumns(c);
+  if (!cols.length) return `<p class="note">No homework yet. Assign homework in <b>Classes and homework</b> and it appears here as tasks.</p>`;
+  const Ls = rows.map(r => ({ r, L: latestBy(r.res) }));
+  const cell = (r, L, t, it) => { if (!it) { const ok = r.id && st.data[c].done?.[t.id]?.[r.id]; return `<td class="g ${ok ? "hi" : "nd"}">${ok ? "✓" : "–"}</td>` }
+    const x = scoreOf(L, it.item); return `<td class="g ${pctClass(x)}" title="${esc(it.label)}">${x ? x.txt : "–"}</td>` };
+  const avg = it => { const xs = Ls.map(({ L }) => scoreOf(L, it.item)).filter(Boolean); if (!xs.length) return `<td class="g nd">0/${Ls.length}</td>`;
+    const p = Math.round(100 * xs.reduce((a, x) => a + x.score / x.total, 0) / xs.length); return `<td class="g ${p >= 80 ? "hi" : p >= 50 ? "mid" : "lo"}"><b>${p}%</b><br><span class="note">${xs.length}/${Ls.length} done</span></td>` };
+  const colsFlat = cols.flatMap(({ t, items }) => items.length ? items.map(it => ({ t, it })) : [{ t, it: null }]);
+  return `<p class="note">Each column is one part of a homework task. Green = 80% or more, yellow = 50–79%, red = under 50%, – = not done yet. The last row shows the class average – low numbers show the parts students find hardest. Press a name for details.</p>
+  <div class="scroll gridwrap"><table class="grid"><thead><tr><th rowspan="2" class="sticky">Student</th>${cols.map(({ t, items }) => `<th colspan="${Math.max(1, items.length)}" class="tk">${esc(t.title)}${t.due ? `<br><span class="note">due ${fmtDue(t)}</span>` : ""}</th>`).join("")}<th rowspan="2">Tasks done</th></tr>
+  <tr>${colsFlat.map(({ it }) => `<th class="ex">${it ? esc(it.label) : "(ticked by you)"}</th>`).join("")}</tr></thead><tbody>
+  ${Ls.map(({ r, L }) => { const done = cols.filter(({ t, items }) => items.length ? items.every(it => scoreOf(L, it.item)) : r.id && st.data[c].done?.[t.id]?.[r.id]).length;
+    return `<tr class="${r.key === R.who ? "sel" : ""}"><td class="sticky"><button class="linkish" data-rwho="${esc(r.key)}">${esc(r.name)}</button></td>${colsFlat.map(({ t, it }) => cell(r, L, t, it)).join("")}<td class="g ${done === cols.length ? "hi" : done ? "mid" : "nd"}"><b>${done}/${cols.length}</b></td></tr>` }).join("")}
+  <tr class="avg"><td class="sticky"><b>Class average</b></td>${colsFlat.map(({ it }) => it ? avg(it) : `<td class="g nd"></td>`).join("")}<td></td></tr>
+  </tbody></table></div>
+  ${other.length ? `<details style="margin-top:10px"><summary>Lesson activities not in any homework yet (${other.length})</summary><div class="scroll gridwrap"><table class="grid"><thead><tr><th class="sticky">Student</th>${other.map(it => `<th class="ex">${esc(it.label)}</th>`).join("")}</tr></thead><tbody>
+    ${Ls.map(({ r, L }) => `<tr><td class="sticky">${esc(r.name)}</td>${other.map(it => cell(r, L, null, it)).join("")}</tr>`).join("")}
+    <tr class="avg"><td class="sticky"><b>Class average</b></td>${other.map(avg).join("")}</tr></tbody></table></div></details>` : ""}`;
 }
 function resultsHTML() {
   const c = st.tcls;
@@ -204,28 +259,28 @@ function resultsHTML() {
   else if (d) {
     const rows = studentRows(c), who = rows.find(r => r.key === R.who);
     body = `<p class="note">Updated ${d.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · <button data-rload="1">↻ Refresh</button> <button data-tpassreset="1">Change teacher password</button></p>
-    <div class="scroll"><table><thead><tr><th>Student</th><th>Lesson exercises done</th><th>Speaking answers</th><th>Recordings</th><th>Last active</th><th></th></tr></thead><tbody>
-    ${rows.map(r => { const L = latestBy(r.res); const last = [...r.res.map(x => x.t), ...r.voices.map(x => x.t)].sort().pop();
-      return `<tr class="${r.key === R.who ? "sel" : ""}"><td><b>${esc(r.name)}</b></td><td>${L.filter(x => groupOf(x.item) === "Lessons").length || "–"}</td><td>${L.filter(x => groupOf(x.item) === "Speaking").length || "–"}</td><td>${r.voices.length || "–"}</td><td>${last ? new Date(last).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–"}</td><td><button data-rwho="${esc(r.key)}">${r.key === R.who ? "Hide" : "Details"}</button></td></tr>` }).join("")}
-    </tbody></table></div>${who ? detailHTML(who) : ""}`;
+    ${gridHTML(c, rows)}${who ? detailHTML(who) : ""}`;
   }
   return head + `<section class="card"><h2>Student results – ${esc(c)}</h2>
-  <p class="note">Every exercise a student checks (Lessons and Speaking) and every speaking recording. Score = the newest try; best score in brackets.</p>${body}</section>`;
+  <p class="note">Homework tasks for each student, with the score for every part (newest try). Scores come from the student pages; recordings are in each student\'s details.</p>${body}</section>`;
 }
 function detailHTML(r) {
-  const L = latestBy(r.res);
-  const sec = g => { const list = L.filter(x => groupOf(x.item) === g); return list.length ? `<h3>${g}</h3><table><thead><tr><th>Exercise</th><th>Score</th><th>Tries</th><th>When</th></tr></thead><tbody>${list.map(x => {
+  const L = latestBy(r.res), { cols } = taskColumns(st.tcls);
+  const tasksH = cols.length ? `<h3>📝 Homework</h3>${cols.map(({ t, items }) => `<div class="tdet"><b>${esc(t.title)}</b>${t.due ? ` <span class="note">· due ${fmtDue(t)}</span>` : ""}
+    ${items.length ? `<ul>${items.map(it => { const x = scoreOf(L, it.item); return `<li><span class="g ${pctClass(x)} pill">${x ? x.txt : "Not done"}</span> ${esc(it.label)}${x && x.tries > 1 ? ` <span class="note">(${x.tries} tries)</span>` : ""}</li>` }).join("")}</ul>`
+    : `<ul><li><span class="g ${r.id && st.data[st.tcls].done?.[t.id]?.[r.id] ? "hi" : "nd"} pill">${r.id && st.data[st.tcls].done?.[t.id]?.[r.id] ? "✓ Ticked" : "Not ticked"}</span> Offline task – you tick it in Classes and homework</li></ul>`}</div>`).join("")}` : "";
+  const sec = g => { const list = L.filter(x => groupOf(x.item) === g); return list.length ? `<h4>${g}</h4><table><thead><tr><th>Exercise</th><th>Score</th><th>Tries</th><th>When</th></tr></thead><tbody>${list.map(x => {
       const extra = (x.answers || []).filter(a => a.s === "Word Rush points").map(a => ` · ${esc(a.a)} points`).join("");
       return `<tr><td>${esc(x.label || x.item)}</td><td><b>${x.score} / ${x.total}</b>${x.best !== x && (x.best.score / x.best.total) > (x.score / x.total) ? ` <span class="note">(best ${x.best.score}/${x.best.total})</span>` : ""}${extra}</td><td>${x.tries}</td><td>${new Date(x.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td></tr>` }).join("")}</tbody></table>` : "" };
   const V = [...r.voices].sort((a, b) => b.t.localeCompare(a.t));
-  return `<section class="card" style="margin-top:14px"><h2>${esc(r.name)}</h2>${sec("Lessons")}${sec("Speaking")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
+  return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Speaking")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
    <h3>🎙️ Recordings (${V.length})</h3>${V.length ? `<table><tbody>${V.map(v => `<tr><td style="width:55%">${esc(v.text || v.item)}<div class="note">${esc(v.item)}${v.heard ? " · computer heard: “" + esc(v.heard.slice(0, 160)) + "”" : ""}</div></td><td>${new Date(v.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>${R.play[v.id] ? `<audio controls autoplay src="${R.play[v.id]}"></audio>` : `<button data-rplay="${esc(v.id)}">▶ Play</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="note">No recordings yet.</p>`}</section>`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b || !st.ready || st.ttab !== "results") return;
   if (b.dataset.rload) { delete R.data[st.tcls]; R.err = ""; loadResults(st.tcls); return }
   if (b.dataset.tpassreset) { R.tpass = ""; store.del("t-pass"); R.err = ""; R.data = {}; render(); return }
-  if (b.dataset.rwho) { R.who = R.who === b.dataset.rwho ? "" : b.dataset.rwho; render(); return }
+  if (b.dataset.rwho) { R.who = R.who === b.dataset.rwho ? "" : b.dataset.rwho; render(); const dd = document.getElementById("rdetail"); if (dd) dd.scrollIntoView({ behavior: "smooth", block: "start" }); return }
   if (b.dataset.rplay) { b.textContent = "Loading…"; b.disabled = true;
     try { const j = await workerCall({ type: "voice_get", id: b.dataset.rplay }); const bytes = Uint8Array.from(atob(j.data), ch => ch.charCodeAt(0));
       R.play[b.dataset.rplay] = URL.createObjectURL(new Blob([bytes], { type: j.mime || "audio/webm" })); render() }
