@@ -51,7 +51,7 @@ window.VOCAB_LESSONS = [
  ]},
 {
  "id": "favourite-subjects",
- "unit": "Speaking topic",
+ "unit": "Lesson 21",
  "title": "Favourite subjects: Literature",
  "intro": "Words and phrases to talk about <b>your favourite subject</b> – here, <b>Literature</b>. Listen to each word 🔊, read the example, then do the exercises and record your answer.",
  "words": [
@@ -302,15 +302,15 @@ window.VOCAB_LESSONS = [
     ]
    ]
   },
+  {"type": "cloze", "title": "3. Speaking Part 2 – Listen and complete the sample answer.", "cue": {"task": "Talk about your favourite subject. You should say:", "points": ["what subject it is", "what the subject is about", "how you feel about it", "and explain why you are interested in it."]}, "audio": "audio/vocab/lesson21-literature-part2.mp3", "audioTitle": "Model answer", "paras": ["Well, the subject I'd like to talk about is Literature. I'm in Grade Eleven now, and Literature is definitely my favourite subject at school. I have it about {?} a week, and to be honest, I always look forward to it.", "So, what is Literature about? Basically, we read different kinds of writing, like short stories, poems and parts of novels, and then we try to {?}. For example, our teacher asks us to think about the characters, why they act in a certain way, and what message the writer wants to send to the readers. We also have to {write essays} about what we read, which was quite difficult for me at first, but it's getting easier now.", "Well, I really love it, for two main reasons. First, I love it because reading stories helps me {understand other people's feelings|understand other people’s feelings}. I get more sympathetic when I can understand why someone behaves in certain ways. I think that makes me more {?} with my friends and my family. The second reason is that it's improving my writing a lot. Because I read so many good stories, I'm learning new words and different ways to {express my ideas|express myself}.", "So yeah, that's why Literature is my favourite subject. Actually, I'm even thinking about studying it at university, but I haven't decided yet."]},
   {
    "type": "speak",
-   "title": "3. IELTS Speaking: talk about your favourite subject. Use at least 5 words from the list.",
+   "title": "4. Your turn – Speaking Part 2: talk about your favourite subject. Use at least 5 words from the list.",
    "prompts": [
-    "What is your favourite subject at school?",
-    "Why do you like it?",
-    "What do you do in those lessons?",
-    "Was it difficult at first?",
-    "How does it help you?"
+    "what subject it is",
+    "what the subject is about",
+    "how you feel about it",
+    "and explain why you are interested in it."
    ],
    "record": 180,
    "sample": {

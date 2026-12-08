@@ -79,6 +79,12 @@ function exHTML(ex, i){
   } else if(ex.type === 'dialogue'){
     let n = 0;
     h += `<div class="dl">${ex.lines.map(([who, text]) => `<b>${esc(who)}:</b><span>${esc(text).replace(/\{([^}]+)\}/g, (m, ans) => { const cont = ans[0] === '+'; if(cont) ans = ans.slice(1); else n++; return `<span style="white-space:nowrap">${cont ? '' : `(${n}) `}<input class="gin" data-ans="${ans}" aria-label="Gap ${n}" autocomplete="off" autocapitalize="off"></span>`; })}</span>`).join('')}</div>`;
+  } else if(ex.type === 'cloze'){
+    // listen and fill in: paragraphs with {answer} gaps ("{?}" = answer not set yet, so it isn't checked)
+    if(ex.cue) h += `<div class="advice"><b>${esc(ex.cue.task)}</b><ul>${ex.cue.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    if(ex.audio) h += `<div class="listen"><p class="note" style="margin:0 0 6px"><b>🎧 ${esc(ex.audioTitle || 'Listen')}</b> – listen and fill in the gaps.</p>${playerHTML(ex.audio)}</div>`;
+    let n = 0;
+    h += `<div class="cloze">${ex.paras.map(pa => `<p>${esc(pa).replace(/\{([^}]+)\}/g, (m, ans) => { n++; ans = ans === '?' ? '' : ans; return `<span style="white-space:nowrap">(${n}) <input class="gin" data-ans="${ans}" aria-label="Gap ${n}" autocomplete="off" autocapitalize="off"></span>`; })}</p>`).join('')}</div>`;
   } else if(ex.type === 'mcq'){
     if(ex.advice) h += `<div class="advice"><b>${esc(ex.adviceTitle || 'Exam advice')}</b><ul>${ex.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`;
     if(ex.intro) h += `<p style="margin:0 0 8px"><b>${esc(ex.intro)}</b></p>`;
@@ -97,7 +103,7 @@ function exHTML(ex, i){
       h += `<details class="script sample"><summary>💬 ${esc(ex.sample.title || 'Sample answer')} – look after you try</summary><p>${t}</p>${ex.sample.phrasal ? `<p class="note">${esc(ex.sample.label || 'Phrasal verbs used')}: ${ex.sample.phrasal.map(esc).join(', ')}</p>` : ''}<button type="button" class="btn ghost" data-say="${esc(ex.sample.text)}">🔊 Listen</button></details>`; }
     return h + '</section>';
   }
-  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button>${ex.type === 'mcq' ? '' : `<button class="btn ghost" type="button" data-show="${i}">Show answers</button>`}<button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div>${ex.type === 'mcq' ? '</div></div>' : ''}</section>`;
+  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button>${['mcq','cloze'].includes(ex.type) ? '' : `<button class="btn ghost" type="button" data-show="${i}">Show answers</button>`}<button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div>${ex.type === 'mcq' ? '</div></div>' : ''}</section>`;
   if(ex.audio) h += `<section class="vbox"><h3>${esc(ex.audioTitle || 'Listen and check')}</h3><p class="note" style="margin:0 0 8px">Listen to the dialogue and check your answers in Exercise 4.</p>${playerHTML(ex.audio)}</section>`;
   return h;
 }
@@ -272,6 +278,7 @@ function draw(){
 function check(i, show){
   const sec = document.querySelector(`[data-ex="${i}"]`); let right = 0, total = 0;
   sec.querySelectorAll('.gin, .msel').forEach(el => {
+    if(!el.dataset.ans) return;
     total++;
     const ans = el.dataset.ans, good = okAns(el.value, ans);
     if(show && !good) el.value = ans.split('|')[0];
