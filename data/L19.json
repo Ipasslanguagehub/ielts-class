@@ -102,6 +102,14 @@
    "first": "Minh"
   }
  ],
- "tasks": [],
+ "tasks": [
+  {
+   "id": "mxdzaiwq8nmg4",
+   "title": "Lesson 22",
+   "due": "2026-12-10",
+   "note": "",
+   "created": "2026-12-08"
+  }
+ ],
  "done": {}
 }
