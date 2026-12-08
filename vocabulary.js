@@ -89,6 +89,8 @@ function exHTML(ex, i){
     h += ex.items.map(([a, ans, b], k) => `<div class="gapl">${k+1}. ${esc(a)} <input class="gin" data-ans="${esc(ans)}" aria-label="Gap ${k+1}" autocomplete="off" autocapitalize="off"> ${esc(b)}</div>`).join('');
     h += `</div></div>`;
   } else if(ex.type === 'match'){
+    // matching game (same as Roll & Speak): drag each meaning to its word, or tap a meaning then tap the word
+    return h + `<div class="article">${ex.text}</div><div class="mgame" data-mg="${i}"></div></section>`;
     h += `<div class="article">${ex.text}</div>` + ex.items.map(([m, ans], k) => `<div class="mrow"><span>${k+1}. ${esc(m)}</span><select class="msel" data-ans="${esc(ans)}" aria-label="Meaning ${k+1}"><option value="">– choose –</option>${ex.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select></div>`).join('');
   } else if(ex.type === 'pick'){
     h += ex.groups.map((g, k) => `<div class="pk" data-ans="${esc(g.answer.join('|'))}"><p style="margin:8px 0 2px"><b>${esc(g.q)}</b></p>${g.options.map(o=>`<label><input type="checkbox" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>`).join('');
@@ -306,6 +308,80 @@ function fcDo(k){
   else if(k === 'restart'){ store.set(fcKey(), '[]'); fcInit(); }
   const box = $('fcBox'); if(box) box.outerHTML = fcHTML();
 }
+// ---- 🧩 Matching game, copied from Roll & Speak (speaking.html) ----
+// ---- Drag (mouse and touch) or tap: shared by Match and Complete ----
+// chips: .mchip buttons; targets: elements with [data-drop]. onDrop(chip, target) is called for a drop or a tap-tap.
+function makeDraggable(root, onDrop){
+  // one set of listeners per container: remove the ones from the last round
+  if(root._dd){ root.removeEventListener('click', root._dd.click); root.removeEventListener('pointerdown', root._dd.down); }
+  let sel = null;
+  const clear = () => { if(sel) sel.setAttribute('aria-pressed','false'); sel = null; root.querySelectorAll('[data-drop].hot').forEach(t => t.classList.remove('hot')); };
+  const click = e => {
+    const chip = e.target.closest('.mchip'), tgt = e.target.closest('[data-drop]');
+    if(chip && root.contains(chip)){ if(chip.dataset.justDragged){ delete chip.dataset.justDragged; return; }
+      const was = sel === chip; clear(); if(!was){ sel = chip; chip.setAttribute('aria-pressed','true'); } return; }
+    if(tgt && sel){ const c = sel; clear(); onDrop(c, tgt); return; }
+    if(tgt && !sel && tgt.dataset.filled){ onDrop(null, tgt); }   // tap a filled gap to take the word back
+  };
+  const down = e => {
+    const chip = e.target.closest('.mchip'); if(!chip || e.button > 0) return;
+    const sx = e.clientX, sy = e.clientY; let ghost = null, over = null;
+    const move = ev => {
+      if(!ghost){ if(Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return;
+        ghost = chip.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = chip.offsetWidth + 'px'; document.body.appendChild(ghost); chip.classList.add('dragging'); }
+      ev.preventDefault();
+      ghost.style.left = (ev.clientX - chip.offsetWidth/2) + 'px'; ghost.style.top = (ev.clientY - 22) + 'px';
+      const t = document.elementFromPoint(ev.clientX, ev.clientY); const tgt = t && t.closest('[data-drop]');
+      if(over && over !== tgt) over.classList.remove('hot'); over = tgt && root.contains(tgt) ? tgt : null; if(over) over.classList.add('hot');
+    };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if(!ghost) return;
+      ghost.remove(); chip.classList.remove('dragging'); chip.dataset.justDragged = '1'; setTimeout(() => delete chip.dataset.justDragged, 50);
+      if(over){ over.classList.remove('hot'); clear(); onDrop(chip, over); }
+    };
+    addEventListener('pointermove', move, {passive:false}); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  };
+  root.addEventListener('click', click); root.addEventListener('pointerdown', down);
+  root._dd = {click, down};
+}
+
+const shuffle = a => { a = [...a]; for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const mgames = {};
+function mgStart(i){
+  const ex = cur.exercises[i], all = shuffle(ex.items), rounds = [];   // items: [meaning, word]
+  if(all.length <= 6) rounds.push(all); else for(let k = 0; k < all.length; k += 5) rounds.push(all.slice(k, k + 5));
+  if(rounds.length > 1 && rounds[rounds.length - 1].length < 3) rounds[rounds.length - 2].push(...rounds.pop());
+  mgames[i] = {rounds, ri: 0, first: 0, total: all.length, tries: {}}; mgRender(i);
+}
+function mgRender(i){
+  const box = document.querySelector(`[data-mg="${i}"]`), m = mgames[i]; if(!box) return; const list = m.rounds[m.ri];
+  box.innerHTML = `<p class="act-intro">Drag each meaning to its word – or tap a meaning, then tap the word.</p>
+    <div class="act-top"><span>Round ${m.ri + 1} of ${m.rounds.length}</span><span class="mg-score">✅ ${m.first} right first time</span></div>
+    <div class="bankchips" aria-label="Meanings">${shuffle(list).map(v => `<button class="mchip" type="button" aria-pressed="false" data-w="${esc(v[1])}">${esc(v[0])}</button>`).join('')}</div>
+    <ul class="mrows">${list.map(v => `<li class="mgrow"><span class="w">${esc(v[1])} ${sayB(v[1])}</span><button class="slot" type="button" data-drop data-w="${esc(v[1])}" aria-label="Meaning of ${esc(v[1])}">Drop here</button></li>`).join('')}</ul>`;
+  makeDraggable(box, (chip, slot) => {
+    if(!chip || slot.classList.contains('ok')) return;
+    const w = slot.dataset.w;
+    if(chip.dataset.w === w){
+      if(!m.tries[w]) m.first++;
+      slot.textContent = chip.textContent; slot.classList.add('ok'); slot.removeAttribute('data-drop'); slot.setAttribute('aria-label', w + ': ' + chip.textContent + ' – correct');
+      chip.remove(); speak(w);
+      box.querySelector('.mg-score').textContent = '✅ ' + m.first + ' right first time';
+      if(!box.querySelector('.bankchips .mchip')) setTimeout(() => mgRoundDone(i), 500);
+    } else {
+      m.tries[w] = (m.tries[w] || 0) + 1; m.tries[chip.dataset.w] = (m.tries[chip.dataset.w] || 0) + 1;
+      slot.classList.remove('bad'); void slot.offsetWidth; slot.classList.add('bad');
+    }
+  });
+}
+function mgRoundDone(i){
+  const m = mgames[i], box = document.querySelector(`[data-mg="${i}"]`); if(!box) return;
+  if(m.ri < m.rounds.length - 1){ m.ri++; mgRender(i); return; }
+  box.innerHTML = `<div class="donebox"><b>🎉 Well done!</b><span>You matched all ${m.total} words – ${m.first} right the first time.</span>
+    <div class="acts" style="margin:0"><button class="btn" type="button" data-mgagain="${i}">Play again</button></div></div>`;
+}
+function mgInitAll(){ document.querySelectorAll('[data-mg]').forEach(b => mgStart(+b.dataset.mg)); }
 function fullList(l){
   if(!revealed[l.id]) return `<section class="vbox intro" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3><p class="note" style="margin:0 0 10px">Finish the exercises above first. Then open the whole list to check and save the words.</p><button type="button" class="btn" data-reveal="1">Show the whole list</button></section>`;
   return `<section class="vbox" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3>${wordsTable(l.words, 0)}${saveBox()}</section>${fcHTML()}`;
@@ -321,7 +397,7 @@ function draw(){
   ${l.intro ? `<section class="vbox intro"><p style="margin:0">${l.intro}</p></section>` : ''}
   <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>${l.examples ? '' : fcHTML()}
   ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
-  hwMark();
+  hwMark(); mgInitAll();
 }
 
 function check(i, show){
@@ -361,6 +437,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.ap){ apClick(b); return; }
   if(b.dataset.sopen){ toggleSplit(+b.dataset.sopen); return; }
+  if(b.dataset.mgagain){ mgStart(+b.dataset.mgagain); return; }
   if(b.dataset.fc){ fcDo(b.dataset.fc); return; }
   if(b.dataset.fill){ const box = b.closest('.gapwrap'); let inp = lastGap && box.contains(lastGap) ? lastGap : null;
     if(!inp || inp.value) inp = [...box.querySelectorAll('.gin')].find(x => !x.value) || inp; if(inp){ inp.value = b.dataset.fill; inp.classList.remove('ok', 'no'); const all = [...box.querySelectorAll('.gin')]; lastGap = all[all.indexOf(inp) + 1] || inp; lastGap.focus({preventScroll: true}); } return; }
