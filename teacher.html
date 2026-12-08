@@ -131,26 +131,30 @@ function answerKey(ex) {
   if (ex.type === "mcq") return ex.questions.map((q, k) => `${k + 1}${"ABC"[q.answer]}`).join(" ") + " (students see only right/wrong; the audioscript opens after 2 full listens and shows on the left, questions on the right; the player stays pinned and the questions scroll)";
   return "Students' own answers." + " Students can type their answer and press ✨ Upgrade my answer: the AI (Gemini Flash-Lite) gives a better version, changes, new words and a tip. 11 upgrades per student per day (the most the free key allows for 43 students); you have no limit when you open the lesson from here. Each upgrade is also saved in the class Google Sheet." + (ex.record ? ` Students can record up to ${Math.round(ex.record / 60)} minutes (kept on their device; they can save the file and send it to you).` : "") + (ex.sample ? ` ${ex.sample.title || "Sample answer"}: ${ex.sample.text}` + (ex.sample.phrasal ? ` (${(ex.sample.label || "phrasal verbs").toLowerCase()}: ${ex.sample.phrasal.join(", ")})` : "") : "");
 }
+// every lesson and lesson part, with its link: vocabulary.html#lesson or #lesson/part
+function flatLessons() {
+  return (window.VOCAB_LESSONS || []).flatMap(l => l.parts ? l.parts.map(p => ({ ...l, ...p, link: `vocabulary.html#${l.id}/${p.id}`, title: `${l.title} – ${p.name}` })) : [{ ...l, link: `vocabulary.html#${l.id}` }]);
+}
 function hwLinks() {
-  return [["", "Anything (write it below)"], ...(window.VOCAB_LESSONS || []).map(l => [`vocabulary.html#${l.id}`, `📚 ${l.unit} · ${l.title}`]),
+  return [["", "Anything (write it below)"], ...flatLessons().map(l => [l.link, `📚 ${l.unit} · ${l.title}`]),
     ["pronunciation.html", "🗣️ Pronunciation"], ["speaking.html", "🎤 Speaking"], ["words.html", "⭐ My word bank (learn saved words)"]];
 }
 // choosing a page fills in the task name
 document.addEventListener("input", e => { if (e.target.id === "tTitle") delete e.target.dataset.auto });
 // a lesson: tick the activities students must do (none ticked = the whole lesson)
 function partsHTML(link) {
-  const l = (window.VOCAB_LESSONS || []).find(x => link === "vocabulary.html#" + x.id); if (!l) return "";
+  const l = flatLessons().find(x => link === x.link); if (!l) return "";
   return `<p class="note" style="margin:6px 0 2px">Which activities? Leave all empty for the whole lesson.</p>${l.exercises.map((ex, i) => `<label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin:4px 0"><input type="checkbox" class="tPart" value="${i}" style="width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0">${esc(ex.title.slice(0, 90))}</label>`).join("")}`;
 }
 document.addEventListener("change", e => { if (e.target.id !== "tLink") return; $("#tParts").innerHTML = partsHTML(e.target.value); const o = e.target.selectedOptions[0], t = $("#tTitle");
   if (e.target.value && (!t.value || t.dataset.auto)) { t.value = o.textContent.replace(/^\S+\s/, ""); t.dataset.auto = 1 } });
 function pagesHTML() {
-  const L = window.VOCAB_LESSONS || [];
+  const L = flatLessons();
   return `<section class="card"><h2>Student pages</h2><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
   <div class="inline">${CLASSES.map(c => `<button data-tcls="${c}" class="${st.tcls === c ? "on pri" : ""}">${c}</button>`).join("")}</div>
   <div class="parts">${PAGES.map(([h, i, t, n]) => `<a class="part" href="${h}" target="_blank" rel="noopener" data-preview="1"><span class="ico">${i}</span><span><b>${t}</b><span class="note">${n}</span></span></a>`).join("")}</div></section>
   ${L.map(l => `<section class="card"><h2>${esc(l.unit)} · ${esc(l.title)} – answer key</h2><table><tbody>${l.exercises.map(ex => `<tr><td style="vertical-align:top;width:45%">${esc(ex.title)}${ex.audio ? ` <span class="note">(🔊 ${esc(ex.audio.split("/").pop())})</span>` : ""}</td><td>${esc(answerKey(ex))}</td></tr>`).join("")}</tbody></table>
-  <p class="note"><a href="vocabulary.html#${esc(l.id)}" target="_blank" rel="noopener" data-preview="1">Open this lesson ↗</a></p></section>`).join("")}`;
+  <p class="note"><a href="${esc(l.link)}" target="_blank" rel="noopener" data-preview="1">Open this lesson ↗</a></p></section>`).join("")}`;
 }
 // Opening a student page from here logs this browser in as "Teacher" for the chosen class.
 document.addEventListener("click", e => { const a = e.target.closest("a[data-preview]"); if (a) store.set("rs_student", JSON.stringify({ user: "teacher", name: "Teacher", cls: st.tcls, auth: "p1" })); }, true);

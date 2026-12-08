@@ -34,10 +34,18 @@ async function toVi(t){
 }
 function count(){ const n = $('wcount'); if(n) n.textContent = getBank().length; }
 const hashId = location.hash.slice(1).split('/')[0];
-let cur = LESSONS.find(l => l.id === hashId) || LESSONS[0];
+const hashPart = (location.hash.slice(1).split('/')[1] || '').replace(/^hw=.*/, '');
+// a lesson can have parts (tabs), e.g. Favourite subjects: Literature / Maths / Biology. cur = the part shown, merged with its lesson.
+function pick(l, partId){
+  if(!l || !l.parts) return l;
+  const p = l.parts.find(x => x.id === partId) || l.parts[0];
+  return Object.assign({}, l, p, {id: l.id + '-' + p.id, base: l.id, partId: p.id, title: l.title + ' – ' + p.name});
+}
+const hashOf = c => c.base ? c.base + '/' + c.partId : c.id;
+let cur = pick(LESSONS.find(l => l.id === hashId) || LESSONS[0], hashPart);
 // homework link from the home page: #<lesson>/hw=4,5 = the activities to do (positions in the exercises list)
 let hw = (location.hash.match(/hw=([\d,]+)/) || [])[1]; hw = hw ? hw.split(',').map(Number) : [];
-if(cur && cur.id !== hashId) hw = [];
+if(cur && (cur.base || cur.id) !== hashId) hw = [];
 const exName = ex => { const t = /^\d/.test(ex.title) ? ex.title : ex.title.split('. ')[0]; return t.length > 60 ? t.slice(0, 57) + '…' : t; };
 function hwBanner(){
   if(!hw.length) return '';
@@ -48,6 +56,8 @@ function hwMark(){ hw.forEach(i => { const sec = document.querySelector(`[data-e
 function voices(){ return (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang)); }
 function best(pref){ const q = v => (/natural|neural/i.test(v.name)?10:/online|enhanced|premium/i.test(v.name)?7:/google/i.test(v.name)?5:0) + (pref && pref(v) ? 3 : 0); return voices().sort((a,b)=>q(b)-q(a))[0] || null; }
 function utter(t, v, rate){ const u = new SpeechSynthesisUtterance(t); if(v){u.voice=v;u.lang=v.lang;} else u.lang='en-GB'; u.rate = rate||.9; return u; }
+// long text: one sentence at a time (some browsers stop long speech after about 15 seconds)
+function speakLong(t){ if(!window.speechSynthesis) return; speechSynthesis.cancel(); const v = best(v => /en[-_]gb/i.test(v.lang)); (t.match(/[^.!?]+[.!?]+["']?\s*|[^.!?]+$/g) || [t]).forEach(x => speechSynthesis.speak(utter(x.trim(), v, .9))); }
 function speak(t){ if(!window.speechSynthesis) return; speechSynthesis.cancel(); speechSynthesis.speak(utter(t, best(v=>/en[-_]gb/i.test(v.lang)))); }
 // two voices for a dialogue
 function speakDialogue(lines){
@@ -63,7 +73,7 @@ function speakDialogue(lines){
 }
 
 function lessonList(){
-  $('lessons').innerHTML = LESSONS.map(l => `<button type="button" class="lcard" data-lesson="${esc(l.id)}" aria-pressed="${l===cur}"><span class="ico">🧩</span><span><span class="note">${esc(l.unit)}</span><b>${esc(l.title)}</b></span></button>`).join('');
+  $('lessons').innerHTML = LESSONS.map(l => `<button type="button" class="lcard" data-lesson="${esc(l.id)}" aria-pressed="${l.id === (cur.base || cur.id)}"><span class="ico">🧩</span><span><span class="note">${esc(l.unit)}</span><b>${esc(l.title)}</b></span></button>`).join('');
 }
 const sayB = t => `<button type="button" class="say" data-say="${esc(t)}" aria-label="Listen">🔊</button>`;
 
@@ -83,6 +93,7 @@ function exHTML(ex, i){
     // listen and fill in: paragraphs with {answer} gaps ("{?}" = answer not set yet, so it isn't checked)
     if(ex.cue) h += `<div class="advice"><b>${esc(ex.cue.task)}</b><ul>${ex.cue.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
     if(ex.audio) h += `<div class="listen"><p class="note" style="margin:0 0 6px"><b>🎧 ${esc(ex.audioTitle || 'Listen')}</b> – listen and fill in the gaps.</p>${playerHTML(ex.audio)}</div>`;
+    else if(ex.tts) h += `<div class="listen"><p class="note" style="margin:0 0 6px"><b>🎧 ${esc(ex.audioTitle || 'Listen')}</b> – listen and fill in the gaps.</p><div class="ap-row"><button type="button" class="btn coral" data-clozesay="${i}">🔊 Listen</button><button type="button" class="btn ghost" data-stop="1">⏹ Stop</button></div></div>`;
     let n = 0;
     h += `<div class="cloze">${ex.paras.map(pa => `<p>${esc(pa).replace(/\{([^}]+)\}/g, (m, ans) => { n++; ans = ans === '?' ? '' : ans; return `<span style="white-space:nowrap">(${n}) <input class="gin" data-ans="${ans}" aria-label="Gap ${n}" autocomplete="off" autocapitalize="off"></span>`; })}</p>`).join('')}</div>`;
   } else if(ex.type === 'mcq'){
@@ -268,7 +279,8 @@ function draw(){
   lessonList(); count();
   Object.keys(splitOpen).forEach(k => delete splitOpen[k]);
   const l = cur; if(!l){ $('lesson').innerHTML = '<p>No lessons yet.</p>'; return; }
-  $('lesson').innerHTML = hwBanner() + `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
+  const tabs = cur.parts ? `<div class="ptabs" role="tablist">${cur.parts.map(p => `<button type="button" role="tab" data-part="${esc(p.id)}" aria-selected="${p.id === cur.partId}">${esc(p.name)}</button>`).join('')}</div>` : '';
+  $('lesson').innerHTML = tabs + hwBanner() + `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
   ${l.intro ? `<section class="vbox intro"><p style="margin:0">${l.intro}</p></section>` : ''}
   <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>
   ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
@@ -315,7 +327,9 @@ document.addEventListener('click', e => {
   if(b.dataset.recgo){ recStart(+b.dataset.recgo); return; }
   if(b.dataset.upgo){ upGo(+b.dataset.upgo); return; }
   if(b.dataset.upsave){ addWord(b.dataset.upsave, b.dataset.vi, ''); b.outerHTML = '<span class="saved">✓ Saved</span>'; count(); return; }
-  if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); hw = []; history.replaceState(null, '', '#' + cur.id); draw(); return; }
+  if(b.dataset.lesson){ cur = pick(LESSONS.find(l => l.id === b.dataset.lesson)); hw = []; history.replaceState(null, '', '#' + hashOf(cur)); draw(); return; }
+  if(b.dataset.part){ cur = pick(LESSONS.find(l => l.id === cur.base), b.dataset.part); hw = []; history.replaceState(null, '', '#' + hashOf(cur)); if(window.speechSynthesis) speechSynthesis.cancel(); draw(); $('lesson').scrollIntoView({block: 'start'}); return; }
+  if(b.dataset.clozesay){ const ex = cur.exercises[+b.dataset.clozesay]; speakLong(ex.paras.map(p => p.replace(/\{([^}]+)\}/g, (m, a) => a.split('|')[0])).join(' ')); return; }
   if(b.dataset.goex){ const sec = document.querySelector(`[data-ex="${b.dataset.goex}"]`); if(sec) sec.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if(b.dataset.say){ speak(b.dataset.say); return; }
   if(b.dataset.save){ const [w, m, vi, , ex] = cur.words[+b.dataset.save]; addWord(w, vi, m, ex); markSaved(); return; }

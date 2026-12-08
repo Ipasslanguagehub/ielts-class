@@ -52,284 +52,882 @@ window.VOCAB_LESSONS = [
 {
  "id": "favourite-subjects",
  "unit": "Lesson 21",
- "title": "Favourite subjects: Literature",
- "intro": "Words and phrases to talk about <b>your favourite subject</b> – here, <b>Literature</b>. Listen to each word 🔊, read the example, then do the exercises and record your answer.",
- "words": [
-  [
-   "Literature",
-   "the study of stories, poems and other written works",
-   "môn Văn, văn học",
-   "/ˈlɪtrətʃə(r)/",
-   "Literature is my favourite subject at school."
-  ],
-  [
-   "favourite subject",
-   "the school subject you like most",
-   "môn học yêu thích",
-   "/ˈfeɪvərɪt ˈsʌbdʒɪkt/",
-   "English has always been my favourite subject."
-  ],
-  [
-   "definitely",
-   "certainly; without any doubt",
-   "chắc chắn",
-   "/ˈdefɪnətli/",
-   "Literature is definitely my favourite subject."
-  ],
-  [
-   "look forward to something",
-   "feel excited about something that is going to happen",
-   "mong chờ điều gì",
-   "/lʊk ˈfɔːwəd tə ˈsʌmθɪŋ/",
-   "I always look forward to my Literature lessons."
-  ],
-  [
-   "different kinds of writing",
-   "different types of written texts",
-   "nhiều thể loại văn bản khác nhau",
-   "/ˈdɪfrənt kaɪndz əv ˈraɪtɪŋ/",
-   "We read different kinds of writing in class."
-  ],
-  [
-   "short story",
-   "a short piece of writing about imaginary events",
-   "truyện ngắn",
-   "/ˌʃɔːt ˈstɔːri/",
-   "We read an interesting short story yesterday."
-  ],
-  [
-   "poem",
-   "a piece of writing that expresses ideas or feelings in a special style",
-   "bài thơ",
-   "/ˈpəʊɪm/",
-   "Our teacher asked us to read a poem about friendship."
-  ],
-  [
-   "novel",
-   "a long written story",
-   "tiểu thuyết",
-   "/ˈnɒvl/",
-   "I'm reading a novel about a young girl's adventures."
-  ],
-  [
-   "character",
-   "a person in a story, book or film",
-   "nhân vật",
-   "/ˈkærəktə(r)/",
-   "My favourite character is a brave young boy."
-  ],
-  [
-   "act in a certain way",
-   "behave in a particular way",
-   "hành động theo một cách nhất định",
-   "/ækt ɪn ə ˈsɜːtn weɪ/",
-   "We discuss why characters act in a certain way."
-  ],
-  [
-   "send a message to readers",
-   "communicate an important idea to readers",
-   "gửi thông điệp đến người đọc",
-   "/send ə ˈmesɪdʒ tə ˈriːdəz/",
-   "The writer wants to send a positive message to readers."
-  ],
-  [
-   "at first",
-   "at the beginning",
-   "lúc đầu",
-   "/ət ˈfɜːst/",
-   "At first, I found Literature quite difficult."
-  ],
-  [
-   "sympathetic",
-   "showing understanding of other people's feelings or problems",
-   "biết cảm thông",
-   "/ˌsɪmpəˈθetɪk/",
-   "Reading stories helps me become more sympathetic."
-  ],
-  [
-   "behave",
-   "act in a particular way",
-   "cư xử",
-   "/bɪˈheɪv/",
-   "I try to understand why people behave differently."
-  ],
-  [
-   "improve one's writing",
-   "become better at writing",
-   "cải thiện kỹ năng viết",
-   "/ɪmˈpruːv wʌnz ˈraɪtɪŋ/",
-   "Reading books helps me improve my writing."
-  ],
-  [
-   "write essays",
-   "write short texts about a particular topic",
-   "viết bài luận",
-   "/raɪt ˈeseɪz/",
-   "We often have to write essays about the stories we read."
-  ],
-  [
-   "understand other people's feelings",
-   "recognise how other people feel",
-   "thấu hiểu cảm xúc của người khác",
-   "/ˌʌndəˈstænd ˈʌðə ˈpiːplz ˈfiːlɪŋz/",
-   "Literature helps me understand other people's feelings."
-  ],
-  [
-   "express your ideas",
-   "communicate what you think",
-   "bày tỏ ý tưởng của bạn",
-   "/ɪkˈspres jɔːr aɪˈdɪəz/",
-   "Writing essays teaches you how to express your ideas clearly."
-  ],
-  [
-   "express yourself",
-   "communicate your thoughts and feelings",
-   "thể hiện bản thân",
-   "/ɪkˈspres jɔːˈself/",
-   "Writing is a wonderful way to express yourself."
-  ],
-  [
-   "expand your vocabulary",
-   "learn more words and expressions",
-   "mở rộng vốn từ vựng",
-   "/ɪkˈspænd jɔː vəˈkæbjələri/",
-   "Reading novels is a great way to expand your vocabulary."
-  ]
- ],
- "exercises": [
+ "title": "Favourite subjects",
+ "parts": [
   {
-   "type": "gap",
-   "title": "1. Complete the sentences with words from the list.",
-   "items": [
+   "id": "literature",
+   "name": "Literature",
+   "intro": "Words and phrases to talk about <b>your favourite subject</b> – here, <b>Literature</b>. Listen to each word 🔊, read the example, then do the exercises and record your answer.",
+   "words": [
     [
-     "Literature is",
+     "Literature",
+     "the study of stories, poems and other written works",
+     "môn Văn, văn học",
+     "/ˈlɪtrətʃə(r)/",
+     "Literature is my favourite subject at school."
+    ],
+    [
+     "favourite subject",
+     "the school subject you like most",
+     "môn học yêu thích",
+     "/ˈfeɪvərɪt ˈsʌbdʒɪkt/",
+     "English has always been my favourite subject."
+    ],
+    [
      "definitely",
-     "my favourite subject."
+     "certainly; without any doubt",
+     "chắc chắn",
+     "/ˈdefɪnətli/",
+     "Literature is definitely my favourite subject."
     ],
     [
-     "I always",
-     "look forward to",
-     "my Literature lessons."
+     "look forward to something",
+     "feel excited about something that is going to happen",
+     "mong chờ điều gì",
+     "/lʊk ˈfɔːwəd tə ˈsʌmθɪŋ/",
+     "I always look forward to my Literature lessons."
     ],
     [
-     "We read an interesting",
-     "short story",
-     "yesterday."
-    ],
-    [
-     "Our teacher asked us to read a",
-     "poem",
-     "about friendship."
-    ],
-    [
-     "My favourite",
-     "character",
-     "is a brave young boy."
-    ],
-    [
-     "The writer wants to send a positive",
-     "message",
-     "to readers."
-    ],
-    [
-     "",
-     "At first|at first",
-     ", I found Literature quite difficult."
-    ],
-    [
-     "Reading stories helps me become more",
-     "sympathetic",
-     "."
-    ],
-    [
-     "Reading books helps me",
-     "improve my writing",
-     "."
-    ],
-    [
-     "Reading novels is a great way to",
-     "expand your vocabulary",
-     "."
-    ]
-   ]
-  },
-  {
-   "type": "match",
-   "title": "2. Match each meaning to the right word or phrase.",
-   "text": "<p>Choose the word or phrase for each meaning. Use each one once.</p>",
-   "options": [
-    "novel",
-    "character",
-    "behave",
-    "sympathetic",
-    "at first",
-    "definitely",
-    "express yourself",
-    "write essays"
-   ],
-   "items": [
-    [
-     "A long written story",
-     "novel"
-    ],
-    [
-     "A person in a story, book or film",
-     "character"
-    ],
-    [
-     "Act in a particular way",
-     "behave"
-    ],
-    [
-     "Showing understanding of other people's feelings or problems",
-     "sympathetic"
-    ],
-    [
-     "At the beginning",
-     "at first"
-    ],
-    [
-     "Certainly; without any doubt",
-     "definitely"
-    ],
-    [
-     "Communicate your thoughts and feelings",
-     "express yourself"
-    ],
-    [
-     "Write short texts about a particular topic",
-     "write essays"
-    ]
-   ]
-  },
-  {"type": "cloze", "title": "3. Speaking Part 2 – Listen and complete the sample answer.", "cue": {"task": "Talk about your favourite subject. You should say:", "points": ["what subject it is", "what the subject is about", "how you feel about it", "and explain why you are interested in it."]}, "audio": "audio/vocab/lesson21-literature-part2.mp3", "audioTitle": "Model answer", "paras": ["Well, the subject I'd like to talk about is Literature. I'm in Grade Eleven now, and Literature is definitely my favourite subject at school. I have it about {?} a week, and to be honest, I always look forward to it.", "So, what is Literature about? Basically, we read different kinds of writing, like short stories, poems and parts of novels, and then we try to {?}. For example, our teacher asks us to think about the characters, why they act in a certain way, and what message the writer wants to send to the readers. We also have to {write essays} about what we read, which was quite difficult for me at first, but it's getting easier now.", "Well, I really love it, for two main reasons. First, I love it because reading stories helps me {understand other people's feelings|understand other people’s feelings}. I get more sympathetic when I can understand why someone behaves in certain ways. I think that makes me more {?} with my friends and my family. The second reason is that it's improving my writing a lot. Because I read so many good stories, I'm learning new words and different ways to {express my ideas|express myself}.", "So yeah, that's why Literature is my favourite subject. Actually, I'm even thinking about studying it at university, but I haven't decided yet."]},
-  {
-   "type": "speak",
-   "title": "4. Your turn – Speaking Part 2: talk about your favourite subject. Use at least 5 words from the list.",
-   "prompts": [
-    "what subject it is",
-    "what the subject is about",
-    "how you feel about it",
-    "and explain why you are interested in it."
-   ],
-   "record": 180,
-   "sample": {
-    "title": "Sample answer (Band 6)",
-    "label": "Words from the list used",
-    "text": "My favourite subject is definitely Literature. I always look forward to my Literature lessons because we read different kinds of writing, such as short stories, poems and novels. At first, I found it quite difficult, but now I really enjoy it. In class we discuss why the characters act in a certain way and what message the writer wants to send to readers. I think reading stories helps me become more sympathetic, because I can understand other people's feelings better. We also have to write essays, which helps me improve my writing and express my ideas clearly. Another good thing is that reading novels is a great way to expand your vocabulary, so it is useful for my English as well.",
-    "phrasal": [
-     "definitely",
-     "look forward to",
      "different kinds of writing",
-     "At first",
+     "different types of written texts",
+     "nhiều thể loại văn bản khác nhau",
+     "/ˈdɪfrənt kaɪndz əv ˈraɪtɪŋ/",
+     "We read different kinds of writing in class."
+    ],
+    [
+     "short story",
+     "a short piece of writing about imaginary events",
+     "truyện ngắn",
+     "/ˌʃɔːt ˈstɔːri/",
+     "We read an interesting short story yesterday."
+    ],
+    [
+     "poem",
+     "a piece of writing that expresses ideas or feelings in a special style",
+     "bài thơ",
+     "/ˈpəʊɪm/",
+     "Our teacher asked us to read a poem about friendship."
+    ],
+    [
+     "novel",
+     "a long written story",
+     "tiểu thuyết",
+     "/ˈnɒvl/",
+     "I'm reading a novel about a young girl's adventures."
+    ],
+    [
+     "character",
+     "a person in a story, book or film",
+     "nhân vật",
+     "/ˈkærəktə(r)/",
+     "My favourite character is a brave young boy."
+    ],
+    [
      "act in a certain way",
+     "behave in a particular way",
+     "hành động theo một cách nhất định",
+     "/ækt ɪn ə ˈsɜːtn weɪ/",
+     "We discuss why characters act in a certain way."
+    ],
+    [
+     "send a message to readers",
+     "communicate an important idea to readers",
+     "gửi thông điệp đến người đọc",
+     "/send ə ˈmesɪdʒ tə ˈriːdəz/",
+     "The writer wants to send a positive message to readers."
+    ],
+    [
+     "at first",
+     "at the beginning",
+     "lúc đầu",
+     "/ət ˈfɜːst/",
+     "At first, I found Literature quite difficult."
+    ],
+    [
      "sympathetic",
-     "understand other people's feelings",
+     "showing understanding of other people's feelings or problems",
+     "biết cảm thông",
+     "/ˌsɪmpəˈθetɪk/",
+     "Reading stories helps me become more sympathetic."
+    ],
+    [
+     "behave",
+     "act in a particular way",
+     "cư xử",
+     "/bɪˈheɪv/",
+     "I try to understand why people behave differently."
+    ],
+    [
+     "improve one's writing",
+     "become better at writing",
+     "cải thiện kỹ năng viết",
+     "/ɪmˈpruːv wʌnz ˈraɪtɪŋ/",
+     "Reading books helps me improve my writing."
+    ],
+    [
      "write essays",
-     "improve my writing",
-     "expand your vocabulary"
+     "write short texts about a particular topic",
+     "viết bài luận",
+     "/raɪt ˈeseɪz/",
+     "We often have to write essays about the stories we read."
+    ],
+    [
+     "understand other people's feelings",
+     "recognise how other people feel",
+     "thấu hiểu cảm xúc của người khác",
+     "/ˌʌndəˈstænd ˈʌðə ˈpiːplz ˈfiːlɪŋz/",
+     "Literature helps me understand other people's feelings."
+    ],
+    [
+     "express your ideas",
+     "communicate what you think",
+     "bày tỏ ý tưởng của bạn",
+     "/ɪkˈspres jɔːr aɪˈdɪəz/",
+     "Writing essays teaches you how to express your ideas clearly."
+    ],
+    [
+     "express yourself",
+     "communicate your thoughts and feelings",
+     "thể hiện bản thân",
+     "/ɪkˈspres jɔːˈself/",
+     "Writing is a wonderful way to express yourself."
+    ],
+    [
+     "expand your vocabulary",
+     "learn more words and expressions",
+     "mở rộng vốn từ vựng",
+     "/ɪkˈspænd jɔː vəˈkæbjələri/",
+     "Reading novels is a great way to expand your vocabulary."
     ]
-   }
+   ],
+   "exercises": [
+    {
+     "type": "gap",
+     "title": "1. Complete the sentences with words from the list.",
+     "items": [
+      [
+       "Literature is",
+       "definitely",
+       "my favourite subject."
+      ],
+      [
+       "I always",
+       "look forward to",
+       "my Literature lessons."
+      ],
+      [
+       "We read an interesting",
+       "short story",
+       "yesterday."
+      ],
+      [
+       "Our teacher asked us to read a",
+       "poem",
+       "about friendship."
+      ],
+      [
+       "My favourite",
+       "character",
+       "is a brave young boy."
+      ],
+      [
+       "The writer wants to send a positive",
+       "message",
+       "to readers."
+      ],
+      [
+       "",
+       "At first|at first",
+       ", I found Literature quite difficult."
+      ],
+      [
+       "Reading stories helps me become more",
+       "sympathetic",
+       "."
+      ],
+      [
+       "Reading books helps me",
+       "improve my writing",
+       "."
+      ],
+      [
+       "Reading novels is a great way to",
+       "expand your vocabulary",
+       "."
+      ]
+     ]
+    },
+    {
+     "type": "match",
+     "title": "2. Match each meaning to the right word or phrase.",
+     "text": "<p>Choose the word or phrase for each meaning. Use each one once.</p>",
+     "options": [
+      "novel",
+      "character",
+      "behave",
+      "sympathetic",
+      "at first",
+      "definitely",
+      "express yourself",
+      "write essays"
+     ],
+     "items": [
+      [
+       "A long written story",
+       "novel"
+      ],
+      [
+       "A person in a story, book or film",
+       "character"
+      ],
+      [
+       "Act in a particular way",
+       "behave"
+      ],
+      [
+       "Showing understanding of other people's feelings or problems",
+       "sympathetic"
+      ],
+      [
+       "At the beginning",
+       "at first"
+      ],
+      [
+       "Certainly; without any doubt",
+       "definitely"
+      ],
+      [
+       "Communicate your thoughts and feelings",
+       "express yourself"
+      ],
+      [
+       "Write short texts about a particular topic",
+       "write essays"
+      ]
+     ]
+    },
+    {
+     "type": "cloze",
+     "title": "3. Speaking Part 2 – Listen and complete the sample answer.",
+     "cue": {
+      "task": "Talk about your favourite subject. You should say:",
+      "points": [
+       "what subject it is",
+       "what the subject is about",
+       "how you feel about it",
+       "and explain why you are interested in it."
+      ]
+     },
+     "audio": "audio/vocab/lesson21-literature-part2.mp3",
+     "audioTitle": "Model answer",
+     "paras": [
+      "Well, the subject I'd like to talk about is Literature. I'm in Grade Eleven now, and Literature is definitely my favourite subject at school. I have it about {?} a week, and to be honest, I always look forward to it.",
+      "So, what is Literature about? Basically, we read different kinds of writing, like short stories, poems and parts of novels, and then we try to {?}. For example, our teacher asks us to think about the characters, why they act in a certain way, and what message the writer wants to send to the readers. We also have to {write essays} about what we read, which was quite difficult for me at first, but it's getting easier now.",
+      "Well, I really love it, for two main reasons. First, I love it because reading stories helps me {understand other people's feelings|understand other people’s feelings}. I get more sympathetic when I can understand why someone behaves in certain ways. I think that makes me more {?} with my friends and my family. The second reason is that it's improving my writing a lot. Because I read so many good stories, I'm learning new words and different ways to {express my ideas|express myself}.",
+      "So yeah, that's why Literature is my favourite subject. Actually, I'm even thinking about studying it at university, but I haven't decided yet."
+     ]
+    },
+    {
+     "type": "speak",
+     "title": "4. Your turn – Speaking Part 2: talk about your favourite subject. Use at least 5 words from the list.",
+     "prompts": [
+      "what subject it is",
+      "what the subject is about",
+      "how you feel about it",
+      "and explain why you are interested in it."
+     ],
+     "record": 180,
+     "sample": {
+      "title": "Sample answer (Band 6)",
+      "label": "Words from the list used",
+      "text": "My favourite subject is definitely Literature. I always look forward to my Literature lessons because we read different kinds of writing, such as short stories, poems and novels. At first, I found it quite difficult, but now I really enjoy it. In class we discuss why the characters act in a certain way and what message the writer wants to send to readers. I think reading stories helps me become more sympathetic, because I can understand other people's feelings better. We also have to write essays, which helps me improve my writing and express my ideas clearly. Another good thing is that reading novels is a great way to expand your vocabulary, so it is useful for my English as well.",
+      "phrasal": [
+       "definitely",
+       "look forward to",
+       "different kinds of writing",
+       "At first",
+       "act in a certain way",
+       "sympathetic",
+       "understand other people's feelings",
+       "write essays",
+       "improve my writing",
+       "expand your vocabulary"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "maths",
+   "name": "Maths",
+   "intro": "Words and phrases to talk about <b>Maths</b> as your favourite subject. Listen to each word 🔊, read the example, then do the exercises and record your answer.",
+   "words": [
+    [
+     "Maths",
+     "the study of numbers, shapes and quantities",
+     "môn Toán",
+     "/mæθs/",
+     "Maths has always been my favourite subject."
+    ],
+    [
+     "solve a problem",
+     "find the answer to a difficult question",
+     "giải bài toán, giải quyết vấn đề",
+     "/sɒlv ə ˈprɒbləm/",
+     "I love the feeling when I finally solve a difficult problem."
+    ],
+    [
+     "equation",
+     "a statement that two amounts are equal, e.g. 2x + 3 = 7",
+     "phương trình",
+     "/ɪˈkweɪʒn/",
+     "Today we learnt how to solve equations with two unknowns."
+    ],
+    [
+     "formula",
+     "a rule written with numbers and symbols",
+     "công thức",
+     "/ˈfɔːmjələ/",
+     "You need to remember this formula for the exam."
+    ],
+    [
+     "calculate",
+     "find a number or amount using maths",
+     "tính toán",
+     "/ˈkælkjuleɪt/",
+     "We calculated the area of the school playground."
+    ],
+    [
+     "geometry",
+     "the part of maths about shapes, lines and angles",
+     "hình học",
+     "/dʒiˈɒmətri/",
+     "Geometry is my favourite part of Maths."
+    ],
+    [
+     "algebra",
+     "the part of maths that uses letters to stand for numbers",
+     "đại số",
+     "/ˈældʒɪbrə/",
+     "Algebra was confusing at first, but now I like it."
+    ],
+    [
+     "logical thinking",
+     "thinking in a clear, step-by-step way",
+     "tư duy logic",
+     "/ˈlɒdʒɪkl ˈθɪŋkɪŋ/",
+     "Maths helps me develop logical thinking."
+    ],
+    [
+     "step by step",
+     "slowly, one stage at a time",
+     "từng bước một",
+     "/ˌstep baɪ ˈstep/",
+     "Our teacher shows us how to solve each problem step by step."
+    ],
+    [
+     "challenging",
+     "difficult in an interesting way",
+     "đầy thử thách",
+     "/ˈtʃælɪndʒɪŋ/",
+     "Some exercises are challenging, but that's why I enjoy them."
+    ],
+    [
+     "figure out",
+     "find the answer by thinking carefully",
+     "tìm ra, nghĩ ra",
+     "/ˌfɪɡər ˈaʊt/",
+     "It took me an hour to figure out the last question."
+    ],
+    [
+     "make mistakes",
+     "do something wrong by accident",
+     "mắc lỗi",
+     "/meɪk mɪˈsteɪks/",
+     "Everyone makes mistakes when they learn something new."
+    ],
+    [
+     "practise regularly",
+     "do something often to get better at it",
+     "luyện tập thường xuyên",
+     "/ˈpræktɪs ˈreɡjələli/",
+     "If you practise regularly, Maths becomes much easier."
+    ],
+    [
+     "pay attention",
+     "listen to or watch something carefully",
+     "chú ý, tập trung",
+     "/peɪ əˈtenʃn/",
+     "You have to pay attention to every small detail."
+    ],
+    [
+     "a sense of achievement",
+     "a good feeling when you succeed at something difficult",
+     "cảm giác thành tựu",
+     "/ə sens əv əˈtʃiːvmənt/",
+     "I get a real sense of achievement when I get the right answer."
+    ],
+    [
+     "apply something to real life",
+     "use what you learn in everyday situations",
+     "áp dụng vào thực tế",
+     "/əˈplaɪ ˈsʌmθɪŋ tə ˈrɪəl laɪf/",
+     "We can apply Maths to real life, for example when we go shopping."
+    ],
+    [
+     "manage money",
+     "control how you spend and save money",
+     "quản lý tiền bạc",
+     "/ˈmænɪdʒ ˈmʌni/",
+     "Maths helps me manage my money better."
+    ],
+    [
+     "be good with numbers",
+     "be able to work with numbers easily",
+     "giỏi tính toán",
+     "/bi ɡʊd wɪð ˈnʌmbəz/",
+     "My dad is very good with numbers, and so am I."
+    ],
+    [
+     "patient",
+     "able to keep trying without getting angry or giving up",
+     "kiên nhẫn",
+     "/ˈpeɪʃnt/",
+     "Maths has taught me to be more patient."
+    ],
+    [
+     "useful for my future career",
+     "helpful for the job you will do later",
+     "hữu ích cho nghề nghiệp tương lai",
+     "/ˈjuːsfl fə maɪ ˈfjuːtʃə kəˈrɪə(r)/",
+     "Maths will be useful for my future career as an engineer."
+    ]
+   ],
+   "exercises": [
+    {
+     "type": "gap",
+     "title": "1. Complete the sentences with words from the list.",
+     "items": [
+      [
+       "Today we learnt how to solve",
+       "equations",
+       "with two unknowns."
+      ],
+      [
+       "You need to remember this",
+       "formula",
+       "for the exam."
+      ],
+      [
+       "",
+       "Geometry|geometry",
+       "is my favourite part of Maths."
+      ],
+      [
+       "Maths helps me develop",
+       "logical thinking",
+       "."
+      ],
+      [
+       "Our teacher shows us how to solve each problem",
+       "step by step",
+       "."
+      ],
+      [
+       "It took me an hour to",
+       "figure out",
+       "the last question."
+      ],
+      [
+       "Everyone",
+       "makes mistakes",
+       "when they learn something new."
+      ],
+      [
+       "I get a real",
+       "sense of achievement",
+       "when I get the right answer."
+      ],
+      [
+       "Maths has taught me to be more",
+       "patient",
+       "."
+      ],
+      [
+       "My dad is very good with",
+       "numbers",
+       "and so am I."
+      ]
+     ]
+    },
+    {
+     "type": "match",
+     "title": "2. Match each meaning to the right word or phrase.",
+     "text": "<p>Choose the word or phrase for each meaning. Use each one once.</p>",
+     "options": [
+      "equation",
+      "geometry",
+      "algebra",
+      "challenging",
+      "figure out",
+      "pay attention",
+      "manage money",
+      "patient"
+     ],
+     "items": [
+      [
+       "A statement that two amounts are equal, e.g. 2x + 3 = 7",
+       "equation"
+      ],
+      [
+       "The part of maths about shapes, lines and angles",
+       "geometry"
+      ],
+      [
+       "The part of maths that uses letters to stand for numbers",
+       "algebra"
+      ],
+      [
+       "Difficult in an interesting way",
+       "challenging"
+      ],
+      [
+       "Find the answer by thinking carefully",
+       "figure out"
+      ],
+      [
+       "Listen to or watch something carefully",
+       "pay attention"
+      ],
+      [
+       "Control how you spend and save money",
+       "manage money"
+      ],
+      [
+       "Able to keep trying without getting angry or giving up",
+       "patient"
+      ]
+     ]
+    },
+    {
+     "type": "cloze",
+     "title": "3. Speaking Part 2 – Listen and complete the sample answer.",
+     "cue": {
+      "task": "Talk about your favourite subject. You should say:",
+      "points": [
+       "what subject it is",
+       "what the subject is about",
+       "how you feel about it",
+       "and explain why you are interested in it."
+      ]
+     },
+     "paras": [
+      "Well, the subject I'd like to talk about is Maths. I'm in Grade Eleven now, and Maths has always been my favourite subject. We have it almost every day, and to be honest, I never get bored of it.",
+      "So, what is Maths about? I mean, basically it's the study of numbers and shapes. At the moment we're doing {algebra} and geometry, so we learn how to solve {equations} and use different formulas. Our teacher always shows us how to solve each problem {step by step}, which really helps a lot.",
+      "Well, I love it for two main reasons. First, it's quite {challenging}, and I kind of like that. Some exercises take me a long time, but when I finally figure out the answer, I get a real {sense of achievement}. Second, Maths is very useful. It helps me develop {logical thinking}, and I can apply it to real life, for example when I manage my pocket money.",
+      "So yeah, that's why Maths is my favourite subject. Actually, I'd like to study engineering at university, so I think Maths will be really useful for my future career."
+     ],
+     "tts": true,
+     "audioTitle": "Model answer (computer voice)"
+    },
+    {
+     "type": "speak",
+     "title": "4. Your turn – Speaking Part 2: talk about your favourite subject (Maths or another one). Use at least 5 words from the list.",
+     "prompts": [
+      "what subject it is",
+      "what the subject is about",
+      "how you feel about it",
+      "and explain why you are interested in it."
+     ],
+     "record": 180
+    }
+   ]
+  },
+  {
+   "id": "biology",
+   "name": "Biology",
+   "intro": "Words and phrases to talk about <b>Biology</b> as your favourite subject. Listen to each word 🔊, read the example, then do the exercises and record your answer.",
+   "words": [
+    [
+     "Biology",
+     "the study of living things",
+     "môn Sinh học",
+     "/baɪˈɒlədʒi/",
+     "Biology is the subject I enjoy most."
+    ],
+    [
+     "living things",
+     "plants, animals and people",
+     "sinh vật sống",
+     "/ˈlɪvɪŋ θɪŋz/",
+     "In Biology we learn about all kinds of living things."
+    ],
+    [
+     "the human body",
+     "the physical structure of a person",
+     "cơ thể người",
+     "/ðə ˈhjuːmən ˈbɒdi/",
+     "This term we are studying the human body."
+    ],
+    [
+     "cell",
+     "the smallest unit of a living thing",
+     "tế bào",
+     "/sel/",
+     "We looked at plant cells under a microscope."
+    ],
+    [
+     "microscope",
+     "a tool that makes very small things look bigger",
+     "kính hiển vi",
+     "/ˈmaɪkrəskəʊp/",
+     "Using the microscope is my favourite part of the lesson."
+    ],
+    [
+     "experiment",
+     "a test that you do to learn or prove something",
+     "thí nghiệm",
+     "/ɪkˈsperɪmənt/",
+     "Last week we did an experiment with seeds."
+    ],
+    [
+     "laboratory",
+     "a room for doing scientific work (also: lab)",
+     "phòng thí nghiệm",
+     "/ləˈbɒrətri/",
+     "We have Biology lessons in the school laboratory."
+    ],
+    [
+     "environment",
+     "the natural world around us",
+     "môi trường",
+     "/ɪnˈvaɪrənmənt/",
+     "Biology teaches us how to protect the environment."
+    ],
+    [
+     "ecosystem",
+     "all the living things in an area and how they affect each other",
+     "hệ sinh thái",
+     "/ˈiːkəʊsɪstəm/",
+     "A forest is a very complex ecosystem."
+    ],
+    [
+     "species",
+     "a group of animals or plants of the same type",
+     "loài",
+     "/ˈspiːʃiːz/",
+     "Many species are in danger because of pollution."
+    ],
+    [
+     "genetics",
+     "the study of how features pass from parents to children",
+     "di truyền học",
+     "/dʒəˈnetɪks/",
+     "Genetics explains why I have my mother's eyes."
+    ],
+    [
+     "healthy lifestyle",
+     "a way of living that keeps you well",
+     "lối sống lành mạnh",
+     "/ˈhelθi ˈlaɪfstaɪl/",
+     "Biology helps me understand why a healthy lifestyle is important."
+    ],
+    [
+     "nutrition",
+     "the food you eat and how it affects your health",
+     "dinh dưỡng",
+     "/njuˈtrɪʃn/",
+     "We learnt about nutrition and a balanced diet."
+    ],
+    [
+     "fascinating",
+     "extremely interesting",
+     "vô cùng thú vị",
+     "/ˈfæsɪneɪtɪŋ/",
+     "I find the human brain absolutely fascinating."
+    ],
+    [
+     "be curious about",
+     "want to know more about something",
+     "tò mò về",
+     "/bi ˈkjʊəriəs əˈbaʊt/",
+     "I've always been curious about how animals survive in the wild."
+    ],
+    [
+     "observe",
+     "watch something carefully",
+     "quan sát",
+     "/əbˈzɜːv/",
+     "We observe how plants grow over a few weeks."
+    ],
+    [
+     "memorise",
+     "learn something so that you remember it exactly",
+     "ghi nhớ, học thuộc",
+     "/ˈmeməraɪz/",
+     "There are a lot of new terms to memorise."
+    ],
+    [
+     "take care of",
+     "look after",
+     "chăm sóc",
+     "/teɪk keər əv/",
+     "Biology shows us how to take care of our bodies."
+    ],
+    [
+     "become a doctor",
+     "study and train to work as a doctor",
+     "trở thành bác sĩ",
+     "/bɪˈkʌm ə ˈdɒktə(r)/",
+     "I want to become a doctor in the future."
+    ],
+    [
+     "nature",
+     "plants, animals and the natural world",
+     "thiên nhiên",
+     "/ˈneɪtʃə(r)/",
+     "Biology makes me appreciate nature more."
+    ]
+   ],
+   "exercises": [
+    {
+     "type": "gap",
+     "title": "1. Complete the sentences with words from the list.",
+     "items": [
+      [
+       "In Biology we learn about all kinds of",
+       "living things",
+       "."
+      ],
+      [
+       "This term we are studying the human",
+       "body",
+       "."
+      ],
+      [
+       "We looked at plant",
+       "cells",
+       "under a microscope."
+      ],
+      [
+       "Last week we did an",
+       "experiment",
+       "with seeds."
+      ],
+      [
+       "Biology teaches us how to protect the",
+       "environment",
+       "."
+      ],
+      [
+       "Many",
+       "species",
+       "are in danger because of pollution."
+      ],
+      [
+       "We learnt about",
+       "nutrition",
+       "and a balanced diet."
+      ],
+      [
+       "I find the human brain absolutely",
+       "fascinating",
+       "."
+      ],
+      [
+       "There are a lot of new terms to",
+       "memorise|memorize",
+       "."
+      ],
+      [
+       "Biology shows us how to",
+       "take care of",
+       "our bodies."
+      ]
+     ]
+    },
+    {
+     "type": "match",
+     "title": "2. Match each meaning to the right word or phrase.",
+     "text": "<p>Choose the word or phrase for each meaning. Use each one once.</p>",
+     "options": [
+      "cell",
+      "microscope",
+      "ecosystem",
+      "species",
+      "genetics",
+      "observe",
+      "memorise",
+      "nature"
+     ],
+     "items": [
+      [
+       "The smallest unit of a living thing",
+       "cell"
+      ],
+      [
+       "A tool that makes very small things look bigger",
+       "microscope"
+      ],
+      [
+       "All the living things in an area and how they affect each other",
+       "ecosystem"
+      ],
+      [
+       "A group of animals or plants of the same type",
+       "species"
+      ],
+      [
+       "The study of how features pass from parents to children",
+       "genetics"
+      ],
+      [
+       "Watch something carefully",
+       "observe"
+      ],
+      [
+       "Learn something so that you remember it exactly",
+       "memorise"
+      ],
+      [
+       "Plants, animals and the natural world",
+       "nature"
+      ]
+     ]
+    },
+    {
+     "type": "cloze",
+     "title": "3. Speaking Part 2 – Listen and complete the sample answer.",
+     "cue": {
+      "task": "Talk about your favourite subject. You should say:",
+      "points": [
+       "what subject it is",
+       "what the subject is about",
+       "how you feel about it",
+       "and explain why you are interested in it."
+      ]
+     },
+     "paras": [
+      "Well, the subject I'd like to talk about is Biology. I'm in Grade Eleven, and Biology is definitely the subject I enjoy most at school. We have it twice a week, and I always look forward to it.",
+      "So, what is Biology about? Basically, it's the study of {living things}, from tiny cells to plants, animals and {the human body}. My favourite lessons are in the school {laboratory|lab}, where we do experiments and look at cells under a {microscope}.",
+      "Well, I'm interested in it for two main reasons. First, I find it absolutely {fascinating}. I've always been curious about how our bodies work and how different species survive in nature. Second, it's very practical. It teaches us about nutrition and why a {healthy lifestyle} is important, so I take better care of myself now. Of course, there are a lot of new words to memorise, but to be honest, I don't really mind.",
+      "So yeah, that's why Biology is my favourite subject. In fact, I'd love to become a doctor in the future, so I'm working hard on it."
+     ],
+     "tts": true,
+     "audioTitle": "Model answer (computer voice)"
+    },
+    {
+     "type": "speak",
+     "title": "4. Your turn – Speaking Part 2: talk about your favourite subject (Biology or another one). Use at least 5 words from the list.",
+     "prompts": [
+      "what subject it is",
+      "what the subject is about",
+      "how you feel about it",
+      "and explain why you are interested in it."
+     ],
+     "record": 180
+    }
+   ]
   }
  ]
 }
