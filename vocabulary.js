@@ -33,7 +33,17 @@ async function toVi(t){
   }catch(e){ return ''; }
 }
 function count(){ const n = $('wcount'); if(n) n.textContent = getBank().length; }
-let cur = LESSONS.find(l => l.id === location.hash.slice(1)) || LESSONS[0];
+const hashId = location.hash.slice(1).split('/')[0];
+let cur = LESSONS.find(l => l.id === hashId) || LESSONS[0];
+// homework link from the home page: #<lesson>/hw=4,5 = the activities to do (positions in the exercises list)
+let hw = (location.hash.match(/hw=([\d,]+)/) || [])[1]; hw = hw ? hw.split(',').map(Number) : [];
+if(cur && cur.id !== hashId) hw = [];
+const exName = ex => { const t = /^\d/.test(ex.title) ? ex.title : ex.title.split('. ')[0]; return t.length > 60 ? t.slice(0, 57) + '…' : t; };
+function hwBanner(){
+  if(!hw.length) return '';
+  return `<section class="vbox hwbox"><h3>📝 Your homework in this lesson</h3><p class="note" style="margin:0 0 8px">Do these activities. Press one to go to it.</p><div class="acts" style="margin:0">${hw.filter(i => cur.exercises[i]).map(i => `<button type="button" class="btn" data-goex="${i}">${esc(exName(cur.exercises[i]))}</button>`).join('')}</div></section>`;
+}
+function hwMark(){ hw.forEach(i => { const sec = document.querySelector(`[data-ex="${i}"]`); if(sec) sec.classList.add('hw'); }); }
 
 function voices(){ return (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang)); }
 function best(pref){ const q = v => (/natural|neural/i.test(v.name)?10:/online|enhanced|premium/i.test(v.name)?7:/google/i.test(v.name)?5:0) + (pref && pref(v) ? 3 : 0); return voices().sort((a,b)=>q(b)-q(a))[0] || null; }
@@ -77,6 +87,11 @@ function exHTML(ex, i){
   } else if(ex.type === 'speak'){
     const key = 'vnotes_' + cur.id + '_' + (ex.notesKey || i) + '_' + (student ? student.user : '');
     h += `<ul>${ex.prompts.map(p=>`<li>${esc(p)} ${sayB(p)}</li>`).join('')}</ul><p class="note" style="margin:6px 0">Make notes first, then tell your partner. Your notes stay on this device.</p><textarea class="notes" data-key="${esc(key)}" placeholder="My activity: …">${esc(store.get(key)||'')}</textarea>`;
+    if(ex.record) h += `<div class="rec" data-rec="${i}" data-max="${ex.record}"><h4>🎙️ Record your answer <span class="note">(up to ${Math.round(ex.record / 60)} minutes)</span></h4>
+      <div class="ap-row"><button type="button" class="btn coral" data-recgo="${i}">● Start recording</button><span class="rec-t">0:00 / ${fmt(ex.record)}</span></div>
+      <div class="rec-out"></div><p class="note" style="margin:6px 0 0">Your recording stays on this device. Listen to yourself, then try again or save it to send to your teacher.</p></div>`;
+    if(ex.sample){ let t = esc(ex.sample.text); (ex.sample.phrasal || []).forEach(p => { t = t.replace(new RegExp('\\b' + esc(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i'), m => `<mark>${m}</mark>`); });
+      h += `<details class="script sample"><summary>💬 ${esc(ex.sample.title || 'Sample answer')} – look after you try</summary><p>${t}</p>${ex.sample.phrasal ? `<p class="note">Phrasal verbs used: ${ex.sample.phrasal.map(esc).join(', ')}</p>` : ''}<button type="button" class="btn ghost" data-say="${esc(ex.sample.text)}">🔊 Listen</button></details>`; }
     return h + '</section>';
   }
   h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button><button class="btn ghost" type="button" data-show="${i}">Show answers</button><button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div>${ex.script ? `<details class="script"><summary>📄 Audioscript – read it after you check your answers</summary>${ex.script.map(([w, t]) => `<p><b>${esc(w)}:</b> ${esc(t)}</p>`).join('')}</details>` : ''}</section>`;
@@ -86,29 +101,50 @@ function exHTML(ex, i){
 
 // ---- Audio player: play / pause, back and forward 5 s, a bar to move to any point, speed, and marked spots to listen to again ----
 const fmt = t => isFinite(t) ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '0:00';
-function playerHTML(src){
-  return `<div class="ap"><audio preload="metadata" src="${esc(src)}"></audio>
+function playerHTML(src, dur){
+  return `<div class="ap"${dur ? ` data-dur="${dur}"` : ''}><audio preload="metadata" src="${esc(src)}"></audio>
   <div class="ap-row"><button type="button" class="ap-b" data-ap="back" title="Back 5 seconds">⏪ 5s</button><button type="button" class="ap-b ap-play" data-ap="play">▶ Play</button><button type="button" class="ap-b" data-ap="fwd" title="Forward 5 seconds">5s ⏩</button>
   <button type="button" class="ap-b" data-ap="speed" title="Speed">1×</button><button type="button" class="ap-b" data-ap="mark" title="Remember this spot">📍 Mark this spot</button></div>
   <div class="ap-row"><span class="ap-t">0:00</span><input type="range" class="ap-bar" min="0" max="100" step="0.1" value="0" aria-label="Move to a point in the recording"><span class="ap-d">0:00</span></div>
   <div class="ap-marks"></div><p class="note ap-help">Pause any time. Drag the bar or press ⏪ to listen again. Press 📍 to mark a spot, then press the mark to go back to it.</p></div>`;
 }
 const apOf = el => el.closest('.ap'), apAudio = ap => ap.querySelector('audio');
+// recordings from the browser may not know their length: use the time we recorded
+const apDur = ap => { const d = apAudio(ap).duration; return isFinite(d) && d > 0 ? d : +(ap.dataset.dur || 0); };
 function apSync(ap){
-  const a = apAudio(ap); ap.querySelector('.ap-t').textContent = fmt(a.currentTime); ap.querySelector('.ap-d').textContent = fmt(a.duration);
-  if(!ap.dragging && a.duration) ap.querySelector('.ap-bar').value = a.currentTime / a.duration * 100;
+  const a = apAudio(ap), d = apDur(ap); ap.querySelector('.ap-t').textContent = fmt(a.currentTime); ap.querySelector('.ap-d').textContent = fmt(d);
+  if(!ap.dragging && d) ap.querySelector('.ap-bar').value = Math.min(100, a.currentTime / d * 100);
   ap.querySelector('.ap-play').textContent = a.paused ? '▶ Play' : '⏸ Pause';
 }
 ['timeupdate', 'loadedmetadata', 'play', 'pause', 'ended'].forEach(t => document.addEventListener(t, e => { if(e.target.tagName === 'AUDIO' && apOf(e.target)) apSync(apOf(e.target)); }, true));
 document.addEventListener('play', e => { if(e.target.tagName === 'AUDIO'){ document.querySelectorAll('audio').forEach(a => { if(a !== e.target) a.pause(); }); if(window.speechSynthesis) speechSynthesis.cancel(); } }, true);
 document.addEventListener('input', e => { if(!e.target.matches('.ap-bar')) return; const ap = apOf(e.target), a = apAudio(ap); ap.dragging = true;
-  if(a.duration){ a.currentTime = e.target.value / 100 * a.duration; ap.querySelector('.ap-t').textContent = fmt(a.currentTime); } });
+  if(apDur(ap)){ a.currentTime = e.target.value / 100 * apDur(ap); ap.querySelector('.ap-t').textContent = fmt(a.currentTime); } });
 document.addEventListener('change', e => { if(e.target.matches('.ap-bar')) apOf(e.target).dragging = false; });
+// ---- Recorder (Activity 6) ----
+let rec = null;
+async function recStart(i){
+  const box = document.querySelector(`[data-rec="${i}"]`), max = +box.dataset.max, btn = box.querySelector('[data-recgo]'), tEl = box.querySelector('.rec-t');
+  if(rec){ rec.stop(); return; }
+  if(!navigator.mediaDevices || !window.MediaRecorder){ box.querySelector('.rec-out').innerHTML = '<p class="note">This browser can\'t record. Try Chrome or Safari.</p>'; return; }
+  let stream; try{ stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+  catch(e){ box.querySelector('.rec-out').innerHTML = '<p class="note">Please allow the microphone (press the 🔒 or 🎙️ next to the web address), then try again.</p>'; return; }
+  document.querySelectorAll('audio').forEach(a => a.pause()); if(window.speechSynthesis) speechSynthesis.cancel();
+  const mr = new MediaRecorder(stream), chunks = [], t0 = Date.now(); rec = mr;
+  mr.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+  const tick = setInterval(() => { const s = (Date.now() - t0) / 1000; tEl.textContent = fmt(s) + ' / ' + fmt(max); if(s >= max) mr.stop(); }, 250);
+  mr.onstop = () => { clearInterval(tick); const secs = Math.round((Date.now() - t0) / 100) / 10; stream.getTracks().forEach(t => t.stop()); rec = null;
+    btn.textContent = '● Record again'; btn.classList.remove('recording');
+    const blob = new Blob(chunks, {type: mr.mimeType || 'audio/webm'}), url = URL.createObjectURL(blob), ext = /mp4|aac/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
+    const name = 'Lesson-' + (cur.unit || '').replace(/\D/g, '') + '-speaking-' + (student.user || 'me') + '.' + ext;
+    box.querySelector('.rec-out').innerHTML = playerHTML(url, secs) + `<div class="acts"><a class="btn ghost" href="${url}" download="${esc(name)}" style="text-decoration:none">⬇ Save my recording</a></div>`; };
+  mr.start(1000); btn.textContent = '■ Stop'; btn.classList.add('recording'); box.querySelector('.rec-out').innerHTML = '<p class="note">🔴 Recording… speak now. It stops by itself after ' + Math.round(max / 60) + ' minutes.</p>';
+}
 function apClick(b){
   const ap = apOf(b), a = apAudio(ap), k = b.dataset.ap;
   if(k === 'play'){ if(a.paused) a.play(); else a.pause(); }
   else if(k === 'back') a.currentTime = Math.max(0, a.currentTime - 5);
-  else if(k === 'fwd') a.currentTime = Math.min(a.duration || 0, a.currentTime + 5);
+  else if(k === 'fwd') a.currentTime = Math.min(apDur(ap) || 0, a.currentTime + 5);
   else if(k === 'speed'){ const r = a.playbackRate === 1 ? .75 : a.playbackRate === .75 ? 1.25 : 1; a.playbackRate = r; b.textContent = r + '×'; }
   else if(k === 'mark'){ const t = a.currentTime; const d = document.createElement('button'); d.type = 'button'; d.className = 'ap-m'; d.dataset.ap = 'go'; d.dataset.t = t; d.textContent = '📍 ' + fmt(t); ap.querySelector('.ap-marks').appendChild(d); }
   else if(k === 'go'){ a.currentTime = +b.dataset.t; a.play(); }
@@ -134,10 +170,11 @@ function markSaved(){ document.querySelectorAll('[data-save]').forEach(b => { if
 function draw(){
   lessonList(); count();
   const l = cur; if(!l){ $('lesson').innerHTML = '<p>No lessons yet.</p>'; return; }
-  $('lesson').innerHTML = `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
+  $('lesson').innerHTML = hwBanner() + `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
   <section class="vbox intro"><p style="margin:0">${l.intro}</p></section>
   <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>
   ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
+  hwMark();
 }
 
 function check(i, show){
@@ -175,7 +212,9 @@ function reset(i){
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.ap){ apClick(b); return; }
-  if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); history.replaceState(null, '', '#' + cur.id); draw(); return; }
+  if(b.dataset.recgo){ recStart(+b.dataset.recgo); return; }
+  if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); hw = []; history.replaceState(null, '', '#' + cur.id); draw(); return; }
+  if(b.dataset.goex){ const sec = document.querySelector(`[data-ex="${b.dataset.goex}"]`); if(sec) sec.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if(b.dataset.say){ speak(b.dataset.say); return; }
   if(b.dataset.save){ const [w, m, vi] = cur.words[+b.dataset.save]; addWord(w, vi, m); markSaved(); return; }
   if(b.dataset.reveal){ revealed[cur.id] = true; $('fullList').outerHTML = fullList(cur); return; }
@@ -222,5 +261,6 @@ selBar.addEventListener('click', async e => {
 });
 if(window.speechSynthesis) speechSynthesis.getVoices();
 draw();
+if(hw.length) setTimeout(() => { const b = document.querySelector('.hwbox'); if(b) b.scrollIntoView({block: 'start'}); }, 50);
 if(window.WordSync){ WordSync.watch(() => { count(); }); WordSync.schedule(100); }
 }

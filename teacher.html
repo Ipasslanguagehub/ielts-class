@@ -82,16 +82,17 @@ function classHTML() {
   return `<div class="classes">${CLASSES.map(x => `<button class="cls ${c === x ? "on" : ""}" data-tcls="${x}">${x}<small>${st.data[x].students.length} students · ${st.data[x].tasks.length} tasks</small></button>`).join("")}</div>
   <section class="card"><h2>📝 Assign homework to ${esc(c)}</h2>
    <form class="form" id="fTask">
-   <label for="tLink">What should students do?</label><select id="tLink">${hwLinks().map(([h, t]) => `<option value="${esc(h)}">${esc(t)}</option>`).join("")}</select>
-   <div class="grid2"><input id="tTitle" placeholder="Task, e.g. Speaking Part 2: Describe an app" required><input id="tDue" type="date" aria-label="Due date"></div>
+   <label for="tLink">What should students do?</label><select id="tLink">${hwLinks().map(([h, t]) => `<option value="${esc(h)}">${esc(t)}</option>`).join("")}</select><div id="tParts"></div>
+   <div class="grid2"><input id="tTitle" placeholder="Task, e.g. Speaking Part 2: Describe an app" required><div class="inline" style="flex-wrap:nowrap"><input id="tDue" type="date" aria-label="Due date"><input id="tTime" type="time" aria-label="Due time" style="max-width:9em"></div></div><p class="note" style="margin:0">Deadline: date and time (Vietnam time). With no time, it is the end of that day.</p>
    <input id="tNote" placeholder="Note for students (optional), e.g. Do the two listening activities">
    <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="tBoth" style="width:20px;height:20px;min-height:0;flex:none;margin:0"> Give it to both classes (L19 and L20)</label>
    <div><button class="pri" type="submit">Assign homework</button></div>
    <p class="note" style="margin:0">Students see it on their home page with an Open button. You tick who has done it below.</p></form>
    <div style="margin-top:12px">${tasks.length ? tasks.map(t => { const n = list.filter(s => d.done?.[t.id]?.[s.id]).length;
-     return `<details class="task" data-open="${esc(t.id)}" ${st.open === t.id ? "open" : ""}><summary><span class="t" style="flex:1"><b>${esc(t.title)}</b>${t.link ? ` <a href="${esc(t.link)}" target="_blank" rel="noopener" data-preview="1" class="note">open ↗</a>` : ""}${t.due ? ` <span class="due">· due ${fmtDate(t.due)}</span>` : ""}</span><span class="count">${n}/${list.length} done</span></summary>
+     return `<details class="task" data-open="${esc(t.id)}" ${st.open === t.id ? "open" : ""}><summary><span class="t" style="flex:1"><b>${esc(t.title)}</b>${t.link ? ` <a href="${esc(t.link)}" target="_blank" rel="noopener" data-preview="1" class="note">open ↗</a>` : ""}${t.due ? ` <span class="due">· due ${fmtDue(t)}</span>` : ""}</span><span class="count">${n}/${list.length} done</span></summary>
      ${t.note ? `<p class="note">${esc(t.note)}</p>` : ""}
      <div class="inline"><button type="button" data-all="${esc(t.id)}">Tick everyone</button><button type="button" data-none="${esc(t.id)}">Clear ticks</button><button type="button" class="del" data-deltask="${esc(t.id)}">Delete task</button></div>
+     <form class="inline fDue" data-id="${esc(t.id)}" style="margin-top:8px"><span class="note">Deadline:</span><input type="date" name="d" value="${esc(t.due || "")}" aria-label="Due date"><input type="time" name="h" value="${esc(t.dueTime || "")}" aria-label="Due time" style="max-width:9em"><span class="note">Opens:</span><select name="l" style="max-width:20em">${hwLinks().map(([h, x]) => `<option value="${esc(h)}" ${(t.link || "").split("/")[0] === h ? "selected" : ""}>${esc(x)}</option>`).join("")}</select><button type="submit">Save changes</button></form>
      <div class="ticks">${list.map(s => `<label><input type="checkbox" data-tick="${esc(t.id)}" data-s="${esc(s.id)}" ${d.done?.[t.id]?.[s.id] ? "checked" : ""}>${esc(full(s))}</label>`).join("") || `<span class="note">Add students first.</span>`}</div></details>` }).join("") : `<p class="note">No homework yet. Add the first task above.</p>`}</div>
   </section>
   <section class="card"><h2>Students in ${esc(c)} (${list.length})</h2>
@@ -127,7 +128,7 @@ function answerKey(ex) {
   if (ex.type === "pick") return ex.groups.map(g => g.answer.join(", ")).join(" · ");
   if (ex.type === "dialogue") { let n = 0; const a = []; ex.lines.forEach(l => l[1].replace(/\{([^}]+)\}/g, (m, x) => { if (x[0] === "+") a[a.length - 1] += " … " + x.slice(1); else a.push(`${++n} ${x.split("|")[0]}`); })); return a.join(" · ") }
   if (ex.type === "mcq") return ex.questions.map((q, k) => `${k + 1}${"ABC"[q.answer]}`).join(" ");
-  return "Students' own answers";
+  return "Students' own answers." + (ex.record ? ` Students can record up to ${Math.round(ex.record / 60)} minutes (kept on their device; they can save the file and send it to you).` : "") + (ex.sample ? ` ${ex.sample.title || "Sample answer"}: ${ex.sample.text}` + (ex.sample.phrasal ? ` (phrasal verbs: ${ex.sample.phrasal.join(", ")})` : "") : "");
 }
 function hwLinks() {
   return [["", "Anything (write it below)"], ...(window.VOCAB_LESSONS || []).map(l => [`vocabulary.html#${l.id}`, `📚 ${l.unit} · ${l.title}`]),
@@ -135,7 +136,12 @@ function hwLinks() {
 }
 // choosing a page fills in the task name
 document.addEventListener("input", e => { if (e.target.id === "tTitle") delete e.target.dataset.auto });
-document.addEventListener("change", e => { if (e.target.id !== "tLink") return; const o = e.target.selectedOptions[0], t = $("#tTitle");
+// a lesson: tick the activities students must do (none ticked = the whole lesson)
+function partsHTML(link) {
+  const l = (window.VOCAB_LESSONS || []).find(x => link === "vocabulary.html#" + x.id); if (!l) return "";
+  return `<p class="note" style="margin:6px 0 2px">Which activities? Leave all empty for the whole lesson.</p>${l.exercises.map((ex, i) => `<label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin:4px 0"><input type="checkbox" class="tPart" value="${i}" style="width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0">${esc(ex.title.slice(0, 90))}</label>`).join("")}`;
+}
+document.addEventListener("change", e => { if (e.target.id !== "tLink") return; $("#tParts").innerHTML = partsHTML(e.target.value); const o = e.target.selectedOptions[0], t = $("#tTitle");
   if (e.target.value && (!t.value || t.dataset.auto)) { t.value = o.textContent.replace(/^\S+\s/, ""); t.dataset.auto = 1 } });
 function pagesHTML() {
   const L = window.VOCAB_LESSONS || [];
@@ -194,8 +200,10 @@ document.addEventListener("submit", e => {
     const id = e.target.dataset.id; if (id === "new") lib[k].push({ id: uid(), title, lines }); else { const it = lib[k].find(x => x.id === id); if (it) { it.title = title; it.lines = lines } }
     st.edit = ""; saveLib(); render(); return
   }
+  if (e.target.classList.contains("fDue")) { const t = d.tasks.find(x => x.id === e.target.dataset.id); if (!t) return; t.due = e.target.d.value || ""; t.dueTime = t.due ? e.target.h.value || "" : ""; const nl = e.target.l.value; if (nl !== (t.link || "").split("/")[0]) { if (nl) t.link = nl; else delete t.link } st.open = t.id; saveClass(c); render(); return }
   if (f === "fTask") { const title = clean($("#tTitle").value); if (!title) return; const link = $("#tLink").value;
-    const task = { id: uid(), title, due: $("#tDue").value || "", note: clean($("#tNote").value), created: today() }; if (link) task.link = link;
+    const parts = [...document.querySelectorAll(".tPart:checked")].map(x => x.value); const fullLink = link && parts.length ? link + "/hw=" + parts.join(",") : link;
+    const task = { id: uid(), title, due: $("#tDue").value || "", dueTime: $("#tDue").value ? $("#tTime").value || "" : "", note: clean($("#tNote").value), created: today() }; if (fullLink) task.link = fullLink;
     ($("#tBoth").checked ? CLASSES : [c]).forEach(x => { st.data[x].tasks.push({ ...task }); saveClass(x) }); render(); return }
   if (f === "fOne") { const first = clean($("#sFirst").value); if (!first) return; d.students.push({ id: uid(), given: clean($("#sGiven").value), first }); saveClass(c); render(); $("#sGiven").focus(); return }
   if (f === "fPaste") {

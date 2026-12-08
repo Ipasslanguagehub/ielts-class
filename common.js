@@ -11,6 +11,9 @@ const store = {
 };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") };
+// deadline with optional time ("dueTime" HH:MM). Without a time, the end of that day.
+const fmtDue = t => t.due ? fmtDate(t.due) + (t.dueTime ? ", " + t.dueTime : "") : "";
+const isLate = t => { if (!t.due) return false; const [y, m, d] = t.due.split("-").map(Number); const [h, mi] = (t.dueTime || "23:59").split(":").map(Number); return Date.now() > new Date(y, m - 1, d, h, mi, 59).getTime() };
 const fmtDate = s => { if (!s) return ""; const [y, m, d] = s.split("-").map(Number); if (!y) return esc(s); return new Date(y, m - 1, d).toLocaleDateString("vi-VN", { weekday: "short", day: "numeric", month: "numeric" }) };
 let toastT; const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400) };
 const sortStudents = list => [...(list || [])].sort((a, b) => coll.compare(a.first, b.first) || coll.compare(a.given, b.given));

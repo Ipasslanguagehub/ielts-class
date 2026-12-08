@@ -17,6 +17,7 @@
 <script>window.ROLL_SPEAK_CONFIG = {aiUrl: "https://ielts-l19-l20.dothithanhdung.workers.dev"};</script>
 <script src="accounts.js"></script>
 <script src="common.js"></script>
+<script src="vocab-lessons.js"></script>
 <script>
 {
 const AI_URL = window.ROLL_SPEAK_CONFIG.aiUrl;
@@ -69,10 +70,12 @@ function render() {
   if (!d) body += `<p class="status">${esc(st.err || "Loading…")}</p>`;
   else {
     const tasks = [...d.tasks].sort((a, b) => (b.due || "").localeCompare(a.due || ""));
+    // a task named after a lesson ("Lesson 22") opens it even without a link
+    tasks.forEach(t => { if (!t.link) { const l = (window.VOCAB_LESSONS || []).find(x => x.unit && new RegExp("\\b" + x.unit + "\\b", "i").test(t.title)); if (l) t.link = "vocabulary.html#" + l.id } });
     const ok = t => me && d.done?.[t.id]?.[me.id];
     body += `<p class="note">${tasks.filter(ok).length} of ${tasks.length} homework tasks marked done</p>
-    <div class="reg">${tasks.length ? tasks.map(t => { const k = ok(t), late = !k && t.due && t.due < today();
-      return `<div class="row"><div class="t"><b>${t.link ? `<a href="${esc(t.link)}">${esc(t.title)}</a>` : esc(t.title)}</b>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</div>${t.due ? `<span class="due">Due ${fmtDate(t.due)}</span>` : ""}${t.link ? `<a class="btn sm" href="${esc(t.link)}" style="text-decoration:none">Open ›</a>` : ""}<span class="badge ${k ? "done" : "todo"}">${k ? "Done ✓" : late ? "Late" : "Not yet"}</span></div>` }).join("") : `<div class="row note">No homework yet.</div>`}</div>`;
+    <div class="reg">${tasks.length ? tasks.map(t => { const k = ok(t), late = !k && isLate(t);
+      return `<div class="row"><div class="t"><b>${t.link ? `<a href="${esc(t.link)}">${esc(t.title)}</a>` : esc(t.title)}</b>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</div>${t.due ? `<span class="due">Due ${fmtDue(t)}</span>` : ""}${t.link ? `<a class="btn sm" href="${esc(t.link)}" style="text-decoration:none">Open ›</a>` : ""}<span class="badge ${k ? "done" : "todo"}">${k ? "Done ✓" : late ? "Late" : "Not yet"}</span></div>` }).join("") : `<div class="row note">No homework yet.</div>`}</div>`;
   }
   $("#app").innerHTML = body;
 }
