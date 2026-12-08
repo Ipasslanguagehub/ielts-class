@@ -119,7 +119,7 @@ function editForm(k, it) {
 }
 // What students see: open each student page as the teacher, and the answer keys for the lessons.
 const PAGES = [["words.html", "⭐", "My word bank", "Words students save from lessons, Speaking and the dictionary. Flashcards and a quiz."],
-  ["vocabulary.html", "📚", "Lessons", "Our class lessons with words to learn, exercises and listening."],
+  ["vocabulary.html", "📚", "Lessons", "Our class lessons with words to learn, exercises and listening. Speaking activities have ✨ Upgrade my answer (AI)."],
   ["pronunciation.html", "🗣️", "Pronunciation", "Sounds, minimal pairs with Listen and choose, and videos."],
   ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers."]];
 function answerKey(ex) {
@@ -128,7 +128,7 @@ function answerKey(ex) {
   if (ex.type === "pick") return ex.groups.map(g => g.answer.join(", ")).join(" · ");
   if (ex.type === "dialogue") { let n = 0; const a = []; ex.lines.forEach(l => l[1].replace(/\{([^}]+)\}/g, (m, x) => { if (x[0] === "+") a[a.length - 1] += " … " + x.slice(1); else a.push(`${++n} ${x.split("|")[0]}`); })); return a.join(" · ") }
   if (ex.type === "mcq") return ex.questions.map((q, k) => `${k + 1}${"ABC"[q.answer]}`).join(" ") + " (students see only right/wrong; the audioscript opens after 2 full listens and shows on the left, questions on the right; the player stays pinned and the questions scroll)";
-  return "Students' own answers." + (ex.record ? ` Students can record up to ${Math.round(ex.record / 60)} minutes (kept on their device; they can save the file and send it to you).` : "") + (ex.sample ? ` ${ex.sample.title || "Sample answer"}: ${ex.sample.text}` + (ex.sample.phrasal ? ` (phrasal verbs: ${ex.sample.phrasal.join(", ")})` : "") : "");
+  return "Students' own answers." + " Students can type their answer and press ✨ Upgrade my answer: the AI (Gemini Flash-Lite) gives a better version, changes, new words and a tip. 10 upgrades per student per day; you have no limit when you open the lesson from here. Each upgrade is also saved in the class Google Sheet." + (ex.record ? ` Students can record up to ${Math.round(ex.record / 60)} minutes (kept on their device; they can save the file and send it to you).` : "") + (ex.sample ? ` ${ex.sample.title || "Sample answer"}: ${ex.sample.text}` + (ex.sample.phrasal ? ` (phrasal verbs: ${ex.sample.phrasal.join(", ")})` : "") : "");
 }
 function hwLinks() {
   return [["", "Anything (write it below)"], ...(window.VOCAB_LESSONS || []).map(l => [`vocabulary.html#${l.id}`, `📚 ${l.unit} · ${l.title}`]),
