@@ -94,7 +94,7 @@ function exHTML(ex, i){
       h += `<details class="script sample"><summary>💬 ${esc(ex.sample.title || 'Sample answer')} – look after you try</summary><p>${t}</p>${ex.sample.phrasal ? `<p class="note">Phrasal verbs used: ${ex.sample.phrasal.map(esc).join(', ')}</p>` : ''}<button type="button" class="btn ghost" data-say="${esc(ex.sample.text)}">🔊 Listen</button></details>`; }
     return h + '</section>';
   }
-  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button><button class="btn ghost" type="button" data-show="${i}">Show answers</button><button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div>${ex.script ? `<details class="script"><summary>📄 Audioscript – read it after you check your answers</summary>${ex.script.map(([w, t]) => `<p><b>${esc(w)}:</b> ${esc(t)}</p>`).join('')}</details>` : ''}</section>`;
+  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button>${ex.type === 'mcq' ? '' : `<button class="btn ghost" type="button" data-show="${i}">Show answers</button>`}<button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div>${ex.script ? `<div class="scriptwrap" data-sw="${i}">${scriptHTML(ex, i)}</div>` : ''}</section>`;
   if(ex.audio) h += `<section class="vbox"><h3>${esc(ex.audioTitle || 'Listen and check')}</h3><p class="note" style="margin:0 0 8px">Listen to the dialogue and check your answers in Exercise 4.</p>${playerHTML(ex.audio)}</section>`;
   return h;
 }
@@ -116,6 +116,23 @@ function apSync(ap){
   if(!ap.dragging && d) ap.querySelector('.ap-bar').value = Math.min(100, a.currentTime / d * 100);
   ap.querySelector('.ap-play').textContent = a.paused ? '▶ Play' : '⏸ Pause';
 }
+// ---- Listening: the audioscript opens only after the recording has been heard 3 times (time really played, not skipped) ----
+const NEED = 3;
+const lkey = i => 'listen_' + cur.id + '_' + i + '_' + (student ? student.user : '');
+const listens = i => +(store.get(lkey(i)) || 0);
+function scriptHTML(ex, i){
+  const n = ex.audio ? listens(i) : NEED;
+  if(n < NEED) return `<div class="script locked">🔒 <b>Audioscript</b> – opens after you listen to the whole recording ${NEED} times. <span class="note">Listened: ${n} / ${NEED}</span></div>`;
+  return `<details class="script"><summary>📄 Audioscript – read it and find the answers</summary>${ex.script.map(([w, t]) => `<p><b>${esc(w)}:</b> ${esc(t)}</p>`).join('')}</details>`;
+}
+document.addEventListener('timeupdate', e => {
+  const a = e.target; if(a.tagName !== 'AUDIO') return; const sec = a.closest('[data-ex]'); if(!sec) return;
+  const i = +sec.dataset.ex, ex = cur.exercises[i]; if(!ex || !ex.script || !ex.audio) return;
+  const dt = a.currentTime - (a._last || 0); a._last = a.currentTime;
+  if(dt > 0 && dt < 1.5) a._heard = (a._heard || 0) + dt;   // count only normal playing, not jumps
+  const d = a.duration; if(isFinite(d) && d > 0 && a._heard >= d * 0.85){ a._heard = 0; store.set(lkey(i), String(listens(i) + 1)); const w = document.querySelector(`[data-sw="${i}"]`); if(w) w.innerHTML = scriptHTML(ex, i); }
+}, true);
+document.addEventListener('seeked', e => { if(e.target.tagName === 'AUDIO') e.target._last = e.target.currentTime; }, true);
 ['timeupdate', 'loadedmetadata', 'play', 'pause', 'ended'].forEach(t => document.addEventListener(t, e => { if(e.target.tagName === 'AUDIO' && apOf(e.target)) apSync(apOf(e.target)); }, true));
 document.addEventListener('play', e => { if(e.target.tagName === 'AUDIO'){ document.querySelectorAll('audio').forEach(a => { if(a !== e.target) a.pause(); }); if(window.speechSynthesis) speechSynthesis.cancel(); } }, true);
 document.addEventListener('input', e => { if(!e.target.matches('.ap-bar')) return; const ap = apOf(e.target), a = apAudio(ap); ap.dragging = true;
