@@ -49,7 +49,8 @@ function exHTML(ex, i){
     h += `<ul>${ex.prompts.map(p=>`<li>${esc(p)} ${sayB(p)}</li>`).join('')}</ul><p class="note" style="margin:6px 0">Make notes first, then tell your partner. Your notes stay on this device.</p><textarea class="notes" data-key="${esc(key)}" placeholder="My activity: …">${esc(store.get(key)||'')}</textarea>`;
     return h + '</section>';
   }
-  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button><button class="btn ghost" type="button" data-show="${i}">Show answers</button><button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div></section>`;
+  h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button><button class="btn ghost" type="button" data-show="${i}">Show answers</button><button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div></section>`;
+  if(ex.audio) h += `<section class="vbox"><h3>${esc(ex.audioTitle || 'Listen and check')}</h3><p class="note" style="margin:0 0 8px">Listen to the dialogue and check your answers in Exercise 4.</p><audio controls preload="none" src="${esc(ex.audio)}" style="width:100%"></audio></section>`;
   return h;
 }
 
