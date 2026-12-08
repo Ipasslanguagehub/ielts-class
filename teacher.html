@@ -17,6 +17,7 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 <script src="common.js"></script>
+<script src="vocab-lessons.js"></script>
 <script>
 {
 const REPO = "Ipasslanguagehub/ielts-class";
@@ -110,10 +111,33 @@ function editForm(k, it) {
   return `<form class="form card" id="fItem" data-id="${esc(it.id)}"><input id="iTitle" value="${esc(it.title)}" placeholder="${k === "p2" ? "Describe a person who taught you a new skill" : "Topic, e.g. Hometown"}" required>
   <textarea id="iBody" placeholder="${esc(HINT[k])}">${esc(it.lines.join("\n"))}</textarea><div class="inline"><button class="pri" type="submit">Save</button><button type="button" data-edititem="">Cancel</button></div></form>`;
 }
+// What students see: open each student page as the teacher, and the answer keys for the lessons.
+const PAGES = [["words.html", "⭐", "My word bank", "Words students save from lessons, Speaking and the dictionary. Flashcards and a quiz."],
+  ["vocabulary.html", "📚", "Lessons", "Our class lessons with words to learn, exercises and listening."],
+  ["pronunciation.html", "🗣️", "Pronunciation", "Sounds, minimal pairs with Listen and choose, and videos."],
+  ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers."]];
+function answerKey(ex) {
+  if (ex.type === "gap") return ex.items.map((x, k) => `${k + 1} ${x[1].split("|")[0]}`).join(" · ");
+  if (ex.type === "match") return ex.items.map((x, k) => `${k + 1} ${x[1]}`).join(" · ");
+  if (ex.type === "pick") return ex.groups.map(g => g.answer.join(", ")).join(" · ");
+  if (ex.type === "dialogue") { let n = 0; const a = []; ex.lines.forEach(l => l[1].replace(/\{([^}]+)\}/g, (m, x) => { if (x[0] === "+") a[a.length - 1] += " … " + x.slice(1); else a.push(`${++n} ${x.split("|")[0]}`); })); return a.join(" · ") }
+  if (ex.type === "mcq") return ex.questions.map((q, k) => `${k + 1}${"ABC"[q.answer]}`).join(" ");
+  return "Students' own answers";
+}
+function pagesHTML() {
+  const L = window.VOCAB_LESSONS || [];
+  return `<section class="card"><h2>Student pages</h2><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
+  <div class="inline">${CLASSES.map(c => `<button data-tcls="${c}" class="${st.tcls === c ? "on pri" : ""}">${c}</button>`).join("")}</div>
+  <div class="parts">${PAGES.map(([h, i, t, n]) => `<a class="part" href="${h}" target="_blank" rel="noopener" data-preview="1"><span class="ico">${i}</span><span><b>${t}</b><span class="note">${n}</span></span></a>`).join("")}</div></section>
+  ${L.map(l => `<section class="card"><h2>${esc(l.unit)} · ${esc(l.title)} – answer key</h2><table><tbody>${l.exercises.map(ex => `<tr><td style="vertical-align:top;width:45%">${esc(ex.title)}${ex.audio ? ` <span class="note">(🔊 ${esc(ex.audio.split("/").pop())})</span>` : ""}</td><td>${esc(answerKey(ex))}</td></tr>`).join("")}</tbody></table>
+  <p class="note"><a href="vocabulary.html#${esc(l.id)}" target="_blank" rel="noopener" data-preview="1">Open this lesson ↗</a></p></section>`).join("")}`;
+}
+// Opening a student page from here logs this browser in as "Teacher" for the chosen class.
+document.addEventListener("click", e => { const a = e.target.closest("a[data-preview]"); if (a) store.set("rs_student", JSON.stringify({ user: "teacher", name: "Teacher", cls: st.tcls, auth: "p1" })); }, true);
 function render() {
   if (!st.ready) { $("#app").innerHTML = setupHTML(); return }
-  const tabs = `<div class="tabs">${[["class", "Classes and homework"]].map(([k, l]) => `<button data-ttab="${k}" class="${st.ttab === k ? "on" : ""}">${l}</button>`).join("")}<button data-signout="1">Sign out</button></div>`;
-  $("#app").innerHTML = tabs + (st.ttab === "class" ? classHTML() : libEditor(st.ttab));
+  const tabs = `<div class="tabs">${[["class", "Classes and homework"], ["pages", "Student pages"]].map(([k, l]) => `<button data-ttab="${k}" class="${st.ttab === k ? "on" : ""}">${l}</button>`).join("")}<button data-signout="1">Sign out</button></div>`;
+  $("#app").innerHTML = tabs + (st.ttab === "class" ? classHTML() : st.ttab === "pages" ? pagesHTML() : libEditor(st.ttab));
 }
 ui.rerender = render;
 

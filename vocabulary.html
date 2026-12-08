@@ -386,7 +386,15 @@ textarea.notes{width:100%;min-height:110px;font:16px/1.5 Nunito,sans-serif;borde
 .mq label.ok{border-color:var(--green);background:light-dark(#e3f6ea,#1f3a2b)}.mq label.no{border-color:var(--coral);background:light-dark(#ffe7e7,#4a2326)}
 .mq .lt{font-weight:800;color:var(--blue);min-width:1.2em}
 .advice{background:var(--warm);border-radius:14px;padding:10px 16px;margin:0 0 12px}.advice ul{margin:6px 0 0;padding-left:20px}
-.listen{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.listen audio{width:100%}
+.listen{margin:0 0 12px}.listen:empty{display:none}.listen>.btn,.listen>.note{margin-right:8px}
+.ap{background:var(--tint);border-radius:14px;padding:10px 12px}
+.ap-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0}
+.ap-b,.ap-m{font:700 15px Nunito,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 12px;cursor:pointer}
+.ap-play{background:var(--coral);border-color:var(--coral);color:#fff;min-width:7.5em}
+.ap-bar{flex:1;min-width:120px;height:28px;accent-color:var(--blue)}
+.ap-t,.ap-d{font-weight:700;font-variant-numeric:tabular-nums;min-width:2.8em;text-align:center}
+.ap-marks{display:flex;gap:6px;flex-wrap:wrap}.ap-marks:empty{display:none}.ap-m{padding:4px 10px;font-size:14px}
+.ap-help{margin:6px 0 0;font-size:13px}
 details.script{margin-top:12px;border:2px solid var(--line);border-radius:12px;padding:8px 12px}details.script summary{cursor:pointer;font-weight:700}
 details.script p{margin:6px 0;line-height:1.5}details.script b{color:var(--blue)}
 </style>

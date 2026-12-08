@@ -72,7 +72,7 @@ function exHTML(ex, i){
   } else if(ex.type === 'mcq'){
     if(ex.advice) h += `<div class="advice"><b>${esc(ex.adviceTitle || 'Exam advice')}</b><ul>${ex.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`;
     if(ex.intro) h += `<p style="margin:0 0 8px"><b>${esc(ex.intro)}</b></p>`;
-    h += `<div class="listen">${ex.audio ? `<audio controls preload="none" src="${esc(ex.audio)}"></audio>` : ex.script ? `<button class="btn coral" type="button" data-play="${i}">🔊 Listen</button><button class="btn ghost" type="button" data-stop="1">⏹ Stop</button><span class="note">Computer voice for now.</span>` : ''}</div>`;
+    h += `<div class="listen">${ex.audio ? `${playerHTML(ex.audio)}` : ex.script ? `<button class="btn coral" type="button" data-play="${i}">🔊 Listen</button><button class="btn ghost" type="button" data-stop="1">⏹ Stop</button><span class="note">Computer voice for now.</span>` : ''}</div>`;
     h += ex.questions.map((q, k) => `<div class="mq" data-ans="${q.answer}"><p><b>${k+1}. ${esc(q.q)}</b></p>${q.options.map((o, j) => `<label><input type="radio" name="mq${i}_${k}" value="${j}"><span class="lt">${'ABC'[j]}</span><span>${esc(o)}</span></label>`).join('')}</div>`).join('');
   } else if(ex.type === 'speak'){
     const key = 'vnotes_' + cur.id + '_' + (ex.notesKey || i) + '_' + (student ? student.user : '');
@@ -80,8 +80,39 @@ function exHTML(ex, i){
     return h + '</section>';
   }
   h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button><button class="btn ghost" type="button" data-show="${i}">Show answers</button><button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div>${ex.script ? `<details class="script"><summary>📄 Audioscript – read it after you check your answers</summary>${ex.script.map(([w, t]) => `<p><b>${esc(w)}:</b> ${esc(t)}</p>`).join('')}</details>` : ''}</section>`;
-  if(ex.audio) h += `<section class="vbox"><h3>${esc(ex.audioTitle || 'Listen and check')}</h3><p class="note" style="margin:0 0 8px">Listen to the dialogue and check your answers in Exercise 4.</p><audio controls preload="none" src="${esc(ex.audio)}" style="width:100%"></audio></section>`;
+  if(ex.audio) h += `<section class="vbox"><h3>${esc(ex.audioTitle || 'Listen and check')}</h3><p class="note" style="margin:0 0 8px">Listen to the dialogue and check your answers in Exercise 4.</p>${playerHTML(ex.audio)}</section>`;
   return h;
+}
+
+// ---- Audio player: play / pause, back and forward 5 s, a bar to move to any point, speed, and marked spots to listen to again ----
+const fmt = t => isFinite(t) ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '0:00';
+function playerHTML(src){
+  return `<div class="ap"><audio preload="metadata" src="${esc(src)}"></audio>
+  <div class="ap-row"><button type="button" class="ap-b" data-ap="back" title="Back 5 seconds">⏪ 5s</button><button type="button" class="ap-b ap-play" data-ap="play">▶ Play</button><button type="button" class="ap-b" data-ap="fwd" title="Forward 5 seconds">5s ⏩</button>
+  <button type="button" class="ap-b" data-ap="speed" title="Speed">1×</button><button type="button" class="ap-b" data-ap="mark" title="Remember this spot">📍 Mark this spot</button></div>
+  <div class="ap-row"><span class="ap-t">0:00</span><input type="range" class="ap-bar" min="0" max="100" step="0.1" value="0" aria-label="Move to a point in the recording"><span class="ap-d">0:00</span></div>
+  <div class="ap-marks"></div><p class="note ap-help">Pause any time. Drag the bar or press ⏪ to listen again. Press 📍 to mark a spot, then press the mark to go back to it.</p></div>`;
+}
+const apOf = el => el.closest('.ap'), apAudio = ap => ap.querySelector('audio');
+function apSync(ap){
+  const a = apAudio(ap); ap.querySelector('.ap-t').textContent = fmt(a.currentTime); ap.querySelector('.ap-d').textContent = fmt(a.duration);
+  if(!ap.dragging && a.duration) ap.querySelector('.ap-bar').value = a.currentTime / a.duration * 100;
+  ap.querySelector('.ap-play').textContent = a.paused ? '▶ Play' : '⏸ Pause';
+}
+['timeupdate', 'loadedmetadata', 'play', 'pause', 'ended'].forEach(t => document.addEventListener(t, e => { if(e.target.tagName === 'AUDIO' && apOf(e.target)) apSync(apOf(e.target)); }, true));
+document.addEventListener('play', e => { if(e.target.tagName === 'AUDIO'){ document.querySelectorAll('audio').forEach(a => { if(a !== e.target) a.pause(); }); if(window.speechSynthesis) speechSynthesis.cancel(); } }, true);
+document.addEventListener('input', e => { if(!e.target.matches('.ap-bar')) return; const ap = apOf(e.target), a = apAudio(ap); ap.dragging = true;
+  if(a.duration){ a.currentTime = e.target.value / 100 * a.duration; ap.querySelector('.ap-t').textContent = fmt(a.currentTime); } });
+document.addEventListener('change', e => { if(e.target.matches('.ap-bar')) apOf(e.target).dragging = false; });
+function apClick(b){
+  const ap = apOf(b), a = apAudio(ap), k = b.dataset.ap;
+  if(k === 'play'){ if(a.paused) a.play(); else a.pause(); }
+  else if(k === 'back') a.currentTime = Math.max(0, a.currentTime - 5);
+  else if(k === 'fwd') a.currentTime = Math.min(a.duration || 0, a.currentTime + 5);
+  else if(k === 'speed'){ const r = a.playbackRate === 1 ? .75 : a.playbackRate === .75 ? 1.25 : 1; a.playbackRate = r; b.textContent = r + '×'; }
+  else if(k === 'mark'){ const t = a.currentTime; const d = document.createElement('button'); d.type = 'button'; d.className = 'ap-m'; d.dataset.ap = 'go'; d.dataset.t = t; d.textContent = '📍 ' + fmt(t); ap.querySelector('.ap-marks').appendChild(d); }
+  else if(k === 'go'){ a.currentTime = +b.dataset.t; a.play(); }
+  apSync(ap);
 }
 
 let revealed = {};
@@ -143,6 +174,7 @@ function reset(i){
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.ap){ apClick(b); return; }
   if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); history.replaceState(null, '', '#' + cur.id); draw(); return; }
   if(b.dataset.say){ speak(b.dataset.say); return; }
   if(b.dataset.save){ const [w, m, vi] = cur.words[+b.dataset.save]; addWord(w, vi, m); markSaved(); return; }
