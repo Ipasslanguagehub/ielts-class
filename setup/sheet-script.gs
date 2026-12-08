@@ -109,7 +109,7 @@ function gemini(d) {
 // ================= Assignments & results (teacher page + students) =================
 // Tabs: "Assignments" (one row per assignment) and "Results" (one row per student result).
 const ASG_HEAD = ['ID', 'Title', 'Class', 'Items (do not edit)', 'Start', 'Deadline', 'Note', 'Created'];
-const RES_HEAD = ['Date & time', 'Name', 'Class', 'Exercise ID', 'Exercise', 'Score', 'Out of', 'Answers (for the teacher page)'];
+const RES_HEAD = ['Date & time', 'Name', 'Class', 'Exercise ID', 'Exercise', 'Score', 'Out of', 'Answers (for the teacher page)', 'Saved answers (student page)'];
 function tab(ss, name, head) {
   let sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(head); sh.setFrozenRows(1); sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#ffe08a'); }
@@ -149,6 +149,14 @@ function classroom(d) {
       if (i >= 0) sh.deleteRow(i + 2);
       return out({ ok: true });
     }
+    if (d.type === 'asg_list' && d.mine) {   // student (version 11): the newest saved work for every exercise, so answers come back after logging out / on another device
+      const me = key(d.name, d.cls), m = {};
+      rows(tab(ss, 'Results', RES_HEAD)).forEach(r => { if (key(r[1], r[2]) !== me) return; const it = String(r[3]).replace(/^'/, '');
+        if (!m[it] || r[0] >= m[it][0]) m[it] = r; });
+      const mine = Object.keys(m).map(it => { const r = m[it]; let state = null; try { state = r[8] ? JSON.parse(String(r[8]).replace(/^'/, '')) : null; } catch (e) { }
+        return { t: iso(r[0]), item: it, score: +r[5], total: +r[6], state }; });
+      return out({ ok: true, version: 11, assignments: [], results: [], mine });
+    }
     if (d.type === 'asg_list') {   // student: current assignments of the class + this student's results
       const now = Date.now(), cls = normCls(d.cls);
       const list = readAsg(ss).filter(a => normCls(a.cls) === cls && new Date(a.start).getTime() <= now);
@@ -159,7 +167,8 @@ function classroom(d) {
     }
     if (d.type === 'res_add') {
       const ans = Array.isArray(d.answers) ? JSON.stringify(d.answers).slice(0, 45000) : '';
-      tab(ss, 'Results', RES_HEAD).appendRow([new Date(), txt(d.name), txt(d.cls), txt(d.item), txt(d.label), +d.score || 0, +d.total || 0, ans ? txt(ans) : '']);
+      const state = d.state != null ? JSON.stringify(d.state).slice(0, 45000) : '';
+      tab(ss, 'Results', RES_HEAD).appendRow([new Date(), txt(d.name), txt(d.cls), txt(d.item), txt(d.label), +d.score || 0, +d.total || 0, ans ? txt(ans) : '', state ? txt(state) : '']);
       return out({ ok: true });
     }
     if (d.type === 'voice_add') {   // student: one recording → a file in the teacher's Google Drive + a row in "Recordings"
@@ -180,12 +189,13 @@ function classroom(d) {
     if (d.type === 'asg_report' && /^ALL:/.test(String(d.id))) {   // teacher page "Student results": ALL work of one class (version 10)
       const cls = normCls(String(d.id).slice(4));
       const res = rows(tab(ss, 'Results', RES_HEAD)).filter(r => normCls(r[2]) === cls)
-        .map(r => ({ t: iso(r[0]), name: String(r[1]), item: String(r[3]), label: String(r[4]), score: +r[5], total: +r[6], answers: (() => { try { return r[7] ? JSON.parse(String(r[7]).replace(/^'/, '')) : null; } catch (e) { return null; } })() }));
+        .map(r => ({ t: iso(r[0]), name: String(r[1]), item: String(r[3]), label: String(r[4]), score: +r[5], total: +r[6], answers: (() => { try { return r[7] ? JSON.parse(String(r[7]).replace(/^'/, '')) : null; } catch (e) { return null; } })(),
+          state: (() => { try { return r[8] ? JSON.parse(String(r[8]).replace(/^'/, '')) : null; } catch (e) { return null; } })() }));
       const latest = {};   // the newest recording for each student + exercise + question
       rows(tab(ss, 'Recordings', VOICE_HEAD)).filter(r => normCls(r[2]) === cls).forEach(r => {
         const k = key(r[1], r[2]) + '|' + r[3] + '|' + r[4]; if (!latest[k] || r[0] > latest[k][0]) latest[k] = r; });
       const voices = Object.values(latest).map(r => ({ t: iso(r[0]), name: String(r[1]), item: String(r[3]), q: String(r[4]), text: String(r[5]), heard: String(r[6]), id: String(r[7]) }));
-      return out({ ok: true, version: 10, assignment: { id: d.id, title: 'All work', cls, items: [] }, results: res, students: [], voices });
+      return out({ ok: true, version: 11, assignment: { id: d.id, title: 'All work', cls, items: [] }, results: res, students: [], voices });
     }
     if (d.type === 'asg_report') {   // teacher: everything needed for one assignment's report
       const a = readAsg(ss).find(x => x.id === String(d.id)); if (!a) return out({ ok: false, error: 'not found' });
@@ -221,7 +231,7 @@ function authorizeDrive() { DriveApp.getRootFolder(); }
 function doGet() {
   const ready = !/^CHANGE-ME/.test(SECRET);
   const tReady = !/^CHANGE-ME/.test(TEACHER_PASSWORD);
-  return ContentService.createTextOutput('Roll & Speak sheet script is running (version 10 – word banks + AI relay + assignments + answers + voice recordings + student passwords + all-work report). Password set: ' + (ready ? 'YES' : 'NO - change the SECRET line') + '. Teacher password set: ' + (tReady ? 'YES' : 'NO - change the TEACHER_PASSWORD line'));
+  return ContentService.createTextOutput('Roll & Speak sheet script is running (version 11 – word banks + AI relay + assignments + answers + voice recordings + student passwords + all-work report + saved answers). Password set: ' + (ready ? 'YES' : 'NO - change the SECRET line') + '. Teacher password set: ' + (tReady ? 'YES' : 'NO - change the TEACHER_PASSWORD line'));
 }
 
 // Stops text that starts with = + - @ from being treated as a formula.

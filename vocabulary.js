@@ -73,9 +73,14 @@ function speakDialogue(lines){
   lines.forEach(([who, text]) => speechSynthesis.speak(utter(text, voiceOf(who), .95)));
 }
 
+function doneIn(l){   // "✅ 3 of 7 activities done" on the lesson list
+  const ids = (l.parts ? l.parts.map(p => [l.id + '-' + p.id, p.exercises]) : [[l.id, l.exercises]]);
+  let n = 0, all = 0; ids.forEach(([id, exs]) => exs.forEach((ex, i) => { all++; if(WORK['lesson:' + id + ':' + i]?.done) n++; }));
+  return n ? `<span class="ldone">✅ ${n} of ${all} activities done</span>` : '';
+}
 function lessonList(){
   if(cur){ $('lessons').innerHTML = `<button type="button" class="btn ghost" data-alllessons="1" style="width:auto">‹ All lessons</button><h2 class="lhead"><span class="note">${esc(cur.unit || '')}</span> ${esc(cur.base ? LESSONS.find(l => l.id === cur.base).title : cur.title)}</h2>`; return; }
-  $('lessons').innerHTML = `<p class="note" style="margin:0">Choose a lesson.</p>` + LESSONS.map(l => `<button type="button" class="lcard" data-lesson="${esc(l.id)}"><span class="ico">🧩</span><span><span class="note">${esc(l.unit)}</span><b>${esc(l.title)}</b>${l.parts ? `<span class="note">${l.parts.map(p => esc(p.name)).join(' · ')}</span>` : ''}</span></button>`).join('');
+  $('lessons').innerHTML = `<p class="note" style="margin:0">Choose a lesson.</p>` + LESSONS.map(l => `<button type="button" class="lcard" data-lesson="${esc(l.id)}"><span class="ico">🧩</span><span><span class="note">${esc(l.unit)}</span><b>${esc(l.title)}</b>${l.parts ? `<span class="note">${l.parts.map(p => esc(p.name)).join(' · ')}</span>` : ''}${doneIn(l)}</span></button>`).join('');
 }
 const sayB = t => `<button type="button" class="say" data-say="${esc(t)}" aria-label="Listen">🔊</button>`;
 
@@ -211,7 +216,53 @@ async function sendWork(body){
 }
 const itemOf = i => 'lesson:' + cur.id + ':' + i;
 const labelOf = (i, what) => `${cur.unit || 'Lesson'} · ${cur.title} · ${what || exName(cur.exercises[i])}`;
-function report(i, score, total, answers, what){ if(!total) return; sendWork({type: 'res_add', item: itemOf(i), label: labelOf(i, what), score, total, answers}); }
+function report(i, score, total, answers, what, state){ if(!total) return; sendWork({type: 'res_add', item: itemOf(i), label: labelOf(i, what), score, total, answers, state}); }
+// ---- Saved work: each student's answers stay after they log out (this device + the class Google Sheet, so any device) ----
+// WORK[item] = {s: answers, score, total, t, done}. s = {g: typed/selected gaps, p: ticked boxes per group, m: chosen A/B/C}
+const WORK_KEY = () => 'lwork_v1_' + (student ? student.user : '');
+let WORK = {}; try{ WORK = JSON.parse(store.get(WORK_KEY()) || '{}') || {}; }catch(e){}
+const saveWork = () => store.set(WORK_KEY(), JSON.stringify(WORK));
+const secOf = i => document.querySelector(`[data-ex="${i}"]`);
+function stateOf(sec){
+  return {g: [...sec.querySelectorAll('.gin, .msel')].map(e => e.value), p: [...sec.querySelectorAll('.pk')].map(g => [...g.querySelectorAll('input')].map(c => c.checked ? 1 : 0).join('')),
+    m: [...sec.querySelectorAll('.mq')].map(g => { const c = g.querySelector('input:checked'); return c ? c.value : ''; })};
+}
+const hasAns = st => st && ((st.g || []).some(Boolean) || (st.p || []).some(x => /1/.test(x)) || (st.m || []).some(Boolean));
+function applyState(sec, st){
+  if(!st) return;
+  sec.querySelectorAll('.gin, .msel').forEach((e, k) => { e.value = (st.g || [])[k] || ''; });
+  sec.querySelectorAll('.pk').forEach((g, k) => g.querySelectorAll('input').forEach((c, j) => { c.checked = String((st.p || [])[k] || '')[j] === '1'; }));
+  sec.querySelectorAll('.mq').forEach((g, k) => g.querySelectorAll('input').forEach(c => { c.checked = c.value === String((st.m || [])[k] || ''); }));
+}
+const dayOf = t => { try{ return new Date(t).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}); }catch(e){ return ''; } };
+function doneBar(i){
+  const w = WORK[itemOf(i)]; if(!w || !w.done) return '';
+  const ex = cur.exercises[i], scored = ['gap','pick','dialogue','mcq','cloze'].includes(ex.type) && hasAns(w.s);
+  return `<div class="donebar" data-db="${i}"><span>✅ <b>Done</b> on ${esc(dayOf(w.t))}${w.total ? ` – ${ex.type === 'match' ? `${w.score} of ${w.total} right` : `${w.score} / ${w.total}`}` : ''}.${scored ? ' Your answers are below.' : ''}</span>
+    ${scored ? `<span class="acts" style="margin:0"><button type="button" class="btn ghost sm" data-keep="${i}">✏️ Keep my answers and change them</button><button type="button" class="btn ghost sm" data-redo="${i}">🔁 Start again</button></span>` : ''}</div>`;
+}
+// put saved answers back into one activity (finished ones show their marks again and ask: keep or start again?)
+function restore(i){
+  const sec = secOf(i), w = WORK[itemOf(i)]; if(!sec || !w) return;
+  sec.querySelector('.donebar')?.remove();
+  if(w.s) applyState(sec, w.s);
+  if(w.done){ const h = sec.querySelector('h3'); if(h) h.insertAdjacentHTML('afterend', doneBar(i));
+    if(w.s && hasAns(w.s) && sec.querySelector('[data-check]')) check(i, false, true); }
+}
+function restoreAll(){ cur.exercises.forEach((ex, i) => restore(i)); }
+// answers from other devices (the class sheet): the newest copy wins
+async function pullWork(){
+  if(noSend()) return;
+  try{ const r = await fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type: 'asg_list', mine: true, name: student.name, cls: student.cls})});
+    const j = await r.json(); if(!j || !Array.isArray(j.mine)) return;
+    const changed = [];
+    j.mine.forEach(x => { if(!/^lesson:/.test(x.item)) return; const w = WORK[x.item];
+      if(!w || !w.done || new Date(x.t) > new Date(w.t || 0)){ WORK[x.item] = {s: x.state || (w && w.s) || null, score: x.score, total: x.total, t: x.t, done: 1}; changed.push(x.item); } });
+    if(!changed.length) return; saveWork();
+    if(cur) cur.exercises.forEach((ex, i) => { if(changed.includes(itemOf(i))){ const a = document.activeElement; if(!(a && secOf(i)?.contains(a))) restore(i); } });
+    lessonList();
+  }catch(e){}
+}
 async function sendVoice(i, blob, secs, statusEl){
   if(noSend() || !blob || !blob.size) return;
   if(blob.size > 2000000){ if(statusEl) statusEl.textContent = 'This recording is too long to send. Your teacher can hear recordings up to about 3 minutes.'; return; }
@@ -366,7 +417,7 @@ function fcDo(k){
   if(k === 'draw'){ st.card = st.queue.shift(); st.flipped = false; }
   else if(k === 'flip') st.flipped = !st.flipped;
   else if(k === 'yes'){ st.known.add(cur.words[st.card][0]); store.set(fcKey(), JSON.stringify([...st.known])); st.card = st.queue.length ? st.queue.shift() : null; st.flipped = false;
-    if(st.card === null){ const W = fcWords(); report('fc', W.filter(w => st.known.has(w[0])).length, W.length, null, 'Flashcards'); } }
+    if(st.card === null){ const W = fcWords(), n = W.filter(w => st.known.has(w[0])).length; WORK[itemOf('fc')] = {score: n, total: W.length, t: new Date().toISOString(), done: 1}; saveWork(); report('fc', n, W.length, null, 'Flashcards'); } }
   else if(k === 'no'){ const pos = Math.min(st.queue.length, 3); st.queue.splice(pos, 0, st.card); st.card = st.queue.shift(); if(st.queue.length === 0 && st.card === undefined) st.card = null; st.flipped = false; }
   else if(k === 'restart'){ store.set(fcKey(), '[]'); fcInit(); }
   const box = $('fcBox'); if(box) box.outerHTML = fcHTML();
@@ -426,6 +477,7 @@ function endRush(i){
   const r = rushes[i], box = rushBox(i); if(!r) return; stopRush(i); if(!box) return;
   const best = +store.get(rushBest()) || 0, isBest = r.score > best;
   if(isBest) store.set(rushBest(), r.score);
+  if(r.asked){ WORK[itemOf(i)] = {score: r.right, total: r.asked, t: new Date().toISOString(), done: 1}; saveWork(); }
   if(r.asked) report(i, r.right, r.asked, [{q: 1, s: 'Word Rush points', a: String(r.score), ok: true, c: ''}], 'Word Rush');
   box.innerHTML = `<div class="donebox"><b>${isBest ? '🏆 New high score!' : '⏱ Time is up!'}</b>
     <span><b style="font-size:28px">${r.score}</b> points · ${r.right} of ${r.asked} right${isBest ? '' : ' · best: ' + best}</span>
@@ -447,10 +499,10 @@ function draw(){
   ${l.intro ? `<section class="vbox intro"><p style="margin:0">${l.intro}</p></section>` : ''}
   <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>${l.examples ? '' : fcHTML()}
   ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
-  hwMark(); rushInitAll();
+  hwMark(); rushInitAll(); restoreAll();
 }
 
-function check(i, show){
+function check(i, show, silent){
   const sec = document.querySelector(`[data-ex="${i}"]`); let right = 0, total = 0;
   sec.querySelectorAll('.gin, .msel').forEach(el => {
     if(!el.dataset.ans) return;
@@ -473,7 +525,8 @@ function check(i, show){
     g.querySelectorAll('label').forEach(lb => { const c = lb.querySelector('input'); lb.className = c.value === ans && (c.checked || show) ? 'ok' : c.checked ? 'no' : ''; });
     if(show && sel && sel.value !== ans) sel.closest('label').className = 'no';
   });
-  if(!show) report(i, right, total);
+  if(!show && !silent){ const st = stateOf(sec); WORK[itemOf(i)] = {s: st, score: right, total, t: new Date().toISOString(), done: 1}; saveWork(); report(i, right, total, null, null, st);
+    sec.querySelector('.donebar')?.remove(); }
   $('sc' + i).textContent = show ? '' : (right === total ? `🎉 ${right} / ${total} – excellent!` : `${right} / ${total} correct`);
 }
 function reset(i){
@@ -482,6 +535,8 @@ function reset(i){
   sec.querySelectorAll('.pk input').forEach(c => { c.checked = false; c.nextElementSibling.className = ''; });
   sec.querySelectorAll('.mq input').forEach(c => { c.checked = false; c.closest('label').className = ''; });
   $('sc' + i).textContent = '';
+  const w = WORK[itemOf(i)]; if(w){ if(w.done) w.s = null; else delete WORK[itemOf(i)]; saveWork(); }
+  sec.querySelector('.donebar')?.remove();
 }
 
 document.addEventListener('click', e => {
@@ -504,6 +559,8 @@ document.addEventListener('click', e => {
   if(b.dataset.reveal){ revealed[cur.id] = true; $('fullList').outerHTML = fullList(cur); return; }
   if(b.dataset.saveall){ let n = 0; cur.words.forEach(([w, m, vi, , ex]) => { if(addWord(w, vi, m, ex)) n++; }); markSaved(); $('ownMsg').textContent = n ? `✓ ${n} word${n>1?'s':''} saved to My word bank.` : 'All key words are already in My word bank.'; return; }
   if(b.dataset.check){ check(+b.dataset.check, false); return; }
+  if(b.dataset.keep){ const i = +b.dataset.keep, sec = secOf(i); sec.querySelector('.donebar')?.remove(); sec.querySelectorAll('.ok, .no').forEach(x => x.classList.remove('ok', 'no')); sec.querySelectorAll('.pk span, .mq label').forEach(x => x.className = x.classList.contains('lt') ? 'lt' : ''); $('sc' + i).textContent = ''; sec.querySelector('.gin:not([value=""]), .gin')?.focus(); return; }
+  if(b.dataset.redo){ reset(+b.dataset.redo); return; }
   if(b.dataset.show){ check(+b.dataset.show, true); return; }
   if(b.dataset.reset){ reset(+b.dataset.reset); return; }
   if(b.dataset.play){ speakDialogue(cur.exercises[+b.dataset.play].script); return; }
@@ -519,7 +576,12 @@ document.addEventListener('submit', async e => {
   $('ownMsg').innerHTML = ok ? `✓ “${esc(w)}”${vi ? ' – ' + esc(vi) : ''} saved. <a href="${cambridge(w)}" target="_blank" rel="noopener">Look it up in Cambridge ↗</a>` : `“${esc(w)}” is already in My word bank.`;
 });
 let saveT;
-document.addEventListener('input', e => { const t = e.target; if(t.matches('textarea.notes')){ clearTimeout(saveT); saveT = setTimeout(() => store.set(t.dataset.key, t.value), 400); }
+// unfinished answers are kept on this device as the student types
+let draftT;
+function draft(e){ const sec = e.target.closest && e.target.closest('[data-ex]'); if(!sec || !cur || !e.target.matches('.gin, .msel, .pk input, .mq input')) return;
+  clearTimeout(draftT); draftT = setTimeout(() => { const it = itemOf(+sec.dataset.ex), w = WORK[it] || {}; WORK[it] = {...w, s: stateOf(sec), t: w.done ? w.t : new Date().toISOString()}; saveWork(); }, 400); }
+document.addEventListener('change', draft);
+document.addEventListener('input', e => { draft(e); const t = e.target; if(t.matches('textarea.notes')){ clearTimeout(saveT); saveT = setTimeout(() => store.set(t.dataset.key, t.value), 400); }
   if(t.matches('.upin')){ const n = t.closest('.upbox').querySelector('.up-wc'); if(n) n.textContent = wc(t.value) + ' words'; } });
 // ---- ＋ Add a word: always on screen, for any word or phrase the student wants to keep ----
 const fab = document.createElement('div'); fab.className = 'fab';
@@ -560,7 +622,7 @@ selBar.addEventListener('click', async e => {
   setTimeout(() => { selBar.hidden = true; }, 4000);
 });
 if(window.speechSynthesis) speechSynthesis.getVoices();
-draw();
+draw(); pullWork();
 // browser Back / Forward between the list and a lesson
 addEventListener('popstate', () => { const seg = location.hash.slice(1).split('/'); if(window.speechSynthesis) speechSynthesis.cancel();
   cur = seg[0] ? pick(LESSONS.find(l => l.id === seg[0]), (seg[1] || '').replace(/^hw=.*/, '')) || null : null; const m = location.hash.match(/hw=([\d,]+)/); hw = cur && m ? m[1].split(',').map(Number) : []; draw(); });

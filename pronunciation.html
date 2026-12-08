@@ -408,7 +408,7 @@ const CLASS_URL = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) 
 const pendRes = {}; let resT = null;
 function flushRes(){ clearTimeout(resT); Object.keys(pendRes).forEach(k => { const b = pendRes[k]; delete pendRes[k];
   fetch(CLASS_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type:'res_add', name: student.name, cls: student.cls, ...b}), keepalive: true}).catch(()=>{}); }); }
-window.PronSend = (item, label, score, total, now) => { if(!student || student.user === 'teacher' || !total) return; pendRes[item] = {item, label, score, total}; clearTimeout(resT); resT = setTimeout(flushRes, now ? 0 : 6000); };
+window.PronSend = (item, label, score, total, now, state) => { if(!student || student.user === 'teacher' || !total) return; pendRes[item] = {item, label, score, total, state}; clearTimeout(resT); resT = setTimeout(flushRes, now ? 0 : 6000); };
 addEventListener('pagehide', flushRes); document.addEventListener('visibilitychange', () => { if(document.hidden) flushRes(); });
 // =================== Pronunciation practice ===================
 // Students read aloud; the browser's speech recognition writes what it heard; words it did not hear are highlighted.
@@ -512,7 +512,8 @@ addEventListener('pagehide', flushRes); document.addEventListener('visibilitycha
     $('hearKey').onclick = () => speak(s.key, .8);
     progress();
   }
-  function progress(){ const n = doneCount(cur); $('pprog').textContent = n ? `✓ ${n} / 18 done` + (n>=18 ? ' – great job! 🎉' : '') : ''; }
+  function progress(){ const n = doneCount(cur); $('pprog').innerHTML = n ? `✓ ${n} / 18 done` + (n>=18 ? ' – great job! 🎉' : '') + ` <button class="btn ghost sm" type="button" id="soundAgain">🔁 Practise this sound again</button>` : '';
+    const b = $('soundAgain'); if(b) b.onclick = () => { if(!confirm(`Start /${cur.ipa}/ again? Your ✅ ticks for this sound go away.`)) return; stopRec(); delete done[cur.ipa]; store.set(DONE_KEY, JSON.stringify(done)); drawPicker(); drawSound(); }; }
   $('soundPick').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if(!b) return; stopRec(); cur = SOUNDS[+b.dataset.s]; drawPicker(); drawSound(); });
 
   // ---- recording ----
@@ -550,7 +551,7 @@ addEventListener('pagehide', flushRes); document.addEventListener('visibilitycha
       const msg = pct===100 ? '✅ <b>Excellent!</b>' : pct>=70 ? `👍 <b>${pct}%</b> – press 🔊, listen to the red word${c.bad.size>1?'s':''} and try again.` : `🔁 <b>${pct}%</b> – press 🔊 to listen first, then read slowly and clearly.`;
       res.innerHTML = msg + ` <span>· I heard: “${esc(c.heard)}”</span>`;
       if(pct===100){ markDone(cur.ipa, idx); box.classList.add('ok'); progress(); if(doneCount(cur)===18) drawPicker();
-        window.PronSend('pron:' + cur.ipa, `Pronunciation /${cur.ipa}/ (${cur.key})`, doneCount(cur), 18); }
+        window.PronSend('pron:' + cur.ipa, `Pronunciation /${cur.ipa}/ (${cur.key})`, doneCount(cur), 18, false, Object.keys(done[cur.ipa] || {}).map(Number)); }
     };
     try{ rec.start(); }catch(e){ stopRec(); }
   }
@@ -579,6 +580,15 @@ addEventListener('pagehide', flushRes); document.addEventListener('visibilitycha
       const b = document.querySelector('#soundPick [aria-pressed=true]'); if(b) b.scrollIntoView({block:'nearest'}); } }
   }
   fromHash(); addEventListener('hashchange', fromHash);
+  // ticks from another device (the class sheet): the sounds a student read correctly come back after logging out
+  (async () => { if(student.user === 'teacher') return;
+    try{ const r = await fetch(CLASS_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type:'asg_list', mine: true, name: student.name, cls: student.cls})});
+      const j = await r.json(); if(!j || !Array.isArray(j.mine)) return; let ch = false;
+      j.mine.forEach(x => { const m = String(x.item).match(/^pron:(.+)$/); if(!m || !Array.isArray(x.state)) return; const d = done[m[1]] = done[m[1]] || {};
+        x.state.forEach(k => { if(!d[k]){ d[k] = 1; ch = true; } }); });
+      window.dispatchEvent(new CustomEvent('pairsbest', {detail: j.mine.filter(x => /^pairs:/.test(x.item))}));
+      if(ch){ if(!PS) store.set(DONE_KEY, JSON.stringify(done)); drawPicker(); if(!active) drawSound(); else progress(); }
+    }catch(e){} })();
   // progress from another device arrived
   if(PS) PS.watch(() => { done = readDone(); drawPicker(); if(!active) drawSound(); else progress(); });
 })();

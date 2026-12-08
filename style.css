@@ -104,3 +104,6 @@ tr.avg td{border-top:2px solid var(--ink)}
 .pkc:has(input:checked){border-color:var(--ink);font-weight:600}
 .hwchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .hwchips .chip{min-height:36px;font-size:14.5px;text-decoration:none}
+details.ans summary{cursor:pointer;color:var(--blue);font-size:14px}
+details.ans ol{margin:4px 0 6px;padding-left:22px;font-size:14.5px}
+.aok{color:#1f8a4c;font-weight:700}.ano{color:var(--red);font-weight:700}

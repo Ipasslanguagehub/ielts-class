@@ -58,7 +58,8 @@ window.MIN_PAIRS = [
   const SETS = window.MIN_PAIRS || []; const box = document.getElementById('pPairs'); if(!SETS.length || !box) return;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-  const BEST = 'mp_best_v1';
+  let who = ''; try{ who = (JSON.parse(store.get('rs_student')||'null') || {}).user || ''; }catch(e){}
+  const BEST = 'mp_best_v1' + (who ? '_' + who : '');   // each student's best scores (kept after logging out)
   let best = {}; try{ best = JSON.parse(store.get(BEST)||'{}'); }catch(e){}
   function voice(){
     const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang));
@@ -120,5 +121,8 @@ window.MIN_PAIRS = [
   // homework link: pronunciation.html#pairs/<set id>
   function fromHash(){ const m = location.hash.match(/^#pairs\/([\w-]+)/); const s = m && SETS.find(x => x.id === m[1]); if(s && s !== cur){ cur = s; game = null; draw(); } }
   fromHash(); addEventListener('hashchange', fromHash);
+  // best scores from another device (the class sheet)
+  addEventListener('pairsbest', e => { let ch = false; (e.detail || []).forEach(x => { const id = String(x.item).slice(6); if(!(best[id] >= x.score)){ best[id] = x.score; ch = true; } });
+    if(ch){ store.set(BEST, JSON.stringify(best)); if(!game) draw(); } });
   draw();
 })();

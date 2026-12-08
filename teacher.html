@@ -216,7 +216,8 @@ async function workerCall(body) {
 async function loadResults(c) {
   R.busy = true; R.err = ""; render();
   try { const j = await workerCall({ type: "asg_report", id: "ALL:" + c });
-    if (j.version !== 10) throw new Error("OLD_SCRIPT");
+    if (!(j.version >= 10)) throw new Error("OLD_SCRIPT");
+    R.v = j.version;
     R.data[c] = { results: j.results || [], voices: j.voices || [], at: new Date() };
   } catch (e) { R.err = e.message; }
   R.busy = false; render();
@@ -305,15 +306,35 @@ function resultsHTML() {
   if (!d && !R.busy && !R.err) { setTimeout(() => loadResults(c)); }
   let body = "";
   if (R.busy) body = `<p class="note">Loading results…</p>`;
-  else if (R.err) body = `<p class="note" style="color:var(--red)">${(R.err === "OLD_SCRIPT" || R.err === "not found") ? "Your Apps Script is an older version. Please paste the new sheet script (version 10) and deploy a new version – see the steps I sent." : R.err === "wrong teacher password" ? "That teacher password is not the one on line 5 (TEACHER_PASSWORD) of your Apps Script." : /TEACHER_PASSWORD/.test(R.err) ? "Line 5 of your Apps Script still says CHANGE-ME-teacher. Put your own teacher password there, then Deploy → Manage deployments → ✏️ → New version → Deploy." : esc(R.err)}</p>
+  else if (R.err) body = `<p class="note" style="color:var(--red)">${(R.err === "OLD_SCRIPT" || R.err === "not found") ? "Your Apps Script is an older version. Please paste the new sheet script (version 11) and deploy a new version – see the steps I sent." : R.err === "wrong teacher password" ? "That teacher password is not the one on line 5 (TEACHER_PASSWORD) of your Apps Script." : /TEACHER_PASSWORD/.test(R.err) ? "Line 5 of your Apps Script still says CHANGE-ME-teacher. Put your own teacher password there, then Deploy → Manage deployments → ✏️ → New version → Deploy." : esc(R.err)}</p>
     <div class="inline"><button data-rload="1">Try again</button><button data-tpassreset="1">Change teacher password</button></div>`;
   else if (d) {
     const rows = studentRows(c), who = rows.find(r => r.key === R.who);
     body = `<p class="note">Updated ${d.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · <button data-rload="1">↻ Refresh</button> <button data-tpassreset="1">Change teacher password</button></p>
+    ${R.v < 11 ? `<p class="note" style="color:var(--red)">Your Apps Script is version ${R.v}. Paste the new sheet script (version 11) and deploy a new version, so students' answers come back after they log out (on any device) and you can see their answers here.</p>` : ""}
     ${gridHTML(c, rows)}${who ? detailHTML(who) : ""}`;
   }
   return head + `<section class="card"><h2>Student results – ${esc(c)}</h2>
   <p class="note">Homework tasks for each student, with the score for every part (newest try). Scores come from the student pages; recordings are in each student\'s details.</p>${body}</section>`;
+}
+// a student's saved answers for one lesson activity (from the student page), next to the right answers
+function lessonEx(item) { const m = String(item).match(/^lesson:(.+):(\d+)$/); if (!m) return null;
+  for (const l of window.VOCAB_LESSONS || []) { if (l.parts) { const p = l.parts.find(p => l.id + "-" + p.id === m[1]); if (p) return p.exercises[+m[2]]; } else if (l.id === m[1]) return l.exercises[+m[2]]; } return null; }
+function answersHTML(x) {
+  const ex = lessonEx(x.item), st = x.state;
+  if (ex && st && typeof st === "object") {
+    const keys = ex.type === "gap" ? ex.items.map(it => it[1]) : ex.type === "dialogue" ? ex.lines.flatMap(([, t]) => [...t.matchAll(/\{([^}]+)\}/g)].map(m => m[1].replace(/^\+/, "")))
+      : ex.type === "cloze" ? ex.paras.flatMap(p => [...p.matchAll(/\{([^}]+)\}/g)].map(m => m[1] === "?" ? "" : m[1])) : null;
+    const nrm = v => String(v).toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?]/g, "").replace(/\s+/g, " ").trim();
+    const li = (n, a, ok, c) => `<li><span class="${ok ? "aok" : "ano"}">${ok ? "✓" : "✗"}</span> ${a ? esc(a) : "<i>(empty)</i>"}${ok ? "" : ` <span class="note">→ ${esc(c)}</span>`}</li>`;
+    let L = [];
+    if (keys) L = keys.map((c, k) => { const a = (st.g || [])[k] || ""; return c ? li(k + 1, a, String(c).split("|").some(z => nrm(z) === nrm(a)), String(c).split("|")[0]) : `<li>${a ? esc(a) : "<i>(empty)</i>"} <span class="note">(no answer set)</span></li>` });
+    else if (ex.type === "pick") L = ex.groups.map((g, k) => { const bits = String((st.p || [])[k] || ""), a = g.options.filter((o, j) => bits[j] === "1"); return li(k + 1, a.join(", "), a.length === g.answer.length && a.every(o => g.answer.includes(o)), g.answer.join(", ")) });
+    else if (ex.type === "mcq") L = ex.questions.map((q, k) => { const a = (st.m || [])[k]; return li(k + 1, a === "" || a == null ? "" : "ABC"[+a], String(a) === String(q.answer), "ABC"[q.answer]) });
+    if (L.length) return `<details class="ans"><summary>See answers</summary><ol>${L.join("")}</ol></details>`;
+  }
+  const A = (x.answers || []).filter(a => a.s !== "Word Rush points");
+  return A.length ? `<details class="ans"><summary>See answers</summary><ol>${A.map(a => `<li>${a.s ? `<b>${esc(a.s)}</b><br>` : ""}${esc(a.a)}</li>`).join("")}</ol></details>` : "";
 }
 function detailHTML(r) {
   const L = latestBy(r.res), { cols } = taskColumns(st.tcls);
@@ -322,7 +343,7 @@ function detailHTML(r) {
     : `<ul><li><span class="g ${r.id && st.data[st.tcls].done?.[t.id]?.[r.id] ? "hi" : "nd"} pill">${r.id && st.data[st.tcls].done?.[t.id]?.[r.id] ? "✓ Ticked" : "Not ticked"}</span> Offline task – you tick it in Classes and homework</li></ul>`}</div>`).join("")}` : "";
   const sec = g => { const list = L.filter(x => groupOf(x.item) === g); return list.length ? `<h4>${g}</h4><table><thead><tr><th>Exercise</th><th>Score</th><th>Tries</th><th>When</th></tr></thead><tbody>${list.map(x => {
       const extra = (x.answers || []).filter(a => a.s === "Word Rush points").map(a => ` · ${esc(a.a)} points`).join("");
-      return `<tr><td>${esc(x.label || x.item)}</td><td><b>${x.score} / ${x.total}</b>${x.best !== x && (x.best.score / x.best.total) > (x.score / x.total) ? ` <span class="note">(best ${x.best.score}/${x.best.total})</span>` : ""}${extra}</td><td>${x.tries}</td><td>${new Date(x.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td></tr>` }).join("")}</tbody></table>` : "" };
+      return `<tr><td>${esc(x.label || x.item)}${answersHTML(x)}</td><td><b>${x.score} / ${x.total}</b>${x.best !== x && (x.best.score / x.best.total) > (x.score / x.total) ? ` <span class="note">(best ${x.best.score}/${x.best.total})</span>` : ""}${extra}</td><td>${x.tries}</td><td>${new Date(x.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td></tr>` }).join("")}</tbody></table>` : "" };
   const V = [...r.voices].sort((a, b) => b.t.localeCompare(a.t));
   return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Pronunciation")}${sec("Speaking")}${sec("Other")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
    <h3>🎙️ Recordings (${V.length})</h3>${V.length ? `<table><tbody>${V.map(v => `<tr><td style="width:55%">${esc(v.text || v.item)}<div class="note">${esc(v.item)}${v.heard ? " · computer heard: “" + esc(v.heard.slice(0, 160)) + "”" : ""}</div></td><td>${new Date(v.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>${R.play[v.id] ? `<audio controls autoplay src="${R.play[v.id]}"></audio>` : `<button data-rplay="${esc(v.id)}">▶ Play</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="note">No recordings yet.</p>`}</section>`;
