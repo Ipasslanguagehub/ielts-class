@@ -128,7 +128,7 @@ function scriptHTML(ex, i){
   if(n < NEED) return `<div class="sbox locked"><span class="sico">🔒</span><div><b>AUDIOSCRIPT</b><div>Listen to the whole recording <b>${NEED} times</b> to open the audioscript.</div>
     <div class="sdots">${Array.from({length: NEED}, (_, k) => `<span class="${k < n ? 'on' : ''}">🎧 ${k + 1}</span>`).join('')}<span class="note">Listened: ${n} / ${NEED}</span></div></div></div>`;
   const on = !!splitOpen[i];
-  return `<button type="button" class="sbox open${on ? ' shown' : ''}" data-sopen="${i}"><span class="sico">📄</span><span><b>${on ? 'AUDIOSCRIPT – SHOWN BELOW' : 'AUDIOSCRIPT – OPEN NOW'}</b><br><span class="note">${on ? 'The audioscript is on the left, the questions on the right. Press here to hide it.' : `You listened ${n} times. Press here to read the audioscript next to the questions.`}</span></span></button>`;
+  return `<button type="button" class="sbox open${on ? ' shown' : ''}" data-sopen="${i}"><span class="sico">📄</span><span><b>${on ? 'AUDIOSCRIPT – SHOWN BELOW' : 'AUDIOSCRIPT – OPEN NOW'}</b><br><span class="note">${on ? 'The audioscript is next to the questions (above them on a phone). Press here to hide it.' : `You listened ${n} times. Press here to read the audioscript next to the questions.`}</span></span></button>`;
 }
 const splitOpen = {};
 function scriptBody(ex){ return `<h4>📄 Audioscript</h4>${ex.script.map(([w, t]) => `<p><b>${esc(w)}:</b> ${esc(t)}</p>`).join('')}`; }
@@ -136,7 +136,7 @@ function toggleSplit(i){
   const ex = cur.exercises[i], g = document.querySelector(`[data-lg="${i}"]`); if(!g) return;
   splitOpen[i] = !splitOpen[i]; g.classList.toggle('split', splitOpen[i]); g.querySelector('.lscript').innerHTML = splitOpen[i] ? scriptBody(ex) : '';
   const w = document.querySelector(`[data-sw="${i}"]`); if(w) w.innerHTML = scriptHTML(ex, i);
-  if(splitOpen[i]) g.scrollIntoView({behavior: 'smooth', block: 'start'});
+  if(splitOpen[i]) g.closest('.vbox').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 document.addEventListener('timeupdate', e => {
   const a = e.target; if(a.tagName !== 'AUDIO') return; const sec = a.closest('[data-ex]'); if(!sec) return;
