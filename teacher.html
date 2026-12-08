@@ -80,11 +80,16 @@ function classHTML() {
   const c = st.tcls, d = st.data[c], list = sortStudents(d.students);
   const tasks = [...d.tasks].sort((a, b) => (b.due || "").localeCompare(a.due || ""));
   return `<div class="classes">${CLASSES.map(x => `<button class="cls ${c === x ? "on" : ""}" data-tcls="${x}">${x}<small>${st.data[x].students.length} students · ${st.data[x].tasks.length} tasks</small></button>`).join("")}</div>
-  <section class="card"><h2>Homework for ${esc(c)}</h2>
-   <form class="form" id="fTask"><div class="grid2"><input id="tTitle" placeholder="Task, e.g. Speaking Part 2: Describe an app" required><input id="tDue" type="date" aria-label="Due date"></div>
-   <input id="tNote" placeholder="Note for students (optional)"><div><button class="pri" type="submit">Add homework</button></div></form>
+  <section class="card"><h2>📝 Assign homework to ${esc(c)}</h2>
+   <form class="form" id="fTask">
+   <label for="tLink">What should students do?</label><select id="tLink">${hwLinks().map(([h, t]) => `<option value="${esc(h)}">${esc(t)}</option>`).join("")}</select>
+   <div class="grid2"><input id="tTitle" placeholder="Task, e.g. Speaking Part 2: Describe an app" required><input id="tDue" type="date" aria-label="Due date"></div>
+   <input id="tNote" placeholder="Note for students (optional), e.g. Do the two listening activities">
+   <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="tBoth" style="width:20px;height:20px;min-height:0;flex:none;margin:0"> Give it to both classes (L19 and L20)</label>
+   <div><button class="pri" type="submit">Assign homework</button></div>
+   <p class="note" style="margin:0">Students see it on their home page with an Open button. You tick who has done it below.</p></form>
    <div style="margin-top:12px">${tasks.length ? tasks.map(t => { const n = list.filter(s => d.done?.[t.id]?.[s.id]).length;
-     return `<details class="task" data-open="${esc(t.id)}" ${st.open === t.id ? "open" : ""}><summary><span class="t" style="flex:1"><b>${esc(t.title)}</b>${t.due ? ` <span class="due">· due ${fmtDate(t.due)}</span>` : ""}</span><span class="count">${n}/${list.length} done</span></summary>
+     return `<details class="task" data-open="${esc(t.id)}" ${st.open === t.id ? "open" : ""}><summary><span class="t" style="flex:1"><b>${esc(t.title)}</b>${t.link ? ` <a href="${esc(t.link)}" target="_blank" rel="noopener" data-preview="1" class="note">open ↗</a>` : ""}${t.due ? ` <span class="due">· due ${fmtDate(t.due)}</span>` : ""}</span><span class="count">${n}/${list.length} done</span></summary>
      ${t.note ? `<p class="note">${esc(t.note)}</p>` : ""}
      <div class="inline"><button type="button" data-all="${esc(t.id)}">Tick everyone</button><button type="button" data-none="${esc(t.id)}">Clear ticks</button><button type="button" class="del" data-deltask="${esc(t.id)}">Delete task</button></div>
      <div class="ticks">${list.map(s => `<label><input type="checkbox" data-tick="${esc(t.id)}" data-s="${esc(s.id)}" ${d.done?.[t.id]?.[s.id] ? "checked" : ""}>${esc(full(s))}</label>`).join("") || `<span class="note">Add students first.</span>`}</div></details>` }).join("") : `<p class="note">No homework yet. Add the first task above.</p>`}</div>
@@ -124,6 +129,14 @@ function answerKey(ex) {
   if (ex.type === "mcq") return ex.questions.map((q, k) => `${k + 1}${"ABC"[q.answer]}`).join(" ");
   return "Students' own answers";
 }
+function hwLinks() {
+  return [["", "Anything (write it below)"], ...(window.VOCAB_LESSONS || []).map(l => [`vocabulary.html#${l.id}`, `📚 ${l.unit} · ${l.title}`]),
+    ["pronunciation.html", "🗣️ Pronunciation"], ["speaking.html", "🎤 Speaking"], ["words.html", "⭐ My word bank (learn saved words)"]];
+}
+// choosing a page fills in the task name
+document.addEventListener("input", e => { if (e.target.id === "tTitle") delete e.target.dataset.auto });
+document.addEventListener("change", e => { if (e.target.id !== "tLink") return; const o = e.target.selectedOptions[0], t = $("#tTitle");
+  if (e.target.value && (!t.value || t.dataset.auto)) { t.value = o.textContent.replace(/^\S+\s/, ""); t.dataset.auto = 1 } });
 function pagesHTML() {
   const L = window.VOCAB_LESSONS || [];
   return `<section class="card"><h2>Student pages</h2><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
@@ -181,7 +194,9 @@ document.addEventListener("submit", e => {
     const id = e.target.dataset.id; if (id === "new") lib[k].push({ id: uid(), title, lines }); else { const it = lib[k].find(x => x.id === id); if (it) { it.title = title; it.lines = lines } }
     st.edit = ""; saveLib(); render(); return
   }
-  if (f === "fTask") { const title = clean($("#tTitle").value); if (!title) return; d.tasks.push({ id: uid(), title, due: $("#tDue").value || "", note: clean($("#tNote").value), created: today() }); saveClass(c); render(); return }
+  if (f === "fTask") { const title = clean($("#tTitle").value); if (!title) return; const link = $("#tLink").value;
+    const task = { id: uid(), title, due: $("#tDue").value || "", note: clean($("#tNote").value), created: today() }; if (link) task.link = link;
+    ($("#tBoth").checked ? CLASSES : [c]).forEach(x => { st.data[x].tasks.push({ ...task }); saveClass(x) }); render(); return }
   if (f === "fOne") { const first = clean($("#sFirst").value); if (!first) return; d.students.push({ id: uid(), given: clean($("#sGiven").value), first }); saveClass(c); render(); $("#sGiven").focus(); return }
   if (f === "fPaste") {
     const have = new Set(d.students.map(s => full(s).toLowerCase())); let n = 0, skip = 0;

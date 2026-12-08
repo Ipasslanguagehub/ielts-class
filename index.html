@@ -72,7 +72,7 @@ function render() {
     const ok = t => me && d.done?.[t.id]?.[me.id];
     body += `<p class="note">${tasks.filter(ok).length} of ${tasks.length} homework tasks marked done</p>
     <div class="reg">${tasks.length ? tasks.map(t => { const k = ok(t), late = !k && t.due && t.due < today();
-      return `<div class="row"><div class="t"><b>${esc(t.title)}</b>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</div>${t.due ? `<span class="due">Due ${fmtDate(t.due)}</span>` : ""}<span class="badge ${k ? "done" : "todo"}">${k ? "Done ✓" : late ? "Late" : "Not yet"}</span></div>` }).join("") : `<div class="row note">No homework yet.</div>`}</div>`;
+      return `<div class="row"><div class="t"><b>${t.link ? `<a href="${esc(t.link)}">${esc(t.title)}</a>` : esc(t.title)}</b>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</div>${t.due ? `<span class="due">Due ${fmtDate(t.due)}</span>` : ""}${t.link ? `<a class="btn sm" href="${esc(t.link)}" style="text-decoration:none">Open ›</a>` : ""}<span class="badge ${k ? "done" : "todo"}">${k ? "Done ✓" : late ? "Late" : "Not yet"}</span></div>` }).join("") : `<div class="row note">No homework yet.</div>`}</div>`;
   }
   $("#app").innerHTML = body;
 }
