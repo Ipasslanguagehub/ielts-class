@@ -184,7 +184,7 @@ function apClick(b){
 
 // ---- ✨ Upgrade my answer (AI, Gemini Flash-Lite through the class Worker; the key stays in the Worker) ----
 const AI_URL = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) || '').trim().replace(/\/+$/, '');
-const UP_MAX = 10, UP_MIN = 15;   // upgrades per student per day (the free AI limit is shared by both classes); fewest words
+const UP_MAX = 11, UP_MIN = 15;   // upgrades per student per day: the free Flash-Lite key allows about 500 AI requests a day, shared by 43 students (L19 + L20) and the Speaking page; fewest words
 const isTeacher = () => student && student.user === 'teacher';
 const upDayKey = () => 'rs_aiup_' + (student ? student.user : '') + '_' + new Date().toLocaleDateString('en-CA');
 const upUsed = () => +(store.get(upDayKey()) || 0);
