@@ -48,5 +48,289 @@ window.VOCAB_LESSONS = [
    prompts:["When did you take it up?","Did you ever feel like giving up?","Do you look forward to playing/doing it now?","Do you want to go on doing it?"],
    record:180,   // the most students can record, in seconds (3 minutes)
    sample:{title:"Sample answer (Band 6)", text:"I'd like to talk about swimming. I took it up when I was about ten, because my parents wanted me to be safe in the water. At first it was really difficult for me. I was scared of deep water and I couldn't breathe properly, so after a few lessons I felt like giving up. But my teacher was very patient, and she told me to practise a little every day. After a few months I could swim across the pool without stopping, and I felt very proud of myself. Now I really look forward to going to the pool at the weekend, because it helps me relax after a busy week at school. I think I will keep swimming for a long time, and maybe I will join a swimming club next year.", phrasal:["took it up","giving up","look forward to"]}}
- ]}
+ ]},
+{
+ "id": "favourite-subjects",
+ "unit": "Speaking topic",
+ "title": "Favourite subjects: Literature",
+ "intro": "Words and phrases to talk about <b>your favourite subject</b> – here, <b>Literature</b>. Listen to each word 🔊, read the example, then do the exercises and record your answer.",
+ "words": [
+  [
+   "Literature",
+   "the study of stories, poems and other written works",
+   "môn Văn, văn học",
+   "/ˈlɪtrətʃə(r)/",
+   "Literature is my favourite subject at school."
+  ],
+  [
+   "favourite subject",
+   "the school subject you like most",
+   "môn học yêu thích",
+   "/ˈfeɪvərɪt ˈsʌbdʒɪkt/",
+   "English has always been my favourite subject."
+  ],
+  [
+   "definitely",
+   "certainly; without any doubt",
+   "chắc chắn",
+   "/ˈdefɪnətli/",
+   "Literature is definitely my favourite subject."
+  ],
+  [
+   "look forward to something",
+   "feel excited about something that is going to happen",
+   "mong chờ điều gì",
+   "/lʊk ˈfɔːwəd tə ˈsʌmθɪŋ/",
+   "I always look forward to my Literature lessons."
+  ],
+  [
+   "different kinds of writing",
+   "different types of written texts",
+   "nhiều thể loại văn bản khác nhau",
+   "/ˈdɪfrənt kaɪndz əv ˈraɪtɪŋ/",
+   "We read different kinds of writing in class."
+  ],
+  [
+   "short story",
+   "a short piece of writing about imaginary events",
+   "truyện ngắn",
+   "/ˌʃɔːt ˈstɔːri/",
+   "We read an interesting short story yesterday."
+  ],
+  [
+   "poem",
+   "a piece of writing that expresses ideas or feelings in a special style",
+   "bài thơ",
+   "/ˈpəʊɪm/",
+   "Our teacher asked us to read a poem about friendship."
+  ],
+  [
+   "novel",
+   "a long written story",
+   "tiểu thuyết",
+   "/ˈnɒvl/",
+   "I'm reading a novel about a young girl's adventures."
+  ],
+  [
+   "character",
+   "a person in a story, book or film",
+   "nhân vật",
+   "/ˈkærəktə(r)/",
+   "My favourite character is a brave young boy."
+  ],
+  [
+   "act in a certain way",
+   "behave in a particular way",
+   "hành động theo một cách nhất định",
+   "/ækt ɪn ə ˈsɜːtn weɪ/",
+   "We discuss why characters act in a certain way."
+  ],
+  [
+   "send a message to readers",
+   "communicate an important idea to readers",
+   "gửi thông điệp đến người đọc",
+   "/send ə ˈmesɪdʒ tə ˈriːdəz/",
+   "The writer wants to send a positive message to readers."
+  ],
+  [
+   "at first",
+   "at the beginning",
+   "lúc đầu",
+   "/ət ˈfɜːst/",
+   "At first, I found Literature quite difficult."
+  ],
+  [
+   "sympathetic",
+   "showing understanding of other people's feelings or problems",
+   "biết cảm thông",
+   "/ˌsɪmpəˈθetɪk/",
+   "Reading stories helps me become more sympathetic."
+  ],
+  [
+   "behave",
+   "act in a particular way",
+   "cư xử",
+   "/bɪˈheɪv/",
+   "I try to understand why people behave differently."
+  ],
+  [
+   "improve one's writing",
+   "become better at writing",
+   "cải thiện kỹ năng viết",
+   "/ɪmˈpruːv wʌnz ˈraɪtɪŋ/",
+   "Reading books helps me improve my writing."
+  ],
+  [
+   "write essays",
+   "write short texts about a particular topic",
+   "viết bài luận",
+   "/raɪt ˈeseɪz/",
+   "We often have to write essays about the stories we read."
+  ],
+  [
+   "understand other people's feelings",
+   "recognise how other people feel",
+   "thấu hiểu cảm xúc của người khác",
+   "/ˌʌndəˈstænd ˈʌðə ˈpiːplz ˈfiːlɪŋz/",
+   "Literature helps me understand other people's feelings."
+  ],
+  [
+   "express your ideas",
+   "communicate what you think",
+   "bày tỏ ý tưởng của bạn",
+   "/ɪkˈspres jɔːr aɪˈdɪəz/",
+   "Writing essays teaches you how to express your ideas clearly."
+  ],
+  [
+   "express yourself",
+   "communicate your thoughts and feelings",
+   "thể hiện bản thân",
+   "/ɪkˈspres jɔːˈself/",
+   "Writing is a wonderful way to express yourself."
+  ],
+  [
+   "expand your vocabulary",
+   "learn more words and expressions",
+   "mở rộng vốn từ vựng",
+   "/ɪkˈspænd jɔː vəˈkæbjələri/",
+   "Reading novels is a great way to expand your vocabulary."
+  ]
+ ],
+ "exercises": [
+  {
+   "type": "gap",
+   "title": "1. Complete the sentences with words from the list.",
+   "items": [
+    [
+     "Literature is",
+     "definitely",
+     "my favourite subject."
+    ],
+    [
+     "I always",
+     "look forward to",
+     "my Literature lessons."
+    ],
+    [
+     "We read an interesting",
+     "short story",
+     "yesterday."
+    ],
+    [
+     "Our teacher asked us to read a",
+     "poem",
+     "about friendship."
+    ],
+    [
+     "My favourite",
+     "character",
+     "is a brave young boy."
+    ],
+    [
+     "The writer wants to send a positive",
+     "message",
+     "to readers."
+    ],
+    [
+     "",
+     "At first|at first",
+     ", I found Literature quite difficult."
+    ],
+    [
+     "Reading stories helps me become more",
+     "sympathetic",
+     "."
+    ],
+    [
+     "Reading books helps me",
+     "improve my writing",
+     "."
+    ],
+    [
+     "Reading novels is a great way to",
+     "expand your vocabulary",
+     "."
+    ]
+   ]
+  },
+  {
+   "type": "match",
+   "title": "2. Match each meaning to the right word or phrase.",
+   "text": "<p>Choose the word or phrase for each meaning. Use each one once.</p>",
+   "options": [
+    "novel",
+    "character",
+    "behave",
+    "sympathetic",
+    "at first",
+    "definitely",
+    "express yourself",
+    "write essays"
+   ],
+   "items": [
+    [
+     "A long written story",
+     "novel"
+    ],
+    [
+     "A person in a story, book or film",
+     "character"
+    ],
+    [
+     "Act in a particular way",
+     "behave"
+    ],
+    [
+     "Showing understanding of other people's feelings or problems",
+     "sympathetic"
+    ],
+    [
+     "At the beginning",
+     "at first"
+    ],
+    [
+     "Certainly; without any doubt",
+     "definitely"
+    ],
+    [
+     "Communicate your thoughts and feelings",
+     "express yourself"
+    ],
+    [
+     "Write short texts about a particular topic",
+     "write essays"
+    ]
+   ]
+  },
+  {
+   "type": "speak",
+   "title": "3. IELTS Speaking: talk about your favourite subject. Use at least 5 words from the list.",
+   "prompts": [
+    "What is your favourite subject at school?",
+    "Why do you like it?",
+    "What do you do in those lessons?",
+    "Was it difficult at first?",
+    "How does it help you?"
+   ],
+   "record": 180,
+   "sample": {
+    "title": "Sample answer (Band 6)",
+    "label": "Words from the list used",
+    "text": "My favourite subject is definitely Literature. I always look forward to my Literature lessons because we read different kinds of writing, such as short stories, poems and novels. At first, I found it quite difficult, but now I really enjoy it. In class we discuss why the characters act in a certain way and what message the writer wants to send to readers. I think reading stories helps me become more sympathetic, because I can understand other people's feelings better. We also have to write essays, which helps me improve my writing and express my ideas clearly. Another good thing is that reading novels is a great way to expand your vocabulary, so it is useful for my English as well.",
+    "phrasal": [
+     "definitely",
+     "look forward to",
+     "different kinds of writing",
+     "At first",
+     "act in a certain way",
+     "sympathetic",
+     "understand other people's feelings",
+     "write essays",
+     "improve my writing",
+     "expand your vocabulary"
+    ]
+   }
+  }
+ ]
+}
 ];

@@ -94,7 +94,7 @@ function exHTML(ex, i){
       <div class="rec-out"></div><p class="note" style="margin:6px 0 0">Your recording stays on this device. Listen to yourself, then try again or save it to send to your teacher.</p></div>`;
     h += upHTML(ex, i);
     if(ex.sample){ let t = esc(ex.sample.text); (ex.sample.phrasal || []).forEach(p => { t = t.replace(new RegExp('\\b' + esc(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i'), m => `<mark>${m}</mark>`); });
-      h += `<details class="script sample"><summary>💬 ${esc(ex.sample.title || 'Sample answer')} – look after you try</summary><p>${t}</p>${ex.sample.phrasal ? `<p class="note">Phrasal verbs used: ${ex.sample.phrasal.map(esc).join(', ')}</p>` : ''}<button type="button" class="btn ghost" data-say="${esc(ex.sample.text)}">🔊 Listen</button></details>`; }
+      h += `<details class="script sample"><summary>💬 ${esc(ex.sample.title || 'Sample answer')} – look after you try</summary><p>${t}</p>${ex.sample.phrasal ? `<p class="note">${esc(ex.sample.label || 'Phrasal verbs used')}: ${ex.sample.phrasal.map(esc).join(', ')}</p>` : ''}<button type="button" class="btn ghost" data-say="${esc(ex.sample.text)}">🔊 Listen</button></details>`; }
     return h + '</section>';
   }
   h += `<div class="acts"><button class="btn" type="button" data-check="${i}">Check answers</button>${ex.type === 'mcq' ? '' : `<button class="btn ghost" type="button" data-show="${i}">Show answers</button>`}<button class="btn ghost" type="button" data-reset="${i}">Try again</button>${ex.type==='dialogue' && ex.listen && !ex.audio ? `<button class="btn coral" type="button" data-listen="${i}">🔊 Listen and check</button>` : ''}<span class="score" id="sc${i}"></span></div>${ex.type === 'mcq' ? '</div></div>' : ''}</section>`;
@@ -245,7 +245,7 @@ async function upGo(i){
 let revealed = {};
 function wordsTable(words, from){
   return `<p class="note" style="margin:0 0 6px">Press <b>+ Save</b> to keep a word in My word bank. Press 📖 to open it in the Cambridge Dictionary.</p>
-  <table class="wtable"><tbody>${words.map(([w, m, vi], k) => `<tr><td>${esc(w)} ${sayB(w)}<a class="say" href="${cambridge(w)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a></td><td>${esc(m)}<div class="vi">${esc(vi)}</div></td><td style="text-align:right">${inBank(w) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-save="${from + k}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>`;
+  <table class="wtable"><tbody>${words.map(([w, m, vi, ipa, ex], k) => `<tr><td><b>${esc(w)}</b> ${sayB(w)}<a class="say" href="${cambridge(w)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a>${ipa ? `<div class="ipa">${esc(ipa)}</div>` : ''}</td><td>${ex ? `<div class="wex"><i>${esc(ex)}</i> ${sayB(ex)}</div>` : ''}${esc(m)}<div class="vi">${esc(vi)}</div></td><td style="text-align:right">${inBank(w) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-save="${from + k}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>`;
 }
 function saveBox(){
   return `<div class="acts"><button type="button" class="btn ghost" data-saveall="1">⭐ Save all key words</button><a class="btn ghost" href="words.html" style="text-decoration:none">Open My word bank ›</a></div>
@@ -263,7 +263,7 @@ function draw(){
   Object.keys(splitOpen).forEach(k => delete splitOpen[k]);
   const l = cur; if(!l){ $('lesson').innerHTML = '<p>No lessons yet.</p>'; return; }
   $('lesson').innerHTML = hwBanner() + `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
-  <section class="vbox intro"><p style="margin:0">${l.intro}</p></section>
+  ${l.intro ? `<section class="vbox intro"><p style="margin:0">${l.intro}</p></section>` : ''}
   <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>
   ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
   hwMark();
@@ -311,9 +311,9 @@ document.addEventListener('click', e => {
   if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); hw = []; history.replaceState(null, '', '#' + cur.id); draw(); return; }
   if(b.dataset.goex){ const sec = document.querySelector(`[data-ex="${b.dataset.goex}"]`); if(sec) sec.scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if(b.dataset.say){ speak(b.dataset.say); return; }
-  if(b.dataset.save){ const [w, m, vi] = cur.words[+b.dataset.save]; addWord(w, vi, m); markSaved(); return; }
+  if(b.dataset.save){ const [w, m, vi, , ex] = cur.words[+b.dataset.save]; addWord(w, vi, m, ex); markSaved(); return; }
   if(b.dataset.reveal){ revealed[cur.id] = true; $('fullList').outerHTML = fullList(cur); return; }
-  if(b.dataset.saveall){ let n = 0; cur.words.forEach(([w, m, vi]) => { if(addWord(w, vi, m)) n++; }); markSaved(); $('ownMsg').textContent = n ? `✓ ${n} word${n>1?'s':''} saved to My word bank.` : 'All key words are already in My word bank.'; return; }
+  if(b.dataset.saveall){ let n = 0; cur.words.forEach(([w, m, vi, , ex]) => { if(addWord(w, vi, m, ex)) n++; }); markSaved(); $('ownMsg').textContent = n ? `✓ ${n} word${n>1?'s':''} saved to My word bank.` : 'All key words are already in My word bank.'; return; }
   if(b.dataset.check){ check(+b.dataset.check, false); return; }
   if(b.dataset.show){ check(+b.dataset.show, true); return; }
   if(b.dataset.reset){ reset(+b.dataset.reset); return; }
