@@ -3,6 +3,7 @@
 // Answers: list every accepted answer, separated by "|". To add a lesson, copy one and change the text.
 window.VOCAB_LESSONS = [
 {id:"phrasal-verbs", unit:"Unit 3", title:"Phrasal verbs", ref:"Grammar reference: page 123 – Phrasal verbs",
+ examples:3,   // only the first 3 words are shown at the start; the whole list opens with a button before the last exercise
  intro:"A <b>phrasal verb</b> is a verb plus a preposition or adverb (or both). Its meaning is different from the meaning of its separate parts: <b>look after</b> (= be responsible for), <b>hang on</b> (= wait) and <b>run out of</b> (= use all of) are all phrasal verbs.",
  words:[
   ["look after","be responsible for; take care of","trông nom, chăm sóc"],

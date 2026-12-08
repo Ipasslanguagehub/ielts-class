@@ -68,17 +68,29 @@ function exHTML(ex, i){
   return h;
 }
 
+let revealed = {};
+function wordsTable(words, from){
+  return `<p class="note" style="margin:0 0 6px">Press <b>+ Save</b> to keep a word in My word bank. Press 📖 to open it in the Cambridge Dictionary.</p>
+  <table class="wtable"><tbody>${words.map(([w, m, vi], k) => `<tr><td>${esc(w)} ${sayB(w)}<a class="say" href="${cambridge(w)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a></td><td>${esc(m)}<div class="vi">${esc(vi)}</div></td><td style="text-align:right">${inBank(w) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-save="${from + k}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>`;
+}
+function saveBox(){
+  return `<div class="acts"><button type="button" class="btn ghost" data-saveall="1">⭐ Save all key words</button><a class="btn ghost" href="words.html" style="text-decoration:none">Open My word bank ›</a></div>
+  <form class="addw" id="addOwn"><input id="ownW" placeholder="Save a word of your choice from this lesson" required><input id="ownVi" placeholder="Meaning (Vietnamese)"><button class="btn" type="submit">+ Save</button></form>
+  <p class="note" id="ownMsg" style="margin:6px 0 0"></p>`;
+}
+function fullList(l){
+  if(!revealed[l.id]) return `<section class="vbox intro" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3><p class="note" style="margin:0 0 10px">Finish the exercises above first. Then open the whole list to check and save the words.</p><button type="button" class="btn" data-reveal="1">Show the whole list</button></section>`;
+  return `<section class="vbox" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3>${wordsTable(l.words, 0)}${saveBox()}</section>`;
+}
+// mark saved words without redrawing, so answers typed in the exercises stay
+function markSaved(){ document.querySelectorAll('[data-save]').forEach(b => { if(inBank(cur.words[+b.dataset.save][0])) b.outerHTML = '<span class="saved">✓ Saved</span>'; }); count(); }
 function draw(){
   lessonList(); count();
   const l = cur; if(!l){ $('lesson').innerHTML = '<p>No lessons yet.</p>'; return; }
   $('lesson').innerHTML = `${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
   <section class="vbox intro"><p style="margin:0">${l.intro}</p></section>
-  <section class="vbox"><h3>⭐ Words to learn</h3><p class="note" style="margin:0 0 6px">Press <b>+ Save</b> to keep a word in My word bank. Press 📖 to open it in the Cambridge Dictionary.</p>
-  <table class="wtable"><tbody>${l.words.map(([w, m, vi], k) => `<tr><td>${esc(w)} ${sayB(w)}<a class="say" href="${cambridge(w)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a></td><td>${esc(m)}<div class="vi">${esc(vi)}</div></td><td style="text-align:right">${inBank(w) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-save="${k}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>
-  <div class="acts"><button type="button" class="btn ghost" data-saveall="1">⭐ Save all key words</button><a class="btn ghost" href="words.html" style="text-decoration:none">Open My word bank ›</a></div>
-  <form class="addw" id="addOwn"><input id="ownW" placeholder="Save a word of your choice from this lesson" required><input id="ownVi" placeholder="Meaning (Vietnamese)"><button class="btn" type="submit">+ Save</button></form>
-  <p class="note" id="ownMsg" style="margin:6px 0 0"></p></section>
-  ${l.exercises.map(exHTML).join('')}`;
+  <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>
+  ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
 }
 
 function check(i, show){
@@ -109,8 +121,9 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); history.replaceState(null, '', '#' + cur.id); draw(); return; }
   if(b.dataset.say){ speak(b.dataset.say); return; }
-  if(b.dataset.save){ const [w, m, vi] = cur.words[+b.dataset.save]; addWord(w, vi, m); draw(); return; }
-  if(b.dataset.saveall){ let n = 0; cur.words.forEach(([w, m, vi]) => { if(addWord(w, vi, m)) n++; }); draw(); $('ownMsg').textContent = n ? `✓ ${n} word${n>1?'s':''} saved to My word bank.` : 'All key words are already in My word bank.'; return; }
+  if(b.dataset.save){ const [w, m, vi] = cur.words[+b.dataset.save]; addWord(w, vi, m); markSaved(); return; }
+  if(b.dataset.reveal){ revealed[cur.id] = true; $('fullList').outerHTML = fullList(cur); return; }
+  if(b.dataset.saveall){ let n = 0; cur.words.forEach(([w, m, vi]) => { if(addWord(w, vi, m)) n++; }); markSaved(); $('ownMsg').textContent = n ? `✓ ${n} word${n>1?'s':''} saved to My word bank.` : 'All key words are already in My word bank.'; return; }
   if(b.dataset.check){ check(+b.dataset.check, false); return; }
   if(b.dataset.show){ check(+b.dataset.show, true); return; }
   if(b.dataset.reset){ reset(+b.dataset.reset); return; }
@@ -119,7 +132,7 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   if(e.target.id !== 'addOwn') return; e.preventDefault();
   const w = $('ownW').value.trim(), vi = $('ownVi').value.trim(); if(!w) return;
-  const ok = addWord(w, vi, ''); draw();
+  const ok = addWord(w, vi, ''); count(); if(ok){ $('ownW').value = ''; $('ownVi').value = ''; }
   $('ownMsg').innerHTML = ok ? `✓ “${esc(w)}” saved. <a href="${cambridge(w)}" target="_blank" rel="noopener">Look it up in Cambridge ↗</a>` : `“${esc(w)}” is already in My word bank.`;
 });
 let saveT;
