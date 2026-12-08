@@ -24,6 +24,14 @@ function addWord(word, vi, note, example){
   putBank(b); return true;
 }
 const cambridge = w => 'https://dictionary.cambridge.org/dictionary/english/' + encodeURIComponent(w.toLowerCase().trim().replace(/\s+/g, '-'));
+// Vietnamese meaning, found automatically (MyMemory free translation). Empty if it can't be reached.
+async function toVi(t){
+  try{ const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|vi&q=' + encodeURIComponent(t), {signal: ctl.signal}); clearTimeout(tm);
+    const j = await r.json(); let v = (j && j.responseData && j.responseData.translatedText) || '';
+    if(/MYMEMORY|INVALID|QUERY LENGTH/i.test(v) || wnorm(v) === wnorm(t)) v = ''; return v.trim();
+  }catch(e){ return ''; }
+}
 function count(){ const n = $('wcount'); if(n) n.textContent = getBank().length; }
 let cur = LESSONS.find(l => l.id === location.hash.slice(1)) || LESSONS[0];
 
@@ -87,7 +95,7 @@ function markSaved(){ document.querySelectorAll('[data-save]').forEach(b => { if
 function draw(){
   lessonList(); count();
   const l = cur; if(!l){ $('lesson').innerHTML = '<p>No lessons yet.</p>'; return; }
-  $('lesson').innerHTML = `${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
+  $('lesson').innerHTML = `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
   <section class="vbox intro"><p style="margin:0">${l.intro}</p></section>
   <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>
   ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
@@ -129,14 +137,39 @@ document.addEventListener('click', e => {
   if(b.dataset.reset){ reset(+b.dataset.reset); return; }
   if(b.dataset.listen){ const ex = cur.exercises[+b.dataset.listen]; speakDialogue(ex.lines.map(([w, t]) => [w, t.replace(/\{([^}]+)\}/g, (m, a) => a.replace(/^\+/, '').split('|')[0])])); return; }
 });
-document.addEventListener('submit', e => {
+document.addEventListener('submit', async e => {
   if(e.target.id !== 'addOwn') return; e.preventDefault();
-  const w = $('ownW').value.trim(), vi = $('ownVi').value.trim(); if(!w) return;
+  const w = $('ownW').value.trim(); let vi = $('ownVi').value.trim(); if(!w) return;
+  if(inBank(w)){ $('ownMsg').textContent = `“${w}” is already in My word bank.`; return; }
+  if(!vi){ $('ownMsg').textContent = 'Finding the Vietnamese meaning…'; vi = await toVi(w); }
   const ok = addWord(w, vi, ''); count(); if(ok){ $('ownW').value = ''; $('ownVi').value = ''; }
-  $('ownMsg').innerHTML = ok ? `✓ “${esc(w)}” saved. <a href="${cambridge(w)}" target="_blank" rel="noopener">Look it up in Cambridge ↗</a>` : `“${esc(w)}” is already in My word bank.`;
+  $('ownMsg').innerHTML = ok ? `✓ “${esc(w)}”${vi ? ' – ' + esc(vi) : ''} saved. <a href="${cambridge(w)}" target="_blank" rel="noopener">Look it up in Cambridge ↗</a>` : `“${esc(w)}” is already in My word bank.`;
 });
 let saveT;
 document.addEventListener('input', e => { const t = e.target; if(t.matches('textarea.notes')){ clearTimeout(saveT); saveT = setTimeout(() => store.set(t.dataset.key, t.value), 400); } });
+// ---- Select any word or phrase in the lesson → save it ----
+const selBar = document.createElement('div'); selBar.className = 'selbar'; selBar.hidden = true; document.body.appendChild(selBar);
+let selText = '', selExample = '', selT;
+function sentenceOf(node, phrase){
+  const el = node && (node.nodeType === 1 ? node : node.parentElement); const block = el && el.closest('p, .gapl, .dl span, td, li, .article');
+  const txt = (block ? block.textContent : '').replace(/\s+/g, ' ');
+  return (txt.split(/(?<=[.!?])\s+/).find(x => x.toLowerCase().includes(phrase.toLowerCase())) || '').trim();
+}
+document.addEventListener('selectionchange', () => { clearTimeout(selT); selT = setTimeout(() => {
+  const sel = window.getSelection(); const t = sel ? sel.toString().replace(/\s+/g, ' ').trim().replace(/^[^\w']+|[^\w']+$/g, '') : '';
+  const inLesson = sel && sel.rangeCount && $('lesson').contains(sel.anchorNode) && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+  if(!inLesson || !t || t.length > 60 || t.split(' ').length > 6){ selBar.hidden = true; return; }
+  selText = t; selExample = sentenceOf(sel.anchorNode, t);
+  selBar.innerHTML = inBank(t) ? `<span>“${esc(t)}” is in My word bank ✓</span>` : `<span>“${esc(t)}”</span><button type="button" class="btn" id="selSave">⭐ Save to My word bank</button>`;
+  selBar.hidden = false;
+}, 250); });
+selBar.addEventListener('click', async e => {
+  if(!e.target.closest('#selSave')) return;
+  const t = selText, ex = selExample; selBar.innerHTML = `<span>Saving “${esc(t)}”…</span>`;
+  const vi = await toVi(t); addWord(t, vi, '', ex); markSaved();
+  selBar.innerHTML = `<span>✓ “${esc(t)}”${vi ? ' – ' + esc(vi) : ''} saved</span><a class="btn ghost sm" href="${cambridge(t)}" target="_blank" rel="noopener">📖 Cambridge</a>`;
+  setTimeout(() => { selBar.hidden = true; }, 4000);
+});
 if(window.speechSynthesis) speechSynthesis.getVoices();
 draw();
 if(window.WordSync){ WordSync.watch(() => { count(); }); WordSync.schedule(100); }

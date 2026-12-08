@@ -366,7 +366,7 @@ button.asg-item{font:inherit;font-size:14.5px;text-align:left;font-weight:600;ba
       <ul class="list" id="list"></ul>
       <form class="addrow" id="addForm">
         <input id="newW" placeholder="Add your own word or phrase" required>
-        <input id="newVi" placeholder="Meaning (Vietnamese)">
+        <input id="newVi" placeholder="Meaning (Vietnamese) – added for you if empty">
         <button class="btn" type="submit">+ Add</button>
       </form>
     </div>
@@ -453,11 +453,21 @@ $('list').onclick = e => {
   const d = e.target.closest('[data-del]');
   if(d){ const x = bank.find(w=>w.id===d.dataset.del); if(x && confirm('Delete "'+x.word+'" from My words?')){ if(window.WordSync) WordSync.remove(student, x.word); bank = bank.filter(w=>w!==x); save(); refresh(); } }
 };
-$('addForm').onsubmit = e => {
+async function toVi(t){
+  try{ const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|vi&q=' + encodeURIComponent(t), {signal: ctl.signal}); clearTimeout(tm);
+    const j = await r.json(); let v = (j && j.responseData && j.responseData.translatedText) || '';
+    if(/MYMEMORY|INVALID|QUERY LENGTH/i.test(v) || norm(v) === norm(t)) v = ''; return v.trim();
+  }catch(e){ return ''; }
+}
+$('addForm').onsubmit = async e => {
   e.preventDefault(); if(!student) return;
   const w = $('newW').value.trim(); if(!w) return;
   if(bank.some(x=>norm(x.word)===norm(w))){ $('newW').select(); return; }
-  bank.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), word:w, vi:$('newVi').value.trim(), note:'', example:'', topic:'My own word', added:Date.now(), box:1, due:Date.now(), right:0, wrong:0});
+  let vi = $('newVi').value.trim();
+  if(!vi){ $('newVi').placeholder = 'Finding the meaning…'; vi = await toVi(w); $('newVi').placeholder = 'Meaning (Vietnamese)'; }
+  load(); if(bank.some(x=>norm(x.word)===norm(w))) return;
+  bank.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), word:w, vi, note:'', example:'', topic:'My own word', added:Date.now(), box:1, due:Date.now(), right:0, wrong:0});
   save(); $('newW').value=''; $('newVi').value=''; refresh(); $('newW').focus();
 };
 
@@ -563,10 +573,12 @@ async function lookUp(word){
       <ul>${extra.map(([pos,d]) => `<li><span class="dpos2">${esc(pos)}</span> ${esc(d.definition)}</li>`).join('')}</ul></details>` : ''}
     ${links}`;
   out.querySelectorAll('.dpr').forEach(b => b.onclick = () => b.dataset.au ? playUrl(b.dataset.au) : say(b.dataset.tts));
-  $('dictSave').onclick = () => {
+  $('dictSave').onclick = async () => {
     if(!student) return;
     if(bank.some(x => norm(x.word) === norm(data[0].word))){ $('dictSave').textContent = '✓ Already saved'; return; }
-    bank.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), word:data[0].word, vi:'', note: first ? first.definition : '', example: first && first.example ? first.example : '', topic:'Dictionary', added:Date.now(), box:1, due:Date.now(), right:0, wrong:0});
+    $('dictSave').textContent = 'Saving…'; const vi = await toVi(data[0].word); load();
+    if(bank.some(x => norm(x.word) === norm(data[0].word))){ $('dictSave').textContent = '✓ Already saved'; return; }
+    bank.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6), word:data[0].word, vi, note: first ? first.definition : '', example: first && first.example ? first.example : '', topic:'Dictionary', added:Date.now(), box:1, due:Date.now(), right:0, wrong:0});
     save(); refresh(); $('dictSave').textContent = '✓ Saved';
   };
 }
