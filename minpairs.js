@@ -90,10 +90,10 @@ window.MIN_PAIRS = [
     game = {qs: items.slice(0,10).map(it => ({...it, ans: Math.random()<.5?0:1})), i:0, score:0, picked:null};
   }
   function gameHTML(){
-    if(!game) return `<div class="pitem mp-game"><p style="margin:0">You will hear 10 words or sentences. Choose the one you hear.</p><div><button class="btn" type="button" data-g="start">▶ Start</button>${best[cur.id]!=null?` <span class="note">Best: ${best[cur.id]}/10</span>`:''}</div></div>`;
+    if(!game) return `<div class="pitem mp-game"><p style="margin:0">You will hear ${Math.min(10, cur.pairs.length + cur.sentences.length)} words or sentences. Choose the one you hear.</p><div><button class="btn" type="button" data-g="start">▶ Start</button>${best[cur.id]!=null?` <span class="note">Best: ${best[cur.id]}/10</span>`:''}</div></div>`;
     if(game.i >= game.qs.length){
-      const n = game.score;
-      return `<div class="pitem mp-game"><p style="margin:0;font:600 22px Fredoka,sans-serif">${n===10?'🏆':n>=8?'🎉':n>=5?'👍':'🔁'} ${n} / 10</p><p class="note" style="margin:0">${n>=8?'Great listening!':'Listen to the word pairs below, then try again.'}</p><div><button class="btn" type="button" data-g="start">Play again</button></div></div>`;
+      const n = game.score, of = game.qs.length;
+      return `<div class="pitem mp-game"><p style="margin:0;font:600 22px Fredoka,sans-serif">${n===of?'🏆':n>=of*.8?'🎉':n>=of/2?'👍':'🔁'} ${n} / ${of}</p><p class="note" style="margin:0">${n>=of*.8?'Great listening!':'Listen to the word pairs below, then try again.'}</p><div><button class="btn" type="button" data-g="start">Play again</button></div></div>`;
     }
     const q = game.qs[game.i], done = game.picked!==null;
     return `<div class="pitem mp-game"><div class="prow"><span class="note">Question ${game.i+1} of ${game.qs.length} · Score ${game.score}</span><span class="pbtns"><button type="button" data-g="play" title="Listen again">🔊 Listen</button><button type="button" data-g="slow" title="Listen slowly">🐢</button></span></div>
@@ -113,8 +113,12 @@ window.MIN_PAIRS = [
     if(b.dataset.g === 'slow'){ playQ(.55); return; }
     if(b.dataset.pick){ if(game.picked!==null) return; game.picked = +b.dataset.pick; if(game.picked===game.qs[game.i].ans) game.score++; draw(); return; }
     if(b.dataset.g === 'next'){ game.i++; game.picked = null;
-      if(game.i >= game.qs.length){ if(!(best[cur.id] >= game.score)){ best[cur.id] = game.score; store.set(BEST, JSON.stringify(best)); } }
+      if(game.i >= game.qs.length){ if(!(best[cur.id] >= game.score)){ best[cur.id] = game.score; store.set(BEST, JSON.stringify(best)); }
+        if(window.PronSend) PronSend('pairs:' + cur.id, `Minimal pairs ${label(cur)} (${cur.ka}, ${cur.kb})`, game.score, game.qs.length, true); }
       draw(); if(game.i < game.qs.length) setTimeout(()=>playQ(), 250); return; }
   });
+  // homework link: pronunciation.html#pairs/<set id>
+  function fromHash(){ const m = location.hash.match(/^#pairs\/([\w-]+)/); const s = m && SETS.find(x => x.id === m[1]); if(s && s !== cur){ cur = s; game = null; draw(); } }
+  fromHash(); addEventListener('hashchange', fromHash);
   draw();
 })();

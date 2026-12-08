@@ -18,6 +18,9 @@
 <div class="toast" id="toast" role="status"></div>
 <script src="common.js"></script>
 <script src="vocab-lessons.js"></script>
+<script src="pron-data.js"></script>
+<script src="minpairs.js"></script>
+<script src="speaking-data.js"></script>
 <script>
 {
 const REPO = "Ipasslanguagehub/ielts-class";
@@ -82,17 +85,20 @@ function classHTML() {
   return `<div class="classes">${CLASSES.map(x => `<button class="cls ${c === x ? "on" : ""}" data-tcls="${x}">${x}<small>${st.data[x].students.length} students · ${st.data[x].tasks.length} tasks</small></button>`).join("")}</div>
   <section class="card"><h2>📝 Assign homework to ${esc(c)}</h2>
    <form class="form" id="fTask">
-   <label for="tLink">What should students do?</label><select id="tLink">${hwLinks().map(([h, t]) => `<option value="${esc(h)}">${esc(t)}</option>`).join("")}</select><div id="tParts"></div>
+   <p style="margin:0"><b>What should students do?</b> <span class="note">Tick as many activities as you like, from any section. Students get one homework with an Open button for each.</span></p>
+   <div id="tPick" class="pick">${pickerHTML([])}</div><p class="note" id="tPickSum" style="margin:0">Nothing ticked: students just read the task name (an offline task you tick yourself).</p>
    <div class="grid2"><input id="tTitle" placeholder="Task, e.g. Speaking Part 2: Describe an app" required><div class="inline" style="flex-wrap:nowrap"><input id="tDue" type="date" aria-label="Due date"><input id="tTime" type="time" aria-label="Due time" style="max-width:9em"></div></div><p class="note" style="margin:0">Deadline: date and time (Vietnam time). With no time, it is the end of that day.</p>
    <input id="tNote" placeholder="Note for students (optional), e.g. Do the two listening activities">
    <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="tBoth" style="width:20px;height:20px;min-height:0;flex:none;margin:0"> Give it to both classes (L19 and L20)</label>
    <div><button class="pri" type="submit">Assign homework</button></div>
    <p class="note" style="margin:0">Students see it on their home page with an Open button. You tick who has done it below.</p></form>
    <div style="margin-top:12px">${tasks.length ? tasks.map(t => { const n = list.filter(s => d.done?.[t.id]?.[s.id]).length;
-     return `<details class="task" data-open="${esc(t.id)}" ${st.open === t.id ? "open" : ""}><summary><span class="t" style="flex:1"><b>${esc(t.title)}</b>${t.link ? ` <a href="${esc(t.link)}" target="_blank" rel="noopener" data-preview="1" class="note">open ↗</a>` : ""}${t.due ? ` <span class="due">· due ${fmtDue(t)}</span>` : ""}</span><span class="count">${n}/${list.length} done</span></summary>
+     return `<details class="task" data-open="${esc(t.id)}" ${st.open === t.id ? "open" : ""}><summary><span class="t" style="flex:1"><b>${esc(t.title)}</b>${taskLinks(t).length === 1 ? ` <a href="${esc(taskLinks(t)[0].link)}" target="_blank" rel="noopener" data-preview="1" class="note">open ↗</a>` : taskLinks(t).length ? ` <span class="note">· ${taskLinks(t).length} activities</span>` : ""}${t.due ? ` <span class="due">· due ${fmtDue(t)}</span>` : ""}</span><span class="count">${n}/${list.length} done</span></summary>
      ${t.note ? `<p class="note">${esc(t.note)}</p>` : ""}
+     ${taskLinks(t).length > 1 ? `<div class="hwchips">${taskLinks(t).map(x => `<a class="chip" href="${esc(x.link)}" target="_blank" rel="noopener" data-preview="1">${esc(x.label)} ↗</a>`).join("")}</div>` : ""}
      <div class="inline"><button type="button" data-all="${esc(t.id)}">Tick everyone</button><button type="button" data-none="${esc(t.id)}">Clear ticks</button><button type="button" class="del" data-deltask="${esc(t.id)}">Delete task</button></div>
-     <form class="inline fDue" data-id="${esc(t.id)}" style="margin-top:8px"><span class="note">Deadline:</span><input type="date" name="d" value="${esc(t.due || "")}" aria-label="Due date"><input type="time" name="h" value="${esc(t.dueTime || "")}" aria-label="Due time" style="max-width:9em"><span class="note">Opens:</span><select name="l" style="max-width:20em">${hwLinks().map(([h, x]) => `<option value="${esc(h)}" ${(t.link || "").split("/")[0] === h ? "selected" : ""}>${esc(x)}</option>`).join("")}</select><button type="submit">Save changes</button></form>
+     <form class="inline fDue" data-id="${esc(t.id)}" style="margin-top:8px"><span class="note">Deadline:</span><input type="date" name="d" value="${esc(t.due || "")}" aria-label="Due date"><input type="time" name="h" value="${esc(t.dueTime || "")}" aria-label="Due time" style="max-width:9em"><button type="submit">Save changes</button>
+      <details class="pkedit" data-id="${esc(t.id)}" style="flex-basis:100%"><summary>Change activities</summary><div class="pick"></div></details></form>
      <div class="ticks">${list.map(s => `<label><input type="checkbox" data-tick="${esc(t.id)}" data-s="${esc(s.id)}" ${d.done?.[t.id]?.[s.id] ? "checked" : ""}>${esc(full(s))}</label>`).join("") || `<span class="note">Add students first.</span>`}</div></details>` }).join("") : `<p class="note">No homework yet. Add the first task above.</p>`}</div>
   </section>
   <section class="card"><h2>Students in ${esc(c)} (${list.length})</h2>
@@ -135,19 +141,58 @@ function answerKey(ex) {
 function flatLessons() {
   return (window.VOCAB_LESSONS || []).flatMap(l => l.parts ? l.parts.map(p => ({ ...l, ...p, link: `vocabulary.html#${l.id}/${p.id}`, title: `${l.title} – ${p.name}` })) : [{ ...l, link: `vocabulary.html#${l.id}` }]);
 }
-function hwLinks() {
-  return [["", "Anything (write it below)"], ...flatLessons().map(l => [l.link, `📚 ${l.unit} · ${l.title}`]),
-    ["pronunciation.html", "🗣️ Pronunciation"], ["speaking.html", "🎤 Speaking"], ["words.html", "⭐ My word bank (learn saved words)"]];
+// ---- Homework picker: tick activities from any section (lessons and their activities, sounds, minimal pairs, speaking topics) ----
+// A task keeps task.items = [{link, label}] (one Open button each on the student home page); task.link = the first one (older pages).
+const lessonLabel = l => `${l.unit ? l.unit + " · " : ""}${l.title}`;
+function pickables() {   // every single-link choice outside Lessons: [section, [[link, label, short]]]
+  const P = window.PRON_SOUNDS || [], M = window.MIN_PAIRS || [];
+  const pl = s => s.a === "–" ? "Final sounds" : `/${s.a}/–/${s.b}/`;
+  return [
+    ...["Vowels", "Diphthongs", "Consonants"].map(g => [`🗣️ Pronunciation – ${g}`, P.filter(x => x.group === g).map(x => [`pronunciation.html#sound/${encodeURIComponent(x.ipa)}`, `Pronunciation /${x.ipa}/ (${x.key})`, `/${x.ipa}/ ${x.key}`])]),
+    ["👂 Minimal pairs", M.map(x => [`pronunciation.html#pairs/${x.id}`, `Minimal pairs ${pl(x)} (${x.ka}, ${x.kb})`, `${pl(x)} ${x.ka}·${x.kb}`])],
+    ["🎤 Speaking Part 1", (window.SPEAK_P1 || []).map(x => [`speaking.html#p1/${x.id}`, `Speaking Part 1 · ${x.name}`, x.name])],
+    ["🎤 Speaking Part 2", (window.SPEAK_P2 || []).map(x => [`speaking.html#p2/${x.id}`, `Speaking Part 2 · ${x.name}`, x.name])],
+    ["⭐ Other", [["words.html", "My word bank – learn saved words", "My word bank"], ["pronunciation.html", "Pronunciation – any sounds", "Pronunciation (any)"], ["speaking.html", "Speaking – any topic", "Speaking (any)"]]]];
 }
-// choosing a page fills in the task name
+function pickerHTML(chosen) {   // chosen = links of a task, ticked
+  const has = new Set(chosen), hwOf = base => { const x = chosen.find(k => k === base || k.startsWith(base + "/hw=")); return x ? (x.split("/hw=")[1] || "").split(",").filter(Boolean) : null };
+  const box = 'style="width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0"';
+  const lessons = flatLessons().map(l => { const hw = hwOf(l.link), n = hw ? hw.length : 0;
+    return `<div class="pkl"><label class="pkrow"><input type="checkbox" class="pkL" data-link="${esc(l.link)}" data-label="${esc(lessonLabel(l))}" data-short="${esc((l.unit ? l.unit + " " : "") + (l.name || l.title))}" ${hw ? "checked" : ""} ${box}><b>${esc(lessonLabel(l))}</b></label>
+    <details ${n ? "open" : ""}><summary class="note">Only some activities? ${n ? `(${n} ticked)` : "(none ticked = the whole lesson)"}</summary>${l.exercises.map((ex, i) => `<label class="pkrow sub"><input type="checkbox" class="pkA" data-base="${esc(l.link)}" value="${i}" ${hw && hw.includes(String(i)) ? "checked" : ""} ${box}>${i + 1}. ${esc(ex.title.slice(0, 90))}</label>`).join("")}</details></div>` }).join("");
+  const sec = (name, list) => { const n = list.filter(x => has.has(x[0])).length;
+    return `<details class="pksec" ${n ? "open" : ""}><summary><b>${esc(name)}</b> <span class="note pkn">${n ? n + " ticked" : ""}</span></summary><div class="pkchips">${list.map(([link, label, short]) => `<label class="pkc"><input type="checkbox" class="pkX" data-link="${esc(link)}" data-label="${esc(label)}" data-short="${esc(short)}" ${has.has(link) ? "checked" : ""}><span>${esc(short)}</span></label>`).join("")}</div></details>` };
+  const nl = flatLessons().filter(l => hwOf(l.link)).length;
+  return `<details class="pksec" ${nl ? "open" : ""}><summary><b>📚 Lessons</b> <span class="note pkn">${nl ? nl + " ticked" : ""}</span></summary>${lessons}</details>${pickables().map(([n, l]) => sec(n, l)).join("")}`;
+}
+function readPicker(root) {   // → [{link, label}]
+  const out = [];
+  root.querySelectorAll(".pkL").forEach(cb => { const acts = [...root.querySelectorAll(".pkA:checked")].filter(x => x.dataset.base === cb.dataset.link).map(x => x.value);
+    if (!cb.checked && !acts.length) return;
+    out.push({ link: cb.dataset.link + (acts.length ? "/hw=" + acts.join(",") : ""), label: cb.dataset.label + (acts.length ? ` (activit${acts.length > 1 ? "ies" : "y"} ${acts.map(a => +a + 1).join(", ")})` : ""), short: cb.dataset.short + (acts.length ? ` (${acts.map(a => +a + 1).join(", ")})` : "") }) });
+  root.querySelectorAll(".pkX:checked").forEach(cb => out.push({ link: cb.dataset.link, label: cb.dataset.label, short: cb.dataset.short }));
+  return out;
+}
+// the activities of a task (older tasks have one link; a task named "Lesson NN" opens that lesson)
+function taskLinks(t) {
+  if (t.items && t.items.length) return t.items;
+  let link = t.link || "";
+  if (!link) { const l = (window.VOCAB_LESSONS || []).find(x => x.unit && new RegExp("\\b" + x.unit + "\\b", "i").test(t.title)); if (l) link = "vocabulary.html#" + l.id; }
+  return link ? [{ link, label: t.title }] : [];
+}
+const autoTitle = items => { const t = items.map(x => x.short || x.label).join(" + "); return t.length > 110 ? t.slice(0, 108).replace(/\s+\S*$/, "") + "…" : t };
 document.addEventListener("input", e => { if (e.target.id === "tTitle") delete e.target.dataset.auto });
-// a lesson: tick the activities students must do (none ticked = the whole lesson)
-function partsHTML(link) {
-  const l = flatLessons().find(x => link === x.link); if (!l) return "";
-  return `<p class="note" style="margin:6px 0 2px">Which activities? Leave all empty for the whole lesson.</p>${l.exercises.map((ex, i) => `<label style="font-weight:400;display:flex;gap:8px;align-items:flex-start;margin:4px 0"><input type="checkbox" class="tPart" value="${i}" style="width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0">${esc(ex.title.slice(0, 90))}</label>`).join("")}`;
-}
-document.addEventListener("change", e => { if (e.target.id !== "tLink") return; $("#tParts").innerHTML = partsHTML(e.target.value); const o = e.target.selectedOptions[0], t = $("#tTitle");
-  if (e.target.value && (!t.value || t.dataset.auto)) { t.value = o.textContent.replace(/^\S+\s/, ""); t.dataset.auto = 1 } });
+document.addEventListener("change", e => { const root = e.target.closest(".pick"); if (!root) return;
+  if (e.target.classList.contains("pkA") && e.target.checked) { const L = [...root.querySelectorAll(".pkL")].find(x => x.dataset.link === e.target.dataset.base); if (L) L.checked = true; }
+  if (e.target.classList.contains("pkL") && !e.target.checked) root.querySelectorAll(".pkA").forEach(x => { if (x.dataset.base === e.target.dataset.link) x.checked = false });
+  root.querySelectorAll(".pksec").forEach(d => { const n = d.querySelectorAll(".pkL:checked,.pkX:checked").length; d.querySelector(".pkn").textContent = n ? n + " ticked" : "" });
+  const items = readPicker(root);
+  if (root.id === "tPick") { const t = $("#tTitle"), sum = $("#tPickSum");
+    sum.textContent = items.length ? `${items.length} activit${items.length > 1 ? "ies" : "y"}: ${items.map(x => x.label).join(" · ")}` : "Nothing ticked: students just read the task name (an offline task you tick yourself).";
+    if (!t.value || t.dataset.auto) { t.value = autoTitle(items); t.dataset.auto = 1; if (!items.length) { t.value = ""; delete t.dataset.auto } } }
+});
+document.addEventListener("toggle", e => { const d = e.target; if (!d.matches?.("details.pkedit") || !d.open) return; const t = st.data[st.tcls].tasks.find(x => x.id === d.dataset.id);
+  const p = d.querySelector(".pick"); if (t && !p.innerHTML) p.innerHTML = pickerHTML(taskLinks(t).map(x => x.link)); }, true);
 function pagesHTML() {
   const L = flatLessons();
   return `<section class="card"><h2>Student pages</h2><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
@@ -176,7 +221,7 @@ async function loadResults(c) {
   } catch (e) { R.err = e.message; }
   R.busy = false; render();
 }
-const groupOf = item => /^lesson:/.test(item) ? "Lessons" : /^speak:/.test(item) ? "Speaking" : "Other";
+const groupOf = item => /^lesson:/.test(item) ? "Lessons" : /^speak:/.test(item) ? "Speaking" : /^(pron|pairs):/.test(item) ? "Pronunciation" : "Other";
 function studentRows(c) {
   const d = R.data[c], roster = sortStudents(st.data[c].students).map(s => ({ name: full(s), key: nm(full(s)), id: s.id }));
   const map = {}; roster.forEach(s => map[s.key] = { ...s, res: [], voices: [] });
@@ -200,20 +245,26 @@ function lessonItems(l, partId, only) {   // exercises of one lesson (or one par
     if (!only) ex.unshift({ item: `lesson:${id}:fc`, label: pre + "🃏 Flashcards" });
     return ex; });
 }
-function taskItems(t) {
+function linkItems(link) {   // the scored parts behind one homework link
   const L = window.VOCAB_LESSONS || [];
-  let link = t.link || "";
-  if (!link) { const l = L.find(x => x.unit && new RegExp("\\b" + x.unit + "\\b", "i").test(t.title)); if (l) link = "vocabulary.html#" + l.id; }
   const v = link.match(/^vocabulary\.html#([\w-]+)(?:\/([\w-]+))?(?:\/hw=([\d,]+))?/);
   if (v) { const l = L.find(x => x.id === v[1]); if (!l) return []; const part = v[2] && !/^hw=/.test(v[2]) ? v[2] : "";
-    return lessonItems(l, part, v[3] ? v[3].split(",").map(Number) : null); }
+    return lessonItems(l, part, v[3] ? v[3].split(",").map(Number) : null).map(x => ({ ...x, pre: (l.unit || l.title) + " · " })); }
   const sp = link.match(/^speaking\.html#p([12])\/([\w-]+)/);
-  if (sp) return [{ item: `speak:p${sp[1]}:${sp[2]}`, label: `Speaking Part ${sp[1]} · ${sp[2].replace(/-/g, " ")}` }];
-  if (/^speaking\.html/.test(link)) return [{ item: "speak:*", label: "Speaking (any topic)" }];
+  if (sp) { const t = (window["SPEAK_P" + sp[1]] || []).find(x => x.id === sp[2]); return [{ item: `speak:p${sp[1]}:${sp[2]}`, label: `🎤 P${sp[1]} · ${t ? t.name : sp[2].replace(/-/g, " ")}` }]; }
+  if (/^speaking\.html/.test(link)) return [{ item: "speak:*", label: "🎤 Speaking (any topic)" }];
+  let h = link; try { h = decodeURIComponent(link) } catch (e) { }
+  const pr = h.match(/^pronunciation\.html#sound\/(.+)$/);
+  if (pr) { const x = (window.PRON_SOUNDS || []).find(s => s.ipa === pr[1]); return [{ item: "pron:" + pr[1], label: `🗣️ /${pr[1]}/${x ? " " + x.key : ""}` }]; }
+  const mp = h.match(/^pronunciation\.html#pairs\/([\w-]+)/);
+  if (mp) { const x = (window.MIN_PAIRS || []).find(s => s.id === mp[1]); return [{ item: "pairs:" + mp[1], label: `👂 ${x ? (x.a === "–" ? "Final sounds" : `/${x.a}/–/${x.b}/`) : mp[1]}` }]; }
+  if (/^pronunciation\.html/.test(h)) return [{ item: "pron:*", label: "🗣️ Pronunciation (any sound)" }];
   return [];
 }
+function taskItems(t) { const seen = new Set(), ls = taskLinks(t);   // with several activities, lesson parts also show the lesson name
+  return ls.flatMap(x => linkItems(x.link)).filter(x => !seen.has(x.item) && seen.add(x.item)).map(({ pre, ...x }) => pre && ls.length > 1 ? { ...x, label: pre + x.label } : x); }
 function scoreOf(L, item) {   // L = latestBy(results of one student)
-  if (item === "speak:*") { const sp = L.filter(x => /^speak:/.test(x.item)); return sp.length ? { score: sp.length, total: sp.length, txt: sp.length + " topic" + (sp.length > 1 ? "s" : "") } : null; }
+  if (/:\*$/.test(item)) { const pre = item.slice(0, -1), sp = L.filter(x => x.item.startsWith(pre)), w = pre === "pron:" ? " sound" : " topic"; return sp.length ? { score: sp.length, total: sp.length, txt: sp.length + w + (sp.length > 1 ? "s" : "") } : null; }
   const x = L.find(r => r.item === item); return x ? { score: x.score, total: x.total, txt: `${x.score}/${x.total}`, tries: x.tries, t: x.t } : null;
 }
 const pctClass = x => !x ? "nd" : x.score / x.total >= .8 ? "hi" : x.score / x.total >= .5 ? "mid" : "lo";
@@ -273,7 +324,7 @@ function detailHTML(r) {
       const extra = (x.answers || []).filter(a => a.s === "Word Rush points").map(a => ` · ${esc(a.a)} points`).join("");
       return `<tr><td>${esc(x.label || x.item)}</td><td><b>${x.score} / ${x.total}</b>${x.best !== x && (x.best.score / x.best.total) > (x.score / x.total) ? ` <span class="note">(best ${x.best.score}/${x.best.total})</span>` : ""}${extra}</td><td>${x.tries}</td><td>${new Date(x.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td></tr>` }).join("")}</tbody></table>` : "" };
   const V = [...r.voices].sort((a, b) => b.t.localeCompare(a.t));
-  return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Speaking")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
+  return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Pronunciation")}${sec("Speaking")}${sec("Other")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
    <h3>🎙️ Recordings (${V.length})</h3>${V.length ? `<table><tbody>${V.map(v => `<tr><td style="width:55%">${esc(v.text || v.item)}<div class="note">${esc(v.item)}${v.heard ? " · computer heard: “" + esc(v.heard.slice(0, 160)) + "”" : ""}</div></td><td>${new Date(v.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>${R.play[v.id] ? `<audio controls autoplay src="${R.play[v.id]}"></audio>` : `<button data-rplay="${esc(v.id)}">▶ Play</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="note">No recordings yet.</p>`}</section>`;
 }
 document.addEventListener("click", async e => {
@@ -335,10 +386,10 @@ document.addEventListener("submit", e => {
     const id = e.target.dataset.id; if (id === "new") lib[k].push({ id: uid(), title, lines }); else { const it = lib[k].find(x => x.id === id); if (it) { it.title = title; it.lines = lines } }
     st.edit = ""; saveLib(); render(); return
   }
-  if (e.target.classList.contains("fDue")) { const t = d.tasks.find(x => x.id === e.target.dataset.id); if (!t) return; t.due = e.target.d.value || ""; t.dueTime = t.due ? e.target.h.value || "" : ""; const nl = e.target.l.value; if (nl !== (t.link || "").split("/")[0]) { if (nl) t.link = nl; else delete t.link } st.open = t.id; saveClass(c); render(); return }
-  if (f === "fTask") { const title = clean($("#tTitle").value); if (!title) return; const link = $("#tLink").value;
-    const parts = [...document.querySelectorAll(".tPart:checked")].map(x => x.value); const fullLink = link && parts.length ? link + "/hw=" + parts.join(",") : link;
-    const task = { id: uid(), title, due: $("#tDue").value || "", dueTime: $("#tDue").value ? $("#tTime").value || "" : "", note: clean($("#tNote").value), created: today() }; if (fullLink) task.link = fullLink;
+  if (e.target.classList.contains("fDue")) { const t = d.tasks.find(x => x.id === e.target.dataset.id); if (!t) return; t.due = e.target.d.value || ""; t.dueTime = t.due ? e.target.h.value || "" : ""; const pk = e.target.querySelector(".pkedit .pick");
+    if (pk && pk.innerHTML) { const items = readPicker(pk); if (items.length) { t.items = items.map(({ link, label }) => ({ link, label })); t.link = items[0].link } else { delete t.items; delete t.link } } st.open = t.id; saveClass(c); render(); return }
+  if (f === "fTask") { const title = clean($("#tTitle").value); if (!title) return; const items = readPicker($("#tPick"));
+    const task = { id: uid(), title, due: $("#tDue").value || "", dueTime: $("#tDue").value ? $("#tTime").value || "" : "", note: clean($("#tNote").value), created: today() }; if (items.length) { task.items = items.map(({ link, label }) => ({ link, label })); task.link = items[0].link }
     ($("#tBoth").checked ? CLASSES : [c]).forEach(x => { st.data[x].tasks.push({ ...task }); saveClass(x) }); render(); return }
   if (f === "fOne") { const first = clean($("#sFirst").value); if (!first) return; d.students.push({ id: uid(), given: clean($("#sGiven").value), first }); saveClass(c); render(); $("#sGiven").focus(); return }
   if (f === "fPaste") {

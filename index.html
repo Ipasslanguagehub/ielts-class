@@ -75,7 +75,8 @@ function render() {
     const ok = t => me && d.done?.[t.id]?.[me.id];
     body += `<p class="note">${tasks.filter(ok).length} of ${tasks.length} homework tasks marked done</p>
     <div class="reg">${tasks.length ? tasks.map(t => { const k = ok(t), late = !k && isLate(t);
-      return `<div class="row"><div class="t"><b>${t.link ? `<a href="${esc(t.link)}">${esc(t.title)}</a>` : esc(t.title)}</b>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}</div>${t.due ? `<span class="due">Due ${fmtDue(t)}</span>` : ""}${t.link ? `<a class="btn sm" href="${esc(t.link)}" style="text-decoration:none">Open ›</a>` : ""}<span class="badge ${k ? "done" : "todo"}">${k ? "Done ✓" : late ? "Late" : "Not yet"}</span></div>` }).join("") : `<div class="row note">No homework yet.</div>`}</div>`;
+      const many = t.items && t.items.length > 1;   // homework with activities from several sections: one Open button each
+      return `<div class="row"><div class="t"><b>${t.link && !many ? `<a href="${esc(t.link)}">${esc(t.title)}</a>` : esc(t.title)}</b>${t.note ? `<div class="note">${esc(t.note)}</div>` : ""}${many ? `<div class="hwchips">${t.items.map((x, n) => `<a class="chip" href="${esc(x.link)}">${n + 1}. ${esc(x.label)} ›</a>`).join("")}</div>` : ""}</div>${t.due ? `<span class="due">Due ${fmtDue(t)}</span>` : ""}${t.link && !many ? `<a class="btn sm" href="${esc(t.link)}" style="text-decoration:none">Open ›</a>` : ""}<span class="badge ${k ? "done" : "todo"}">${k ? "Done ✓" : late ? "Late" : "Not yet"}</span></div>` }).join("") : `<div class="row note">No homework yet.</div>`}</div>`;
   }
   $("#app").innerHTML = body;
 }

@@ -42,7 +42,10 @@ function normClass(name, v) {
   return {
     name,
     students: Array.isArray(v.students) ? v.students.map(s => ({ id: String(s.id), given: clean(s.given), first: clean(s.first) })) : [],
-    tasks: Array.isArray(v.tasks) ? v.tasks.map(t => ({ id: String(t.id), title: clean(t.title), due: String(t.due || ""), note: clean(t.note), created: String(t.created || "") })) : [],
+    tasks: Array.isArray(v.tasks) ? v.tasks.map(t => { const x = { id: String(t.id), title: clean(t.title), due: String(t.due || ""), dueTime: String(t.dueTime || ""), note: clean(t.note), created: String(t.created || "") };
+      if (t.link) x.link = String(t.link);   // homework links: one (link) or several from different sections (items)
+      if (Array.isArray(t.items) && t.items.length) x.items = t.items.filter(i => i && i.link).map(i => ({ link: String(i.link), label: clean(i.label || i.link) }));
+      return x }) : [],
     done: v.done && typeof v.done === "object" ? JSON.parse(JSON.stringify(v.done)) : {}
   };
 }

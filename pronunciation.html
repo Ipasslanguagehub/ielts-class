@@ -402,6 +402,14 @@ let student = null;
 try{ const s = JSON.parse(store.get('rs_student')||'null'); if(s && s.name && ['L19','L20'].includes(String(s.cls))) student = s; }catch(e){}
 if(!student) location.replace('index.html');
 else $('whoName').textContent = '👤 ' + student.name;
+// ---- scores for the teacher's Student results (Google Sheet through the class Worker) ----
+// pron:<ipa> = sounds read correctly out of 18; pairs:<set id> = Listen and choose score. The teacher's preview sends nothing.
+const CLASS_URL = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) || 'https://ielts-l19-l20.dothithanhdung.workers.dev').replace(/\/+$/, '') + '/class';
+const pendRes = {}; let resT = null;
+function flushRes(){ clearTimeout(resT); Object.keys(pendRes).forEach(k => { const b = pendRes[k]; delete pendRes[k];
+  fetch(CLASS_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({type:'res_add', name: student.name, cls: student.cls, ...b}), keepalive: true}).catch(()=>{}); }); }
+window.PronSend = (item, label, score, total, now) => { if(!student || student.user === 'teacher' || !total) return; pendRes[item] = {item, label, score, total}; clearTimeout(resT); resT = setTimeout(flushRes, now ? 0 : 6000); };
+addEventListener('pagehide', flushRes); document.addEventListener('visibilitychange', () => { if(document.hidden) flushRes(); });
 // =================== Pronunciation practice ===================
 // Students read aloud; the browser's speech recognition writes what it heard; words it did not hear are highlighted.
 (function(){
@@ -542,7 +550,7 @@ else $('whoName').textContent = '👤 ' + student.name;
       const msg = pct===100 ? '✅ <b>Excellent!</b>' : pct>=70 ? `👍 <b>${pct}%</b> – press 🔊, listen to the red word${c.bad.size>1?'s':''} and try again.` : `🔁 <b>${pct}%</b> – press 🔊 to listen first, then read slowly and clearly.`;
       res.innerHTML = msg + ` <span>· I heard: “${esc(c.heard)}”</span>`;
       if(pct===100){ markDone(cur.ipa, idx); box.classList.add('ok'); progress(); if(doneCount(cur)===18) drawPicker();
-        window.Assign && Assign.report('pron:' + cur.ipa, doneCount(cur), 18); }
+        window.PronSend('pron:' + cur.ipa, `Pronunciation /${cur.ipa}/ (${cur.key})`, doneCount(cur), 18); }
     };
     try{ rec.start(); }catch(e){ stopRec(); }
   }
@@ -562,6 +570,15 @@ else $('whoName').textContent = '👤 ' + student.name;
   });
   window.__pronTest = {words, tokens, compare};
   drawPicker(); drawSound();
+  // homework links: pronunciation.html#sound/<ipa> opens that sound, #pairs/<set> opens Minimal pairs (minpairs.js picks the set)
+  function fromHash(){
+    let h = location.hash; try{ h = decodeURIComponent(h); }catch(e){}
+    const m = h.match(/^#(sound|pairs|videos)(?:\/(.+))?$/); if(!m) return;
+    const tab = document.querySelector(`[data-pt="${m[1]==='sound' ? 'practice' : m[1]}"]`); if(tab) tab.click();
+    if(m[1]==='sound' && m[2]){ const x = SOUNDS.find(s => s.ipa === m[2]); if(x){ cur = x; drawPicker(); drawSound();
+      const b = document.querySelector('#soundPick [aria-pressed=true]'); if(b) b.scrollIntoView({block:'nearest'}); } }
+  }
+  fromHash(); addEventListener('hashchange', fromHash);
   // progress from another device arrived
   if(PS) PS.watch(() => { done = readDone(); drawPicker(); if(!active) drawSound(); else progress(); });
 })();
