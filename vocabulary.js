@@ -83,7 +83,11 @@ function exHTML(ex, i){
   const id = 'ex' + i;
   let h = `<section class="vbox" data-ex="${i}"><h3>${esc(ex.title)}</h3>`;
   if(ex.type === 'gap'){
+    // word list beside the sentences (on top and sticky on phones); tap a word to put it in the gap you are on
+    const bank = ex.bank || (cur.examples ? cur.words.slice(0, cur.examples) : cur.words).map(w => w[0]);
+    h += `<div class="gapwrap"><aside class="wbank"><b>Word list</b><span class="note">Tap a word to put it in the gap.</span>${bank.map(w => `<button type="button" class="wchip" data-fill="${esc(w)}">${esc(w)}</button>`).join('')}</aside><div class="gaps">`;
     h += ex.items.map(([a, ans, b], k) => `<div class="gapl">${k+1}. ${esc(a)} <input class="gin" data-ans="${esc(ans)}" aria-label="Gap ${k+1}" autocomplete="off" autocapitalize="off"> ${esc(b)}</div>`).join('');
+    h += `</div></div>`;
   } else if(ex.type === 'match'){
     h += `<div class="article">${ex.text}</div>` + ex.items.map(([m, ans], k) => `<div class="mrow"><span>${k+1}. ${esc(m)}</span><select class="msel" data-ans="${esc(ans)}" aria-label="Meaning ${k+1}"><option value="">– choose –</option>${ex.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select></div>`).join('');
   } else if(ex.type === 'pick'){
@@ -262,6 +266,7 @@ async function upGo(i){
 }
 
 let revealed = {};
+let lastGap = null; document.addEventListener('focusin', e => { if(e.target.matches && e.target.matches('.gapwrap .gin')) lastGap = e.target; });
 function wordsTable(words, from){
   return `<p class="note" style="margin:0 0 6px">Press <b>+ Save</b> to keep a word in My word bank. Press 📖 to open it in the Cambridge Dictionary.</p>
   <table class="wtable"><tbody>${words.map(([w, m, vi, ipa, ex], k) => `<tr><td><b>${esc(w)}</b> ${sayB(w)}<a class="say" href="${cambridge(w)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a>${ipa ? `<div class="ipa">${esc(ipa)}</div>` : ''}</td><td>${ex ? `<div class="wex"><i>${esc(ex)}</i> ${sayB(ex)}</div>` : ''}${esc(m)}<div class="vi">${esc(vi)}</div></td><td style="text-align:right">${inBank(w) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-save="${from + k}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>`;
@@ -271,9 +276,39 @@ function saveBox(){
   <form class="addw" id="addOwn"><input id="ownW" placeholder="Save a word of your choice from this lesson" required><input id="ownVi" placeholder="Meaning (Vietnamese)"><button class="btn" type="submit">+ Save</button></form>
   <p class="note" id="ownMsg" style="margin:6px 0 0"></p>`;
 }
+// ---- Flashcard deck: tap the deck, a word appears; "Yes, I know it" or "Not yet" (comes back later) ----
+const fcState = {};
+const fcKey = () => 'fc_known_' + cur.id + '_' + (student ? student.user : '');
+function fcWords(){ return cur.examples && !revealed[cur.id] ? [] : cur.words; }
+function fcInit(){
+  const known = new Set(JSON.parse(store.get(fcKey()) || '[]')), all = fcWords().map((w, i) => i);
+  const left = all.filter(i => !known.has(cur.words[i][0])).sort(() => Math.random() - .5);
+  return fcState[cur.id] = {queue: left, card: null, flipped: false, known};
+}
+function fcHTML(){
+  const W = fcWords(); if(!W.length) return '';
+  const st = fcState[cur.id] || fcInit(), total = W.length, nk = W.filter(w => st.known.has(w[0])).length;
+  let body;
+  if(st.card === null && !st.queue.length) body = `<div class="fc-done">🎉 You know all ${total} words!</div><div class="acts" style="justify-content:center"><button type="button" class="btn" data-fc="restart">↺ Start again</button></div>`;
+  else if(st.card === null) body = `<button type="button" class="fc-deck" data-fc="draw"><span class="fc-stack"></span><span>🃏 Tap the deck<br><small>${st.queue.length} card${st.queue.length > 1 ? 's' : ''} left</small></span></button>`;
+  else { const [w, m, vi, ipa, exm] = cur.words[st.card];
+    body = `<button type="button" class="fc-card${st.flipped ? ' flip' : ''}" data-fc="flip"><span class="fc-w">${esc(w)}</span>${ipa ? `<span class="fc-ipa">${esc(ipa)}</span>` : ''}
+      ${st.flipped ? `<span class="fc-m">${esc(m)}</span><span class="fc-vi">${esc(vi || '')}</span>${exm ? `<span class="fc-ex">“${esc(exm)}”</span>` : ''}` : `<span class="note">Do you remember it? Tap the card to check.</span>`}</button>
+      <div class="acts" style="justify-content:center">${sayB(w)}<button type="button" class="btn green" data-fc="yes">✓ Yes, I know it</button><button type="button" class="btn coral" data-fc="no">✗ Not yet</button></div>`; }
+  return `<section class="vbox" id="fcBox"><h3>🃏 Flashcards</h3><p class="note" style="margin:0 0 8px">Known: <b>${nk} / ${total}</b>. Words you don't know yet come back again.</p><div class="fc-bar"><span style="width:${Math.round(nk / total * 100)}%"></span></div>${body}</section>`;
+}
+function fcDo(k){
+  const st = fcState[cur.id] || fcInit();
+  if(k === 'draw'){ st.card = st.queue.shift(); st.flipped = false; }
+  else if(k === 'flip') st.flipped = !st.flipped;
+  else if(k === 'yes'){ st.known.add(cur.words[st.card][0]); store.set(fcKey(), JSON.stringify([...st.known])); st.card = st.queue.length ? st.queue.shift() : null; st.flipped = false; }
+  else if(k === 'no'){ const pos = Math.min(st.queue.length, 3); st.queue.splice(pos, 0, st.card); st.card = st.queue.shift(); if(st.queue.length === 0 && st.card === undefined) st.card = null; st.flipped = false; }
+  else if(k === 'restart'){ store.set(fcKey(), '[]'); fcInit(); }
+  const box = $('fcBox'); if(box) box.outerHTML = fcHTML();
+}
 function fullList(l){
   if(!revealed[l.id]) return `<section class="vbox intro" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3><p class="note" style="margin:0 0 10px">Finish the exercises above first. Then open the whole list to check and save the words.</p><button type="button" class="btn" data-reveal="1">Show the whole list</button></section>`;
-  return `<section class="vbox" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3>${wordsTable(l.words, 0)}${saveBox()}</section>`;
+  return `<section class="vbox" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3>${wordsTable(l.words, 0)}${saveBox()}</section>${fcHTML()}`;
 }
 // mark saved words without redrawing, so answers typed in the exercises stay
 function markSaved(){ document.querySelectorAll('[data-save]').forEach(b => { if(inBank(cur.words[+b.dataset.save][0])) b.outerHTML = '<span class="saved">✓ Saved</span>'; }); count(); }
@@ -284,7 +319,7 @@ function draw(){
   const tabs = cur.parts ? `<div class="ptabs" role="tablist">${cur.parts.map(p => `<button type="button" role="tab" data-part="${esc(p.id)}" aria-selected="${p.id === cur.partId}">${esc(p.name)}</button>`).join('')}</div>` : '';
   $('lesson').innerHTML = tabs + hwBanner() + `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
   ${l.intro ? `<section class="vbox intro"><p style="margin:0">${l.intro}</p></section>` : ''}
-  <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>
+  <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>${l.examples ? '' : fcHTML()}
   ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
   hwMark();
 }
@@ -326,6 +361,9 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.ap){ apClick(b); return; }
   if(b.dataset.sopen){ toggleSplit(+b.dataset.sopen); return; }
+  if(b.dataset.fc){ fcDo(b.dataset.fc); return; }
+  if(b.dataset.fill){ const box = b.closest('.gapwrap'); let inp = lastGap && box.contains(lastGap) ? lastGap : null;
+    if(!inp || inp.value) inp = [...box.querySelectorAll('.gin')].find(x => !x.value) || inp; if(inp){ inp.value = b.dataset.fill; inp.classList.remove('ok', 'no'); const all = [...box.querySelectorAll('.gin')]; lastGap = all[all.indexOf(inp) + 1] || inp; lastGap.focus({preventScroll: true}); } return; }
   if(b.dataset.recgo){ recStart(+b.dataset.recgo); return; }
   if(b.dataset.upgo){ upGo(+b.dataset.upgo); return; }
   if(b.dataset.upsave){ addWord(b.dataset.upsave, b.dataset.vi, ''); b.outerHTML = '<span class="saved">✓ Saved</span>'; count(); return; }
