@@ -118,7 +118,8 @@ function apSync(ap){
 }
 // ---- Listening: the audioscript opens only after the recording has been heard 3 times (time really played, not skipped) ----
 const NEED = 3;
-const lkey = i => 'listen_' + cur.id + '_' + i + '_' + (student ? student.user : '');
+// the recording's file name is part of the key, so a new recording starts the count again
+const lkey = i => 'listen_' + cur.id + '_' + i + '_' + String((cur.exercises[i] || {}).audio || '').split('/').pop() + '_' + (student ? student.user : '');
 const listens = i => +(store.get(lkey(i)) || 0);
 function scriptHTML(ex, i){
   const n = ex.audio ? listens(i) : NEED;
