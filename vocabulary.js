@@ -11,6 +11,20 @@ if(!student) location.replace('index.html');
 else $('whoName').textContent = '👤 ' + student.name;
 
 const LESSONS = window.VOCAB_LESSONS || [];
+// ---- My word bank (same store as Speaking and words.html) ----
+const bankKey = () => 'rs_vocab_' + (student.name + '|' + student.cls).toLowerCase();
+const wnorm = s => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
+function getBank(){ try{ return JSON.parse(store.get(bankKey()) || '[]'); }catch(e){ return []; } }
+function putBank(b){ if(window.WordSync) WordSync.commit(student, b); else store.set(bankKey(), JSON.stringify(b)); }
+const inBank = w => getBank().some(x => wnorm(x.word) === wnorm(w));
+function addWord(word, vi, note, example){
+  const b = getBank(); if(b.some(x => wnorm(x.word) === wnorm(word))) return false;
+  b.unshift({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), word, vi: vi || '', note: note || '', example: example || '',
+    topic: 'Vocabulary – ' + cur.title, added: Date.now(), box: 1, due: Date.now(), right: 0, wrong: 0});
+  putBank(b); return true;
+}
+const cambridge = w => 'https://dictionary.cambridge.org/dictionary/english/' + encodeURIComponent(w.toLowerCase().trim().replace(/\s+/g, '-'));
+function count(){ const n = $('wcount'); if(n) n.textContent = getBank().length; }
 let cur = LESSONS.find(l => l.id === location.hash.slice(1)) || LESSONS[0];
 
 function voices(){ return (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang)); }
@@ -55,11 +69,15 @@ function exHTML(ex, i){
 }
 
 function draw(){
-  lessonList();
+  lessonList(); count();
   const l = cur; if(!l){ $('lesson').innerHTML = '<p>No lessons yet.</p>'; return; }
   $('lesson').innerHTML = `${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
   <section class="vbox intro"><p style="margin:0">${l.intro}</p></section>
-  <section class="vbox"><h3>⭐ Words to learn</h3><table class="wtable"><tbody>${l.words.map(([w, m, vi]) => `<tr><td>${esc(w)} ${sayB(w)}</td><td>${esc(m)}<div class="vi">${esc(vi)}</div></td></tr>`).join('')}</tbody></table></section>
+  <section class="vbox"><h3>⭐ Words to learn</h3><p class="note" style="margin:0 0 6px">Press <b>+ Save</b> to keep a word in My word bank. Press 📖 to open it in the Cambridge Dictionary.</p>
+  <table class="wtable"><tbody>${l.words.map(([w, m, vi], k) => `<tr><td>${esc(w)} ${sayB(w)}<a class="say" href="${cambridge(w)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a></td><td>${esc(m)}<div class="vi">${esc(vi)}</div></td><td style="text-align:right">${inBank(w) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-save="${k}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>
+  <div class="acts"><button type="button" class="btn ghost" data-saveall="1">⭐ Save all key words</button><a class="btn ghost" href="words.html" style="text-decoration:none">Open My word bank ›</a></div>
+  <form class="addw" id="addOwn"><input id="ownW" placeholder="Save a word of your choice from this lesson" required><input id="ownVi" placeholder="Meaning (Vietnamese)"><button class="btn" type="submit">+ Save</button></form>
+  <p class="note" id="ownMsg" style="margin:6px 0 0"></p></section>
   ${l.exercises.map(exHTML).join('')}`;
 }
 
@@ -91,13 +109,22 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.lesson){ cur = LESSONS.find(l => l.id === b.dataset.lesson); history.replaceState(null, '', '#' + cur.id); draw(); return; }
   if(b.dataset.say){ speak(b.dataset.say); return; }
+  if(b.dataset.save){ const [w, m, vi] = cur.words[+b.dataset.save]; addWord(w, vi, m); draw(); return; }
+  if(b.dataset.saveall){ let n = 0; cur.words.forEach(([w, m, vi]) => { if(addWord(w, vi, m)) n++; }); draw(); $('ownMsg').textContent = n ? `✓ ${n} word${n>1?'s':''} saved to My word bank.` : 'All key words are already in My word bank.'; return; }
   if(b.dataset.check){ check(+b.dataset.check, false); return; }
   if(b.dataset.show){ check(+b.dataset.show, true); return; }
   if(b.dataset.reset){ reset(+b.dataset.reset); return; }
   if(b.dataset.listen){ const ex = cur.exercises[+b.dataset.listen]; speakDialogue(ex.lines.map(([w, t]) => [w, t.replace(/\{([^}]+)\}/g, (m, a) => a.replace(/^\+/, '').split('|')[0])])); return; }
 });
+document.addEventListener('submit', e => {
+  if(e.target.id !== 'addOwn') return; e.preventDefault();
+  const w = $('ownW').value.trim(), vi = $('ownVi').value.trim(); if(!w) return;
+  const ok = addWord(w, vi, ''); draw();
+  $('ownMsg').innerHTML = ok ? `✓ “${esc(w)}” saved. <a href="${cambridge(w)}" target="_blank" rel="noopener">Look it up in Cambridge ↗</a>` : `“${esc(w)}” is already in My word bank.`;
+});
 let saveT;
 document.addEventListener('input', e => { const t = e.target; if(t.matches('textarea.notes')){ clearTimeout(saveT); saveT = setTimeout(() => store.set(t.dataset.key, t.value), 400); } });
 if(window.speechSynthesis) speechSynthesis.getVoices();
 draw();
+if(window.WordSync){ WordSync.watch(() => { count(); }); WordSync.schedule(100); }
 }
