@@ -236,7 +236,7 @@ document.addEventListener("click", e => { const a = e.target.closest("a[data-pre
 // Saved by the student pages in the Google Sheet ("Results" and "Recordings" tabs; recordings in your Google Drive)
 // and read here through the class Worker with the TEACHER_PASSWORD from the Apps Script.
 const WORKER = "https://ielts-l19-l20.dothithanhdung.workers.dev/class";
-const R = { tpass: store.get("t-pass") || "", data: {}, busy: false, err: "", who: "", play: {} };
+const R = { tpass: store.get("t-pass") || "", data: {}, busy: false, err: "", who: "", play: {}, blob: {}, ai: {}, drafts: {} };
 const nm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/\s+/g, " ").trim();
 async function workerCall(body) {
   const r = await fetch(WORKER, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, tpass: R.tpass }) });
@@ -428,6 +428,86 @@ document.addEventListener("click", async e => { const b = e.target.closest("butt
   if (b.dataset.fbdel) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return }
     try { await workerCall({ type: "asg_delete", fb: true, id: b.dataset.fbdel }); const d = R.data[st.tcls]; d.feedback = d.feedback.filter(f => f.id !== b.dataset.fbdel); render() } catch (err) { b.textContent = "Could not delete" } return }
 });
+// ---- 🎙️ Recordings: listen + ✨ AI feedback + your feedback, side by side ----
+// AI: Gemini Flash-Lite through the class Worker (mode "feedback"); it listens to the recording. Runs only when you press the button,
+// and the result is kept in the sheet (Recordings tab) and in this browser, so each recording is analysed once.
+const AI_BASE = WORKER.replace(/\/class$/, "");
+const recLabel = v => { const sp = String(v.item).match(/^speak:p([12]):([\w-]+)/); const t = sp && (window["SPEAK_P" + sp[1]] || []).find(x => x.id === sp[2]);
+  const ex = lessonEx(v.item); return sp ? `Speaking P${sp[1]} · ${t ? t.name : sp[2]}${v.q ? " – Q" + v.q : ""}` : ex ? (ex.title.split(". ")[0] || "Lesson speaking").slice(0, 60) : v.item };
+const recAbout = v => "🎙️ " + recLabel(v);
+const aiOf = v => v.ai || R.ai[v.id] || (() => { try { return JSON.parse(store.get("aifb_" + v.id) || "null") } catch (e) { return null } })();
+function aiHTML(v) {
+  const a = aiOf(v);
+  if (!a) return `<button class="pri" data-aifb="${esc(v.id)}">✨ AI feedback</button><p class="note">The AI listens to the recording (about 10–20 seconds). Uses 1 of the free AI requests.</p>`;
+  if (a.error) return `<p class="note" style="color:var(--red)">${esc(a.error)}</p><button data-aifb="${esc(v.id)}">Try again</button>`;
+  const crit = [["fc", "Fluency"], ["lr", "Vocabulary"], ["gra", "Grammar"], ["pron", "Pronunciation"]].filter(([k]) => a[k] && (a[k].band || a[k].note));
+  return `${a.band ? `<p><b>Estimated band: ${esc(a.band)}</b></p>` : ""}${crit.length ? `<ul class="aicrit">${crit.map(([k, n]) => `<li><b>${n}${a[k].band ? " " + esc(a[k].band) : ""}:</b> ${esc(a[k].note || "")}</li>`).join("")}</ul>` : ""}
+    ${(a.good || []).length ? `<p><b>✅ Good:</b></p><ul>${a.good.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${(a.improve || []).length ? `<p><b>🎯 To improve:</b></p><ul>${a.improve.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${(a.errors || []).length ? `<p><b>Corrections:</b></p><ul>${a.errors.map(x => `<li><s>${esc(x.said)}</s> → ${esc(x.better)}</li>`).join("")}</ul>` : ""}
+    ${a.transcript ? `<details><summary>What the AI heard</summary><p>${esc(a.transcript)}</p></details>` : ""}${a.old ? `<p class="note" style="color:var(--red)">${esc(a.old)}</p>` : ""}`;
+}
+function recCard(r, v) {
+  const about = recAbout(v), mine = fbAll(st.tcls).filter(f => f.kind === "student" && nm(f.name) === nm(r.name) && f.about === about);
+  const dr = R.drafts[v.id] || {}, lv = dr.level != null ? dr.level : (mine[0] || {}).level || "";
+  return `<div class="reccard" data-rc="${esc(v.id)}"><div class="rc-head"><b>${esc(recLabel(v))}</b> <span class="note">· ${fday(v.t)}</span><div class="note">${esc(v.text || "")}</div></div>
+  <div class="rc-grid"><div class="rc-col"><h4>🎧 Listen</h4>${R.play[v.id] ? `<audio controls src="${R.play[v.id]}"></audio>` : `<button data-rplay="${esc(v.id)}">▶ Play</button>`}${v.heard ? `<p class="note">Computer heard: “${esc(v.heard.slice(0, 400))}”</p>` : ""}</div>
+  <div class="rc-col rc-ai"><h4>✨ AI feedback</h4><div class="rc-aibody">${aiHTML(v)}</div></div>
+  <div class="rc-col"><h4>✍️ Your feedback</h4>${mine.map(f => fbCard(f, true)).join("")}
+    <form class="form fRec" data-id="${esc(v.id)}" data-name="${esc(r.name)}"><div class="fblv">${FB_LEVELS.map(([k, l]) => `<label class="pkc"><input type="radio" name="lv_${esc(v.id)}" value="${k}" ${lv === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
+    <textarea name="good" rows="3" placeholder="✅ Well done…">${esc(dr.good || "")}</textarea><textarea name="improve" rows="3" placeholder="🎯 To improve…">${esc(dr.improve || "")}</textarea>
+    <div class="inline"><button type="button" data-useai="${esc(v.id)}">⬅ Use AI points</button><button class="pri" type="submit">${mine.length ? "Send more feedback" : "Send to student"}</button><span class="note rc-msg"></span></div></form></div></div></div>`;
+}
+async function aiFeedback(id, btn) {
+  const c = st.tcls, v = (R.data[c].voices || []).find(x => x.id === id); if (!v) return;
+  const box = document.querySelector(`[data-rc="${CSS.escape(id)}"] .rc-aibody`), say = t => { if (box) box.innerHTML = `<p class="note">${t}</p>` };
+  try {
+    say("Getting the recording…");
+    if (!R.blob[id]) { const j = await workerCall({ type: "voice_get", id }); R.blob[id] = new Blob([Uint8Array.from(atob(j.data), ch => ch.charCodeAt(0))], { type: j.mime || "audio/webm" }); R.play[id] = URL.createObjectURL(R.blob[id]);
+      const pb = document.querySelector(`[data-rc="${CSS.escape(id)}"] [data-rplay]`); if (pb) pb.outerHTML = `<audio controls src="${R.play[id]}"></audio>`; }
+    say("Preparing the audio…"); let audio = "", mime = "audio/wav";
+    try { audio = await toWav16k(R.blob[id]); } catch (e) { audio = ""; }
+    say("✨ The AI is listening and writing feedback…");
+    const sp = String(v.item).match(/^speak:p([12])/);
+    const r = await fetch(AI_BASE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "feedback", question: v.text || recLabel(v), part: sp ? +sp[1] : 0, answer: v.heard || "", audio, mime, secs: 60 }) });
+    let a = await r.json().catch(() => ({ error: "No answer from the AI (HTTP " + r.status + ")" }));
+    if (a && !a.error && !a.fc && (a.upgraded || a.praise)) a = { good: [a.praise].filter(Boolean), improve: [...(a.changes || []).map(x => `“${x.from}” → “${x.to}” (${x.why})`), a.tip].filter(Boolean), transcript: a.transcript || "", old: "This is the older, shorter AI feedback. Paste the new Worker code into Cloudflare for full feedback with bands and pronunciation." };
+    if (a.error) { a = { error: a.kind === "minute" ? "The AI is busy – wait one minute and try again." : /day/i.test(a.kind || "") ? "Today's free AI requests are used up. Try again tomorrow." : "AI problem: " + (a.detail || a.error) }; }
+    else { store.set("aifb_" + id, JSON.stringify(a)); v.ai = a; workerCall({ type: "asg_save", aifb: a, id }).catch(() => { }); }
+    R.ai[id] = a.error ? null : a; if (box) box.innerHTML = a.error ? `<p class="note" style="color:var(--red)">${esc(a.error)}</p><button data-aifb="${esc(id)}">Try again</button>` : aiHTML(v);
+  } catch (e) { say(`<span style="color:var(--red)">Could not get AI feedback: ${esc(e.message)}</span> <button data-aifb="${esc(id)}">Try again</button>`); }
+}
+async function toWav16k(blob) {
+  const AC = window.AudioContext || window.webkitAudioContext; const ac = new AC();
+  const buf = await new Promise((ok, bad) => blob.arrayBuffer().then(ab => ac.decodeAudioData(ab, ok, bad)).catch(bad)); try { ac.close(); } catch (e) { }
+  const rate = 16000, len = Math.ceil(buf.duration * rate), off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, len, rate);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start(0);
+  const pcm = (await off.startRendering()).getChannelData(0), out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+  const w = (o, t) => { for (let k = 0; k < t.length; k++) out.setUint8(o + k, t.charCodeAt(k)); };
+  w(0, "RIFF"); out.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVE"); w(12, "fmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+  out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, pcm.length * 2, true);
+  for (let k = 0; k < pcm.length; k++) { const x = Math.max(-1, Math.min(1, pcm[k])); out.setInt16(44 + k * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  const bytes = new Uint8Array(out.buffer); let bin = ""; for (let k = 0; k < bytes.length; k += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+  return btoa(bin);
+}
+document.addEventListener("input", e => { const f = e.target.closest?.(".fRec"); if (!f) return; const d = R.drafts[f.dataset.id] = R.drafts[f.dataset.id] || {};
+  if (e.target.name === "good" || e.target.name === "improve") d[e.target.name] = e.target.value; });
+document.addEventListener("change", e => { const f = e.target.closest?.(".fRec"); if (f && e.target.type === "radio") (R.drafts[f.dataset.id] = R.drafts[f.dataset.id] || {}).level = e.target.value; });
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !st.ready) return;
+  if (b.dataset.aifb) { b.disabled = true; aiFeedback(b.dataset.aifb, b); return }
+  if (b.dataset.useai) { const id = b.dataset.useai, v = (R.data[st.tcls].voices || []).find(x => x.id === id), a = v && aiOf(v), f = b.closest(".fRec"); if (!a || a.error) { f.querySelector(".rc-msg").textContent = "Press ✨ AI feedback first."; return }
+    const add = (el, list) => { const t = list.filter(Boolean).map(x => "• " + x).join("\n"); if (t) el.value = el.value.trim() ? el.value.trim() + "\n" + t : t; el.dispatchEvent(new Event("input", { bubbles: true })) };
+    add(f.good, a.good || []); add(f.improve, [...(a.improve || []), ...(a.errors || []).map(x => `“${x.said}” → “${x.better}”`)]);
+    const bands = { 7: "excellent", 6: "good", 5: "ok" }, n = parseFloat(a.band); if (n && !f.querySelector("input[type=radio]:checked")) { const k = n >= 7 ? "excellent" : n >= 6 ? "good" : n >= 5 ? "ok" : "work"; const rb = f.querySelector(`input[value=${k}]`); if (rb) { rb.checked = true; rb.dispatchEvent(new Event("change", { bubbles: true })) } }
+    f.good.focus(); return }
+});
+document.addEventListener("submit", async e => { const f = e.target; if (!f.classList || !f.classList.contains("fRec")) return; e.preventDefault(); e.stopImmediatePropagation();
+  const c = st.tcls, v = (R.data[c].voices || []).find(x => x.id === f.dataset.id), msg = f.querySelector(".rc-msg");
+  const fb = { id: "", cls: c, name: f.dataset.name, kind: "student", about: recAbout(v), level: (f.querySelector("input[type=radio]:checked") || {}).value || "", good: f.good.value.trim(), improve: f.improve.value.trim(), areas: [] };
+  if (!fb.good && !fb.improve) { msg.textContent = "Write something first."; return }
+  if (R.v < 12) { msg.textContent = "Needs the new sheet script (see the Feedback tab)."; return }
+  msg.textContent = "Sending…";
+  try { const j = await workerCall({ type: "asg_save", fb }); R.data[c].feedback.push({ ...fb, id: j.id, t: new Date().toISOString(), read: "" }); delete R.drafts[f.dataset.id]; render(); }
+  catch (err) { msg.textContent = "Could not send: " + err.message; } }, true);
 // a student's saved answers for one lesson activity (from the student page), next to the right answers
 function lessonEx(item) { const m = String(item).match(/^lesson:(.+):(\d+)$/); if (!m) return null;
   for (const l of window.VOCAB_LESSONS || []) { if (l.parts) { const p = l.parts.find(p => l.id + "-" + p.id === m[1]); if (p) return p.exercises[+m[2]]; } else if (l.id === m[1]) return l.exercises[+m[2]]; } return null; }
@@ -459,7 +539,7 @@ function detailHTML(r) {
   const FB = fbFor(st.tcls, r.name);
   const fbH = `<h3>💬 Feedback</h3>${FB.length ? FB.map(f => fbCard(f, true)).join("") : `<p class="note">No feedback yet.</p>`}<div class="inline"><button data-fbwrite="${esc(r.name)}" class="pri">✍️ Write feedback to ${esc(r.name.split(" ").pop())}</button></div>`;
   return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${fbH}${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Pronunciation")}${sec("Speaking")}${sec("Other")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
-   <h3>🎙️ Recordings (${V.length})</h3>${V.length ? `<table><tbody>${V.map(v => `<tr><td style="width:55%">${esc(v.text || v.item)}<div class="note">${esc(v.item)}${v.heard ? " · computer heard: “" + esc(v.heard.slice(0, 160)) + "”" : ""}</div></td><td>${new Date(v.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>${R.play[v.id] ? `<audio controls autoplay src="${R.play[v.id]}"></audio>` : `<button data-rplay="${esc(v.id)}">▶ Play</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="note">No recordings yet.</p>`}</section>`;
+   <h3>🎙️ Recordings (${V.length})</h3><p class="note">Listen, check the AI feedback, and write your own feedback beside it. Your feedback goes to the student's home page.</p>${V.length ? V.map(v => recCard(r, v)).join("") : `<p class="note">No recordings yet.</p>`}</section>`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b || !st.ready || !["results", "feedback"].includes(st.ttab)) return;
@@ -468,7 +548,8 @@ document.addEventListener("click", async e => {
   if (b.dataset.rwho) { R.who = R.who === b.dataset.rwho ? "" : b.dataset.rwho; render(); const dd = document.getElementById("rdetail"); if (dd) dd.scrollIntoView({ behavior: "smooth", block: "start" }); return }
   if (b.dataset.rplay) { b.textContent = "Loading…"; b.disabled = true;
     try { const j = await workerCall({ type: "voice_get", id: b.dataset.rplay }); const bytes = Uint8Array.from(atob(j.data), ch => ch.charCodeAt(0));
-      R.play[b.dataset.rplay] = URL.createObjectURL(new Blob([bytes], { type: j.mime || "audio/webm" })); render() }
+      R.blob[b.dataset.rplay] = new Blob([bytes], { type: j.mime || "audio/webm" }); R.play[b.dataset.rplay] = URL.createObjectURL(R.blob[b.dataset.rplay]);
+      b.outerHTML = `<audio controls autoplay src="${R.play[b.dataset.rplay]}"></audio>` }
     catch (err) { b.textContent = "Could not load"; } return }
 });
 document.addEventListener("submit", e => { if (e.target.id !== "fTpass") return; e.preventDefault(); e.stopImmediatePropagation();

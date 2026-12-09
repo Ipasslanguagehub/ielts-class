@@ -185,6 +185,31 @@ Write in simple English (B1 level).`;
       return askGemini(env, scorePrompt, cors);
     }
 
+    // Teacher page: AI feedback on one recorded speaking answer (the AI listens to the recording, so it can also comment on pronunciation).
+    if (body.mode === "feedback") {
+      const q = String(body.question || "").slice(0, 900), heard = String(body.answer || "").slice(0, 3000);
+      const au = typeof body.audio === "string" && body.audio.length < 9000000 && /^[A-Za-z0-9+/=]+$/.test(body.audio) ? body.audio : "";
+      const mime = /^audio\/(wav|mp3|mpeg|aac|ogg|flac|webm|mp4)$/i.test(String(body.mime || "")) ? String(body.mime).toLowerCase() : "audio/wav";
+      if (!au && !heard) return json({ error: "Missing recording" }, 400, cors);
+      const pt = [1, 2, 3].includes(+body.part) ? `IELTS Speaking Part ${+body.part}` : "a speaking task";
+      const fbPrompt = `You are an experienced, fair IELTS Speaking teacher helping a teacher give feedback to a Vietnamese high-school student (target band 6-6.5).
+The student answered ${pt}${q ? ` – QUESTION/TASK: ${q}` : ""}.
+${au ? "Listen to the attached recording carefully." : "Only a speech-to-text transcript is available (pronunciation cannot be judged)."}${heard ? `\nThe browser's speech-to-text heard (may contain recognition mistakes): ${heard}` : ""}
+Use the public IELTS Speaking band descriptors. Be specific and quote the student's own words. Do not be generous: short answers cannot show higher bands.
+Return ONLY JSON:
+{"transcript":"what the student actually said${au ? "" : " (copy the transcript)"}",
+"band":"estimated overall band, e.g. 5.5",
+"fc":{"band":whole number,"note":"one short sentence with evidence"},
+"lr":{"band":whole number,"note":"..."},
+"gra":{"band":whole number,"note":"..."},
+"pron":{"band":${au ? "whole number" : "null"},"note":"${au ? "specific sounds, word stress or intonation problems with example words" : "cannot be judged from text"}"},
+"good":["2-3 specific things the student did well"],
+"improve":["2-3 specific, practical things to work on, each with an example from the answer and a better version"],
+"errors":[{"said":"exact phrase","better":"corrected phrase"}]}
+Give at most 5 errors. Write in simple, clear English (B1 level) because the teacher may copy it to the student.`;
+      return askGemini(env, fbPrompt, cors, au ? [{ inline_data: { mime_type: mime, data: au } }] : []);
+    }
+
     const question = String(body.question || "").slice(0, 900);
     const part = [1, 2, 3].includes(+body.part) ? +body.part : 0;
     const answer = String(body.answer || "").slice(0, 3000);

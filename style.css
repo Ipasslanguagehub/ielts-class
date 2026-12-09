@@ -119,3 +119,10 @@ details.ans ol{margin:4px 0 6px;padding-left:22px;font-size:14.5px}
 .bar{display:grid;grid-template-columns:9.5em 1fr 2em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
 .bar i{display:block;height:12px;border-radius:6px;background:var(--blue);min-width:2px}
 .bar i.lv-excellent{background:#1f8a4c}.bar i.lv-good{background:#2b59c3}.bar i.lv-ok{background:#d9a400}.bar i.lv-work{background:#c8102e}
+/* recordings: listen + AI feedback + teacher feedback */
+.reccard{border:1.5px solid var(--rule);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--bg)}
+.rc-grid{display:grid;grid-template-columns:minmax(200px,.8fr) 1.2fr 1.2fr;gap:14px;margin-top:8px}
+@media (max-width:900px){.rc-grid{grid-template-columns:1fr}}
+.rc-col h4{margin:0 0 6px}.rc-col audio{width:100%}
+.rc-ai{background:var(--paper);border-radius:10px;padding:8px 12px;font-size:14.5px}.rc-ai ul{margin:2px 0 6px;padding-left:18px}.rc-ai p{margin:6px 0 2px}
+.rc-col textarea{width:100%}

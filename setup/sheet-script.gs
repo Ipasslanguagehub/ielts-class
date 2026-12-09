@@ -143,6 +143,12 @@ function classroom(d) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     if (d.type === 'asg_all') return out({ ok: true, assignments: readAsg(ss) });
+    if (d.type === 'asg_save' && d.aifb) {   // teacher: keep the AI feedback of one recording (so each recording is analysed only once)
+      const sh = tab(ss, 'Recordings', VOICE_HEAD), list = rows(sh), i = list.findIndex(r => unq(r[7]) === String(d.id));
+      if (i < 0) return out({ ok: false, error: 'recording not found' });
+      sh.getRange(i + 2, 10).setValue(txt(JSON.stringify(d.aifb).slice(0, 45000)));
+      return out({ ok: true, id: String(d.id), version: 13 });
+    }
     if (d.type === 'asg_save' && d.fb) {   // teacher: add or change one feedback
       const f = d.fb, sh = tab(ss, 'Feedback', FB_HEAD), id = f.id || ('F' + Date.now().toString(36));
       const list = rows(sh), i = list.findIndex(r => unq(r[0]) === id);
@@ -220,9 +226,9 @@ function classroom(d) {
       const latest = {};   // the newest recording for each student + exercise + question
       rows(tab(ss, 'Recordings', VOICE_HEAD)).filter(r => normCls(r[2]) === cls).forEach(r => {
         const k = key(r[1], r[2]) + '|' + r[3] + '|' + r[4]; if (!latest[k] || r[0] > latest[k][0]) latest[k] = r; });
-      const voices = Object.values(latest).map(r => ({ t: iso(r[0]), name: String(r[1]), item: String(r[3]), q: String(r[4]), text: String(r[5]), heard: String(r[6]), id: String(r[7]) }));
+      const voices = Object.values(latest).map(r => ({ t: iso(r[0]), name: String(r[1]), item: String(r[3]), q: String(r[4]), text: String(r[5]), heard: String(r[6]), id: String(r[7]), ai: (() => { try { return r[9] ? JSON.parse(unq(r[9])) : null; } catch (e) { return null; } })() }));
       const feedback = readFb(ss).filter(f => normCls(f.cls) === cls);
-      return out({ ok: true, version: 12, assignment: { id: d.id, title: 'All work', cls, items: [] }, results: res, students: [], voices, feedback });
+      return out({ ok: true, version: 13, assignment: { id: d.id, title: 'All work', cls, items: [] }, results: res, students: [], voices, feedback });
     }
     if (d.type === 'asg_report') {   // teacher: everything needed for one assignment's report
       const a = readAsg(ss).find(x => x.id === String(d.id)); if (!a) return out({ ok: false, error: 'not found' });
@@ -236,7 +242,7 @@ function classroom(d) {
       const latest = {};   // the newest recording for each student + exercise + question
       rows(tab(ss, 'Recordings', VOICE_HEAD)).filter(r => items.has(String(r[3])) && normCls(r[2]) === cls).forEach(r => {
         const k = key(r[1], r[2]) + '|' + r[3] + '|' + r[4]; if (!latest[k] || r[0] > latest[k][0]) latest[k] = r; });
-      const voices = Object.values(latest).map(r => ({ t: iso(r[0]), name: String(r[1]), item: String(r[3]), q: String(r[4]), text: String(r[5]), heard: String(r[6]), id: String(r[7]) }));
+      const voices = Object.values(latest).map(r => ({ t: iso(r[0]), name: String(r[1]), item: String(r[3]), q: String(r[4]), text: String(r[5]), heard: String(r[6]), id: String(r[7]), ai: (() => { try { return r[9] ? JSON.parse(unq(r[9])) : null; } catch (e) { return null; } })() }));
       return out({ ok: true, version: 8, assignment: a, results: res, students: Object.values(names), voices });
     }
     return out({ ok: false, error: 'unknown type' });
@@ -244,7 +250,7 @@ function classroom(d) {
 }
 
 // Recordings are saved in YOUR Google Drive: folder "IELTS L19-L20 – Student recordings", one folder per student. They are private.
-const VOICE_HEAD = ['Date & time', 'Name', 'Class', 'Exercise ID', 'Question', 'Question / text', 'Computer heard', 'File ID (do not edit)', 'Link'];
+const VOICE_HEAD = ['Date & time', 'Name', 'Class', 'Exercise ID', 'Question', 'Question / text', 'Computer heard', 'File ID (do not edit)', 'Link', 'AI feedback (teacher page)'];
 function studentFolder(name) {
   const it = DriveApp.getFoldersByName('IELTS L19-L20 – Student recordings');
   const root = it.hasNext() ? it.next() : DriveApp.createFolder('IELTS L19-L20 – Student recordings');
@@ -258,7 +264,7 @@ function authorizeDrive() { DriveApp.getRootFolder(); }
 function doGet() {
   const ready = !/^CHANGE-ME/.test(SECRET);
   const tReady = !/^CHANGE-ME/.test(TEACHER_PASSWORD);
-  return ContentService.createTextOutput('Roll & Speak sheet script is running (version 12 – word banks + AI relay + assignments + answers + voice recordings + student passwords + all-work report + saved answers + teacher feedback). Password set: ' + (ready ? 'YES' : 'NO - change the SECRET line') + '. Teacher password set: ' + (tReady ? 'YES' : 'NO - change the TEACHER_PASSWORD line'));
+  return ContentService.createTextOutput('Roll & Speak sheet script is running (version 13 – word banks + AI relay + assignments + answers + voice recordings + student passwords + all-work report + saved answers + teacher feedback + AI feedback on recordings). Password set: ' + (ready ? 'YES' : 'NO - change the SECRET line') + '. Teacher password set: ' + (tReady ? 'YES' : 'NO - change the TEACHER_PASSWORD line'));
 }
 
 // Stops text that starts with = + - @ from being treated as a formula.
