@@ -57,13 +57,41 @@ function writeFile(path, makeText, label) {
 const saveClass = c => writeFile("data/" + c + ".json", async () => JSON.stringify(st.data[c], null, 1), "Update class " + c);
 const saveLib = () => writeFile("data/lib.json", async () => JSON.stringify(lib, null, 1), "Update pronunciation and speaking");
 
+// ---- Student log-in accounts (accounts.js): added automatically when you add a student here ----
+// A new student gets username = full name with no accents or spaces (+ the class number if that name is taken) and the class starting password.
+// accounts.js keeps only a fingerprint (SHA-256 of "username:password"); the starting password is kept in this browser only.
+const ACC = "accounts.js";
+const uname = n => String(n).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/[^a-z0-9]/g, "");
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, "0")).join("");
+const accRe = /\{user:"([^"]+)", name:"([^"]*)", cls:"([^"]*)", hash:"([0-9a-f]{64})"\},?\n?/g;
+const parseAcc = t => [...t.matchAll(accRe)].map(m => ({ user: m[1], name: m[2], cls: m[3], hash: m[4], line: m[0] }));
+const startKey = c => "start-pass-" + c;
+async function readAccText() { const j = await gh(ACC + "?t=" + Date.now()); st.sha[ACC] = j.sha; return new TextDecoder().decode(unb64(j.content.replace(/\s/g, ""))); }
+async function loadAcc() { try { st.acc = parseAcc(await readAccText()); } catch (e) { st.acc = st.acc || []; } }
+const accOf = (c, name) => (st.acc || []).find(a => a.cls === c && nm(a.name) === nm(name));
+// opts: removed = names taken out of the class, renamed = [[old, new]]
+function syncAccounts(c, opts = {}) {
+  writeFile(ACC, async () => {
+    let text = await readAccText(); const pass = store.get(startKey(c)), added = [];
+    (opts.removed || []).forEach(n => parseAcc(text).filter(a => a.cls === c && nm(a.name) === nm(n)).forEach(a => text = text.replace(a.line, "")));
+    (opts.renamed || []).forEach(([o, n]) => parseAcc(text).filter(a => a.cls === c && nm(a.name) === nm(o)).forEach(a => text = text.replace(a.line, a.line.replace(`name:"${a.name}"`, `name:"${n.replace(/"/g, "")}"`))));
+    if (pass) for (const s of st.data[c].students) {
+      const A = parseAcc(text), name = full(s); if (A.some(a => a.cls === c && nm(a.name) === nm(name))) continue;
+      let u = uname(name) || "student"; if (A.some(a => a.user === u)) u += c.replace(/\D/g, ""); let k = 2; const base = u; while (A.some(a => a.user === u)) u = base + "-" + k++;
+      const line = `  {user:"${u}", name:"${name.replace(/"/g, "")}", cls:"${c}", hash:"${await sha(u + ":" + pass)}"},\n`;
+      const i = text.lastIndexOf("];"); text = text.slice(0, i) + line + text.slice(i); added.push(u);
+    }
+    st.acc = parseAcc(text); if (added.length) st.accMsg = "New log-in" + (added.length > 1 ? "s" : "") + ": " + added.join(", ") + " (starting password = the class password). Ready in about 2 minutes.";
+    setTimeout(render); return text;
+  }, "Student accounts " + c);
+}
 async function connect() {
   st.msg = "Connecting…"; render();
   try {
     for (const c of CLASSES) {
       st.data[c] = normClass(c, await readFile("data/" + c + ".json"));
     }
-    store.set("gh-token", st.token);
+    store.set("gh-token", st.token); await loadAcc();
     st.ready = true; st.msg = "";
   } catch (e) { st.ready = false; st.msg = e.status === 401 || e.status === 403 || e.status === 404 ? "GitHub didn't accept that token. Check it has Contents read and write access to the ielts-class repository." : "Can't reach GitHub. Check your internet." }
   render();
@@ -103,10 +131,11 @@ function classHTML() {
   </section>
   <section class="card"><h2>Students in ${esc(c)} (${list.length})</h2>
    <form class="inline" id="fOne"><input id="sGiven" placeholder="Family and middle name, e.g. Nguyễn Thị Hương"><input id="sFirst" placeholder="First name, e.g. Giang" required><button class="pri" type="submit">Add student</button></form>
-   <div class="scroll" style="margin-top:12px"><table><thead><tr><th>#</th><th>Family and middle name</th><th>First name</th><th></th></tr></thead><tbody>
-   ${list.map((s, i) => `<tr><td class="n">${i + 1}</td><td><input value="${esc(s.given)}" data-edit="${esc(s.id)}" data-f="given" aria-label="Family and middle name"></td><td><input value="${esc(s.first)}" data-edit="${esc(s.id)}" data-f="first" aria-label="First name"></td><td><button class="del" data-delstu="${esc(s.id)}">Remove</button></td></tr>`).join("") || `<tr><td colspan="4" class="note">No students yet.</td></tr>`}
+   <div class="scroll" style="margin-top:12px"><table><thead><tr><th>#</th><th>Family and middle name</th><th>First name</th><th>Username</th><th></th></tr></thead><tbody>
+   ${list.map((s, i) => `<tr><td class="n">${i + 1}</td><td><input value="${esc(s.given)}" data-edit="${esc(s.id)}" data-f="given" aria-label="Family and middle name"></td><td><input value="${esc(s.first)}" data-edit="${esc(s.id)}" data-f="first" aria-label="First name"></td><td class="note">${esc((accOf(c, full(s)) || {}).user || "– no log-in yet")}</td><td><button class="del" data-delstu="${esc(s.id)}">Remove</button></td></tr>`).join("") || `<tr><td colspan="4" class="note">No students yet.</td></tr>`}
    </tbody></table></div>
-   <p class="note">A new student also needs a log-in account. Ask Claude to add it and make a password.</p>
+   ${store.get(startKey(c)) ? `<p class="note">New students get a log-in automatically: username = full name with no accents or spaces, password = the ${esc(c)} class password. They can change it after logging in. ${st.accMsg ? `<b>${esc(st.accMsg)}</b>` : ""}</p>`
+     : `<form class="inline" id="fStart" data-c="${esc(c)}"><span class="note">So new students get a log-in automatically, type the <b>${esc(c)}</b> starting password once (kept in this browser only):</span><input id="startIn" type="password" autocomplete="off" required style="max-width:14em"><button class="pri" type="submit">Save</button><span class="note" style="color:var(--red)">${esc(st.startErr || "")}</span></form>`}
    <details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:600">Paste a whole class list</summary>
    <form class="form" id="fPaste"><p class="note" style="margin:0">One student per line, copied from Excel or Word. A tab between the family/middle name and the first name is used if present; otherwise the last word is the first name. Names already in the class are skipped.</p>
    <textarea id="paste"></textarea><div><button class="pri" type="submit">Add these students</button></div></form></details>
@@ -469,7 +498,7 @@ document.addEventListener("click", e => {
   if (b.dataset.delitem) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return } lib[st.ttab] = lib[st.ttab].filter(x => x.id !== b.dataset.delitem); saveLib(); render(); return }
   if (b.dataset.all || b.dataset.none) { const id = b.dataset.all || b.dataset.none; d.done[id] = {}; if (b.dataset.all) d.students.forEach(s => d.done[id][s.id] = true); st.open = id; saveClass(c); render(); return }
   if (b.dataset.deltask) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return } d.tasks = d.tasks.filter(x => x.id !== b.dataset.deltask); delete d.done[b.dataset.deltask]; saveClass(c); render(); return }
-  if (b.dataset.delstu) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again"; return } d.students = d.students.filter(s => s.id !== b.dataset.delstu); Object.values(d.done).forEach(m => delete m[b.dataset.delstu]); saveClass(c); render(); return }
+  if (b.dataset.delstu) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again"; return } const gone = d.students.find(s => s.id === b.dataset.delstu); d.students = d.students.filter(s => s.id !== b.dataset.delstu); Object.values(d.done).forEach(m => delete m[b.dataset.delstu]); saveClass(c); if (gone) syncAccounts(c, { removed: [full(gone)] }); render(); return }
 });
 let tickT;
 document.addEventListener("change", e => {
@@ -479,10 +508,10 @@ document.addEventListener("change", e => {
     el.closest("details").querySelector(".count").textContent = d.students.filter(s => m[s.id]).length + "/" + d.students.length + " done";
     clearTimeout(tickT); tickT = setTimeout(() => saveClass(c), 1500); return
   }
-  if (el.dataset.edit) { const s = d.students.find(x => x.id === el.dataset.edit), v = clean(el.value); if (!s || (el.dataset.f === "first" && !v)) { render(); return } if (s[el.dataset.f] !== v) { s[el.dataset.f] = v; saveClass(c) } }
+  if (el.dataset.edit) { const s = d.students.find(x => x.id === el.dataset.edit), v = clean(el.value); if (!s || (el.dataset.f === "first" && !v)) { render(); return } if (s[el.dataset.f] !== v) { const old = full(s); s[el.dataset.f] = v; saveClass(c); syncAccounts(c, { renamed: [[old, full(s)]] }) } }
 });
 document.addEventListener("toggle", e => { if (e.target.matches?.("details.task") && e.target.open) st.open = e.target.dataset.open }, true);
-document.addEventListener("submit", e => {
+document.addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target.id;
   if (f === "fSetup") { st.token = clean($("#tok").value); connect(); return }
   const c = st.tcls, d = st.data[c];
@@ -496,11 +525,15 @@ document.addEventListener("submit", e => {
   if (f === "fTask") { const title = clean($("#tTitle").value); if (!title) return; const items = readPicker($("#tPick"));
     const task = { id: uid(), title, due: $("#tDue").value || "", dueTime: $("#tDue").value ? $("#tTime").value || "" : "", note: clean($("#tNote").value), created: today() }; if (items.length) { task.items = items.map(({ link, label }) => ({ link, label })); task.link = items[0].link }
     ($("#tBoth").checked ? CLASSES : [c]).forEach(x => { st.data[x].tasks.push({ ...task }); saveClass(x) }); render(); return }
-  if (f === "fOne") { const first = clean($("#sFirst").value); if (!first) return; d.students.push({ id: uid(), given: clean($("#sGiven").value), first }); saveClass(c); render(); $("#sGiven").focus(); return }
+  if (f === "fStart") { const pass = $("#startIn").value.trim(); if (!pass) return;   // check it against an account of this class that still has the starting password in accounts.js
+    const A = (st.acc || []).filter(a => a.cls === c); let ok = !A.length; for (const a of A.slice(0, 5)) if (await sha(a.user + ":" + pass) === a.hash) { ok = true; break }
+    if (!ok) { st.startErr = "That is not the " + c + " starting password."; render(); return }
+    st.startErr = ""; store.set(startKey(c), pass); syncAccounts(c); render(); return }
+  if (f === "fOne") { const first = clean($("#sFirst").value); if (!first) return; d.students.push({ id: uid(), given: clean($("#sGiven").value), first }); saveClass(c); syncAccounts(c); render(); $("#sGiven").focus(); return }
   if (f === "fPaste") {
     const have = new Set(d.students.map(s => full(s).toLowerCase())); let n = 0, skip = 0;
     $("#paste").value.split(/\r?\n/).forEach(l => { const s = parseLine(l); if (!s) return; const key = full(s).toLowerCase(); if (have.has(key)) { skip++; return } have.add(key); d.students.push(s); n++ });
-    if (n) saveClass(c); render(); toast(`Added ${n} student${n === 1 ? "" : "s"}${skip ? `, skipped ${skip} already listed` : ""}`)
+    if (n) { saveClass(c); syncAccounts(c) } render(); toast(`Added ${n} student${n === 1 ? "" : "s"}${skip ? `, skipped ${skip} already listed` : ""}`)
   }
 });
 
