@@ -128,6 +128,13 @@ function readAsg(ss) {
     cls: typeof r[2] === 'number' ? String(r[2]).padStart(6, '0') : String(r[2]), items: (() => { try { return JSON.parse(r[3]); } catch (e) { return []; } })(),
     start: iso(r[4]), due: iso(r[5]), note: String(r[6] || ''), created: iso(r[7]) }));
 }
+// Teacher feedback (version 12), tab "Feedback". Kind: student = to one student; class = to the whole class; plan = the teacher's own notes for the next lesson (students never see these).
+const FB_HEAD = ['ID', 'Date & time', 'Class', 'Student', 'About', 'Level', 'Well done', 'To improve', 'Kind', 'Read by student', 'Areas to work on'];
+const unq = v => String(v == null ? '' : v).replace(/^'/, '');
+function readFb(ss) {
+  return rows(tab(ss, 'Feedback', FB_HEAD)).filter(r => r[0]).map(r => ({ id: unq(r[0]), t: iso(r[1]), cls: unq(r[2]), name: unq(r[3]), about: unq(r[4]), level: unq(r[5]),
+    good: unq(r[6]), improve: unq(r[7]), kind: unq(r[8]) || 'student', read: iso(r[9]), areas: unq(r[10]) ? unq(r[10]).split(', ') : [] }));
+}
 function classroom(d) {
   const teacher = ['asg_save', 'asg_delete', 'asg_report', 'asg_all', 'voice_get'].includes(d.type);
   if (teacher && (/^CHANGE-ME/.test(TEACHER_PASSWORD) || String(d.tpass || '') !== TEACHER_PASSWORD))
@@ -136,6 +143,25 @@ function classroom(d) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     if (d.type === 'asg_all') return out({ ok: true, assignments: readAsg(ss) });
+    if (d.type === 'asg_save' && d.fb) {   // teacher: add or change one feedback
+      const f = d.fb, sh = tab(ss, 'Feedback', FB_HEAD), id = f.id || ('F' + Date.now().toString(36));
+      const list = rows(sh), i = list.findIndex(r => unq(r[0]) === id);
+      const row = [txt(id), i >= 0 ? list[i][1] : new Date(), txt(f.cls), txt(f.name), txt(f.about), txt(f.level), txt(String(f.good || '').slice(0, 3000)), txt(String(f.improve || '').slice(0, 3000)), txt(f.kind || 'student'), i >= 0 ? list[i][9] : '', txt((Array.isArray(f.areas) ? f.areas : []).join(', '))];
+      if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+      return out({ ok: true, id, version: 12 });
+    }
+    if (d.type === 'asg_delete' && d.fb) {
+      const sh = tab(ss, 'Feedback', FB_HEAD), i = rows(sh).findIndex(r => unq(r[0]) === String(d.id));
+      if (i >= 0) sh.deleteRow(i + 2);
+      return out({ ok: true });
+    }
+    if (d.type === 'asg_list' && d.feedback) {   // student: feedback for me + messages to my class (and mark the ones I have opened as read)
+      const me = key(d.name, d.cls), cls = normCls(d.cls), sh = tab(ss, 'Feedback', FB_HEAD);
+      const read = new Set(Array.isArray(d.readIds) ? d.readIds.map(String) : []);
+      if (read.size) rows(sh).forEach((r, k) => { if (read.has(unq(r[0])) && key(unq(r[3]), unq(r[2])) === me && !r[9]) sh.getRange(k + 2, 10).setValue(new Date()); });
+      const feedback = readFb(ss).filter(f => normCls(f.cls) === cls && f.kind !== 'plan' && (f.kind === 'class' || key(f.name, f.cls) === me));
+      return out({ ok: true, version: 12, assignments: [], results: [], feedback });
+    }
     if (d.type === 'asg_save') {
       const a = d.assignment || {}, sh = tab(ss, 'Assignments', ASG_HEAD);
       const id = a.id || ('A' + Date.now().toString(36));
@@ -195,7 +221,8 @@ function classroom(d) {
       rows(tab(ss, 'Recordings', VOICE_HEAD)).filter(r => normCls(r[2]) === cls).forEach(r => {
         const k = key(r[1], r[2]) + '|' + r[3] + '|' + r[4]; if (!latest[k] || r[0] > latest[k][0]) latest[k] = r; });
       const voices = Object.values(latest).map(r => ({ t: iso(r[0]), name: String(r[1]), item: String(r[3]), q: String(r[4]), text: String(r[5]), heard: String(r[6]), id: String(r[7]) }));
-      return out({ ok: true, version: 11, assignment: { id: d.id, title: 'All work', cls, items: [] }, results: res, students: [], voices });
+      const feedback = readFb(ss).filter(f => normCls(f.cls) === cls);
+      return out({ ok: true, version: 12, assignment: { id: d.id, title: 'All work', cls, items: [] }, results: res, students: [], voices, feedback });
     }
     if (d.type === 'asg_report') {   // teacher: everything needed for one assignment's report
       const a = readAsg(ss).find(x => x.id === String(d.id)); if (!a) return out({ ok: false, error: 'not found' });
@@ -231,7 +258,7 @@ function authorizeDrive() { DriveApp.getRootFolder(); }
 function doGet() {
   const ready = !/^CHANGE-ME/.test(SECRET);
   const tReady = !/^CHANGE-ME/.test(TEACHER_PASSWORD);
-  return ContentService.createTextOutput('Roll & Speak sheet script is running (version 11 – word banks + AI relay + assignments + answers + voice recordings + student passwords + all-work report + saved answers). Password set: ' + (ready ? 'YES' : 'NO - change the SECRET line') + '. Teacher password set: ' + (tReady ? 'YES' : 'NO - change the TEACHER_PASSWORD line'));
+  return ContentService.createTextOutput('Roll & Speak sheet script is running (version 12 – word banks + AI relay + assignments + answers + voice recordings + student passwords + all-work report + saved answers + teacher feedback). Password set: ' + (ready ? 'YES' : 'NO - change the SECRET line') + '. Teacher password set: ' + (tReady ? 'YES' : 'NO - change the TEACHER_PASSWORD line'));
 }
 
 // Stops text that starts with = + - @ from being treated as a formula.

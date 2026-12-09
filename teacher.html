@@ -218,7 +218,7 @@ async function loadResults(c) {
   try { const j = await workerCall({ type: "asg_report", id: "ALL:" + c });
     if (!(j.version >= 10)) throw new Error("OLD_SCRIPT");
     R.v = j.version;
-    R.data[c] = { results: j.results || [], voices: j.voices || [], at: new Date() };
+    R.data[c] = { results: j.results || [], voices: j.voices || [], feedback: j.feedback || [], at: new Date() };
   } catch (e) { R.err = e.message; }
   R.busy = false; render();
 }
@@ -296,7 +296,7 @@ function gridHTML(c, rows) {
     ${Ls.map(({ r, L }) => `<tr><td class="sticky">${esc(r.name)}</td>${other.map(it => cell(r, L, null, it)).join("")}</tr>`).join("")}
     <tr class="avg"><td class="sticky"><b>Class average</b></td>${other.map(avg).join("")}</tr></tbody></table></div></details>` : ""}`;
 }
-function resultsHTML() {
+function resultsHTML(kind) {
   const c = st.tcls;
   const head = `<div class="classes">${CLASSES.map(x => `<button class="cls ${c === x ? "on" : ""}" data-tcls="${x}">${x}</button>`).join("")}</div>`;
   if (!R.tpass) return head + `<section class="card" style="max-width:560px"><h2>Teacher password</h2>
@@ -312,11 +312,93 @@ function resultsHTML() {
     const rows = studentRows(c), who = rows.find(r => r.key === R.who);
     body = `<p class="note">Updated ${d.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · <button data-rload="1">↻ Refresh</button> <button data-tpassreset="1">Change teacher password</button></p>
     ${R.v < 11 ? `<p class="note" style="color:var(--red)">Your Apps Script is version ${R.v}. Paste the new sheet script (version 11) and deploy a new version, so students' answers come back after they log out (on any device) and you can see their answers here.</p>` : ""}
-    ${gridHTML(c, rows)}${who ? detailHTML(who) : ""}`;
+    ${kind === "feedback" ? feedbackHTML(c, rows) : gridHTML(c, rows) + (who ? detailHTML(who) : "")}`;
   }
+  if (kind === "feedback") return head + `<section class="card"><h2>💬 Feedback – ${esc(c)}</h2>${body}</section>`;
   return head + `<section class="card"><h2>Student results – ${esc(c)}</h2>
   <p class="note">Homework tasks for each student, with the score for every part (newest try). Scores come from the student pages; recordings are in each student\'s details.</p>${body}</section>`;
 }
+// ---- 💬 Feedback: the teacher writes to one student or the whole class; students read it on their home page ----
+// Saved in the Google Sheet, tab "Feedback" (sheet script version 12). "Notes for next lesson" are only for you.
+const FB_LEVELS = [["excellent", "⭐ Excellent"], ["good", "👍 Good"], ["ok", "🙂 OK"], ["work", "⚠️ Needs more work"]];
+const FB_AREAS = ["Pronunciation", "Vocabulary", "Grammar", "Fluency", "Ideas & organisation", "Listening", "Reading", "Writing", "Homework on time", "Effort in class"];
+const F = { to: "", about: "General", msg: "", busy: false, edit: "", filter: "" };
+const lvlName = k => (FB_LEVELS.find(x => x[0] === k) || [k, ""])[1];
+const fbAll = c => ((R.data[c] || {}).feedback || []).slice().sort((a, b) => b.t.localeCompare(a.t));
+const fbFor = (c, name) => fbAll(c).filter(f => f.kind === "class" || (f.kind === "student" && nm(f.name) === nm(name)));
+const fday = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function fbCard(f, small) {
+  return `<div class="fbc ${f.kind}"><div class="fbh"><b>${f.kind === "class" ? "📣 To the whole class" : f.kind === "plan" ? "📝 My notes for the next lesson" : esc(f.name)}</b> <span class="note">· ${esc(f.about || "General")} · ${fday(f.t)}${f.kind === "student" ? (f.read ? " · 👀 read " + fday(f.read) : " · not read yet") : ""}</span>
+    ${f.level ? `<span class="pill lv-${esc(f.level)}">${esc(lvlName(f.level))}</span>` : ""}</div>
+    ${f.good ? `<p><b>${f.kind === "plan" ? "" : "✅ Well done: "}</b>${esc(f.good).replace(/\n/g, "<br>")}</p>` : ""}${f.improve ? `<p><b>🎯 To improve:</b> ${esc(f.improve).replace(/\n/g, "<br>")}</p>` : ""}
+    ${f.areas && f.areas.length ? `<p class="fbareas">${f.areas.map(a => `<span class="chipx">${esc(a)}</span>`).join("")}</p>` : ""}
+    ${small ? "" : `<div class="inline"><button data-fbedit="${esc(f.id)}">Edit</button><button class="del" data-fbdel="${esc(f.id)}">Delete</button></div>`}</div>`;
+}
+function fbAbouts(c) { return ["General", ...[...st.data[c].tasks].sort((a, b) => (b.due || "").localeCompare(a.due || "")).map(t => t.title)]; }
+function feedbackHTML(c, rows) {
+  if (R.v < 12) return `<p class="note" style="color:var(--red)">Feedback needs the new sheet script (version 12). Paste <b>setup/sheet-script.gs</b> into Apps Script (keep your SECRET and TEACHER_PASSWORD on lines 4 and 5), then Deploy → Manage deployments → ✏️ → New version → Deploy, and press ↻ Refresh.</p><div class="inline"><button data-rload="1">↻ Refresh</button></div>`;
+  const all = fbAll(c), names = rows.filter(r => r.id).map(r => r.name), ed = F.edit ? all.find(f => f.id === F.edit) : null;
+  const to = ed ? (ed.kind === "student" ? ed.name : ed.kind === "class" ? "*" : "plan") : F.to || names[0] || "*";
+  const about = ed ? ed.about : F.about, v = ed || {};
+  const form = `<form class="form" id="fFb"><div class="grid2"><label>To<select id="fbTo">${[["*", "📣 The whole class"], ...names.map(n => [n, n]), ["plan", "📝 My notes for the next lesson (students don't see)"]].map(([k, l]) => `<option value="${esc(k)}" ${k === to ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+    <label>About<select id="fbAbout">${fbAbouts(c).map(a => `<option ${a === about ? "selected" : ""}>${esc(a)}</option>`).join("")}</select></label></div>
+    <div class="fblv">${FB_LEVELS.map(([k, l]) => `<label class="pkc"><input type="radio" name="fblv" value="${k}" ${v.level === k ? "checked" : ""}><span>${l}</span></label>`).join("")}<label class="pkc"><input type="radio" name="fblv" value="" ${!v.level ? "checked" : ""}><span>No level</span></label></div>
+    <textarea id="fbGood" rows="3" placeholder="✅ Well done – what went well (e.g. You used 3 phrasal verbs correctly in your Part 2 answer)">${esc(v.good || "")}</textarea>
+    <textarea id="fbImprove" rows="3" placeholder="🎯 To improve – what to work on next (e.g. Say the /θ/ sound in 'think' – practise it in Pronunciation)">${esc(v.improve || "")}</textarea>
+    <div><p class="note" style="margin:0 0 4px">Areas to work on (for the class overview):</p><div class="pkchips">${FB_AREAS.map(a => `<label class="pkc"><input type="checkbox" class="fbArea" value="${esc(a)}" ${(v.areas || []).includes(a) ? "checked" : ""}><span>${esc(a)}</span></label>`).join("")}</div></div>
+    <div class="inline"><button class="pri" type="submit" ${F.busy ? "disabled" : ""}>${ed ? "Save changes" : "Send feedback"}</button>${ed ? `<button type="button" data-fbcancel="1">Cancel</button>` : `<button type="submit" data-next="1" ${F.busy ? "disabled" : ""}>Send and go to the next student ›</button>`}<span class="note">${esc(F.msg)}</span></div></form>`;
+  // ---- class overview ----
+  const filt = F.filter, latest = {};
+  all.filter(f => f.kind === "student" && (!filt || f.about === filt)).forEach(f => { const k = nm(f.name); if (!latest[k]) latest[k] = f; });
+  const lv = FB_LEVELS.map(([k, l]) => [l, Object.values(latest).filter(f => f.level === k).length, k]);
+  const max = Math.max(1, ...lv.map(x => x[1]));
+  const areas = {}; Object.values(latest).forEach(f => (f.areas || []).forEach(a => areas[a] = (areas[a] || 0) + 1));
+  const A = Object.entries(areas).sort((a, b) => b[1] - a[1]);
+  const L = rows.map(r => ({ r, L: latestBy(r.res) })), { cols } = taskColumns(c);
+  const hard = cols.flatMap(({ t, items }) => items.map(it => { const xs = L.map(({ L }) => scoreOf(L, it.item)).filter(Boolean); return xs.length ? { t, it, n: xs.length, p: Math.round(100 * xs.reduce((a, x) => a + x.score / x.total, 0) / xs.length) } : null }))
+    .filter(Boolean).sort((a, b) => a.p - b.p).slice(0, 6);
+  const plans = all.filter(f => f.kind === "plan"), msgs = all.filter(f => f.kind === "class");
+  const noFb = rows.filter(r => r.id && !latest[r.key]);
+  const overview = `<h3 style="margin-top:22px">📊 Class overview</h3>
+   <div class="inline"><span class="note">Show feedback about:</span><select id="fbFilter"><option value="">Everything (newest for each student)</option>${fbAbouts(c).map(a => `<option ${a === filt ? "selected" : ""}>${esc(a)}</option>`).join("")}</select></div>
+   <div class="fbgrid"><div class="fbbox"><h4>Levels (${Object.keys(latest).length} of ${rows.filter(r => r.id).length} students)</h4>${lv.map(([l, n, k]) => `<div class="bar"><span>${esc(l)}</span><i class="lv-${k}" style="width:${Math.round(100 * n / max)}%"></i><b>${n}</b></div>`).join("")}</div>
+   <div class="fbbox"><h4>Areas to work on</h4>${A.length ? A.map(([a, n]) => `<div class="bar"><span>${esc(a)}</span><i style="width:${Math.round(100 * n / A[0][1])}%"></i><b>${n}</b></div>`).join("") : `<p class="note">Tick areas when you write feedback and they add up here.</p>`}</div>
+   <div class="fbbox"><h4>Hardest homework parts</h4>${hard.length ? `<ol>${hard.map(h => `<li><b>${h.p}%</b> ${esc(h.it.label)} <span class="note">(${esc(h.t.title)}, ${h.n} done)</span></li>`).join("")}</ol>` : `<p class="note">No homework scores yet.</p>`}</div></div>
+   ${noFb.length ? `<p class="note">No feedback yet${filt ? " about this" : ""}: ${noFb.map(r => `<button class="linkish" data-fbwrite="${esc(r.name)}">${esc(r.name)}</button>`).join(", ")}</p>` : ""}
+   <div class="scroll"><table><thead><tr><th>Student</th><th>Level</th><th>Well done</th><th>To improve</th><th>Areas</th><th>When</th></tr></thead><tbody>
+   ${rows.filter(r => r.id).map(r => { const f = latest[r.key]; return `<tr><td><button class="linkish" data-fbwrite="${esc(r.name)}">${esc(r.name)}</button></td>${f ? `<td><span class="pill lv-${esc(f.level)}">${esc(lvlName(f.level) || "–")}</span></td><td>${esc(f.good)}</td><td>${esc(f.improve)}</td><td>${esc((f.areas || []).join(", "))}</td><td class="note">${fday(f.t)}${f.read ? "<br>👀 read" : ""}</td>` : `<td colspan="5" class="note">No feedback yet</td>`}</tr>` }).join("")}</tbody></table></div>
+   <h3 style="margin-top:22px">📝 My notes for the next lesson</h3><p class="note">Choose "My notes for the next lesson" in <b>To</b> above to add one. Students never see these.</p>${plans.length ? plans.map(f => fbCard(f)).join("") : `<p class="note">No notes yet.</p>`}
+   <h3 style="margin-top:22px">📣 Messages to the whole class</h3>${msgs.length ? msgs.map(f => fbCard(f)).join("") : `<p class="note">None yet.</p>`}
+   <details style="margin-top:14px"><summary>All feedback to students (${all.filter(f => f.kind === "student").length})</summary>${all.filter(f => f.kind === "student").map(f => fbCard(f)).join("")}</details>`;
+  return `<p class="note">Write feedback to one student or the whole class. Students see it on their home page under <b>💬 Feedback from your teacher</b>, and you see when they have read it.</p>
+   <section class="card" id="fbForm" style="margin:10px 0;background:var(--paper)"><h3 style="margin-top:0">${ed ? "✏️ Edit feedback" : "✍️ Write feedback"}</h3>${form}</section>${overview}`;
+}
+async function fbSend(next) {
+  const c = st.tcls, to = $("#fbTo").value, ed = F.edit ? fbAll(c).find(f => f.id === F.edit) : null;
+  const fb = { id: ed ? ed.id : "", cls: c, name: to === "*" || to === "plan" ? (to === "*" ? "*" : "") : to, kind: to === "*" ? "class" : to === "plan" ? "plan" : "student",
+    about: $("#fbAbout").value, level: (document.querySelector("input[name=fblv]:checked") || {}).value || "",
+    good: $("#fbGood").value.trim(), improve: $("#fbImprove").value.trim(), areas: [...document.querySelectorAll(".fbArea:checked")].map(x => x.value) };
+  if (!fb.good && !fb.improve) { F.msg = "Write something in Well done or To improve first."; render(); return }
+  F.busy = true; F.msg = "Sending…"; render();
+  try { const j = await workerCall({ type: "asg_save", fb }); const d = R.data[c]; d.feedback = (d.feedback || []).filter(f => f.id !== j.id);
+    d.feedback.push({ ...fb, id: j.id, t: ed ? ed.t : new Date().toISOString(), read: ed ? ed.read : "" });
+    F.msg = "✓ Sent" + (fb.kind === "student" ? " to " + fb.name : ""); F.edit = ""; F.about = fb.about;
+    if (next && fb.kind === "student") { const names = studentRows(c).filter(r => r.id).map(r => r.name), k = names.indexOf(fb.name); F.to = names[k + 1] || names[0]; } else F.to = to;
+  } catch (e) { F.msg = "Could not send: " + e.message; }
+  F.busy = false; render(); if (next) $("#fbGood")?.focus();
+}
+document.addEventListener("submit", e => { if (e.target.id !== "fFb") return; e.preventDefault(); e.stopImmediatePropagation(); fbSend(e.submitter && e.submitter.dataset.next) }, true);
+document.addEventListener("change", e => { if (!st.ready) return;
+  if (e.target.id === "fbFilter") { F.filter = e.target.value; render(); }
+  if (e.target.id === "fbTo") F.to = e.target.value;
+  if (e.target.id === "fbAbout") F.about = e.target.value; });
+document.addEventListener("click", async e => { const b = e.target.closest("button"); if (!b || !st.ready) return;
+  if (b.dataset.fbwrite) { st.ttab = "feedback"; F.to = b.dataset.fbwrite; F.edit = ""; F.msg = ""; render(); $("#fbForm")?.scrollIntoView({ behavior: "smooth", block: "start" }); $("#fbGood")?.focus(); return }
+  if (b.dataset.fbedit) { F.edit = b.dataset.fbedit; F.msg = ""; render(); $("#fbForm")?.scrollIntoView({ behavior: "smooth", block: "start" }); return }
+  if (b.dataset.fbcancel) { F.edit = ""; render(); return }
+  if (b.dataset.fbdel) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return }
+    try { await workerCall({ type: "asg_delete", fb: true, id: b.dataset.fbdel }); const d = R.data[st.tcls]; d.feedback = d.feedback.filter(f => f.id !== b.dataset.fbdel); render() } catch (err) { b.textContent = "Could not delete" } return }
+});
 // a student's saved answers for one lesson activity (from the student page), next to the right answers
 function lessonEx(item) { const m = String(item).match(/^lesson:(.+):(\d+)$/); if (!m) return null;
   for (const l of window.VOCAB_LESSONS || []) { if (l.parts) { const p = l.parts.find(p => l.id + "-" + p.id === m[1]); if (p) return p.exercises[+m[2]]; } else if (l.id === m[1]) return l.exercises[+m[2]]; } return null; }
@@ -345,11 +427,13 @@ function detailHTML(r) {
       const extra = (x.answers || []).filter(a => a.s === "Word Rush points").map(a => ` · ${esc(a.a)} points`).join("");
       return `<tr><td>${esc(x.label || x.item)}${answersHTML(x)}</td><td><b>${x.score} / ${x.total}</b>${x.best !== x && (x.best.score / x.best.total) > (x.score / x.total) ? ` <span class="note">(best ${x.best.score}/${x.best.total})</span>` : ""}${extra}</td><td>${x.tries}</td><td>${new Date(x.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td></tr>` }).join("")}</tbody></table>` : "" };
   const V = [...r.voices].sort((a, b) => b.t.localeCompare(a.t));
-  return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Pronunciation")}${sec("Speaking")}${sec("Other")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
+  const FB = fbFor(st.tcls, r.name);
+  const fbH = `<h3>💬 Feedback</h3>${FB.length ? FB.map(f => fbCard(f, true)).join("") : `<p class="note">No feedback yet.</p>`}<div class="inline"><button data-fbwrite="${esc(r.name)}" class="pri">✍️ Write feedback to ${esc(r.name.split(" ").pop())}</button></div>`;
+  return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${fbH}${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Pronunciation")}${sec("Speaking")}${sec("Other")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
    <h3>🎙️ Recordings (${V.length})</h3>${V.length ? `<table><tbody>${V.map(v => `<tr><td style="width:55%">${esc(v.text || v.item)}<div class="note">${esc(v.item)}${v.heard ? " · computer heard: “" + esc(v.heard.slice(0, 160)) + "”" : ""}</div></td><td>${new Date(v.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td><td>${R.play[v.id] ? `<audio controls autoplay src="${R.play[v.id]}"></audio>` : `<button data-rplay="${esc(v.id)}">▶ Play</button>`}</td></tr>`).join("")}</tbody></table>` : `<p class="note">No recordings yet.</p>`}</section>`;
 }
 document.addEventListener("click", async e => {
-  const b = e.target.closest("button"); if (!b || !st.ready || st.ttab !== "results") return;
+  const b = e.target.closest("button"); if (!b || !st.ready || !["results", "feedback"].includes(st.ttab)) return;
   if (b.dataset.rload) { delete R.data[st.tcls]; R.err = ""; loadResults(st.tcls); return }
   if (b.dataset.tpassreset) { R.tpass = ""; store.del("t-pass"); R.err = ""; R.data = {}; render(); return }
   if (b.dataset.rwho) { R.who = R.who === b.dataset.rwho ? "" : b.dataset.rwho; render(); const dd = document.getElementById("rdetail"); if (dd) dd.scrollIntoView({ behavior: "smooth", block: "start" }); return }
@@ -362,8 +446,8 @@ document.addEventListener("submit", e => { if (e.target.id !== "fTpass") return;
   R.tpass = $("#tpassIn").value.trim(); if (!R.tpass) return; store.set("t-pass", R.tpass); R.data = {}; R.err = ""; render() }, true);
 function render() {
   if (!st.ready) { $("#app").innerHTML = setupHTML(); return }
-  const tabs = `<div class="tabs">${[["class", "Classes and homework"], ["results", "Student results"], ["pages", "Student pages"]].map(([k, l]) => `<button data-ttab="${k}" class="${st.ttab === k ? "on" : ""}">${l}</button>`).join("")}<button data-signout="1">Sign out</button></div>`;
-  $("#app").innerHTML = tabs + (st.ttab === "class" ? classHTML() : st.ttab === "pages" ? pagesHTML() : st.ttab === "results" ? resultsHTML() : libEditor(st.ttab));
+  const tabs = `<div class="tabs">${[["class", "Classes and homework"], ["results", "Student results"], ["feedback", "💬 Feedback"], ["pages", "Student pages"]].map(([k, l]) => `<button data-ttab="${k}" class="${st.ttab === k ? "on" : ""}">${l}</button>`).join("")}<button data-signout="1">Sign out</button></div>`;
+  $("#app").innerHTML = tabs + (st.ttab === "class" ? classHTML() : st.ttab === "pages" ? pagesHTML() : st.ttab === "results" ? resultsHTML() : st.ttab === "feedback" ? resultsHTML("feedback") : libEditor(st.ttab));
 }
 ui.rerender = render;
 
