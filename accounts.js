@@ -51,4 +51,6 @@ window.LESSON_ACCOUNTS = [
   {user:"phamthanhhien", name:"Phạm Thanh Hiền", cls:"L20", hash:"8cc03339d31fc2ca84ca3c4343605bab45582f58d8203407484704b77d63d38e"},
   {user:"nguyenthihuonggiang", name:"Nguyễn Thị Hương Giang", cls:"L20", hash:"d78388a07cccef93095be8604dc4e272d2c740adb89eb49fbaecaaa962ff3f64"},
   {user:"ngonhatminh20", name:"Ngô Nhật Minh", cls:"L20", hash:"1d837528793e183c8dc08e06a8461bdc2ef29d5b5ed8b7bfe02921118b017e54"},
+  {user:"laidobaonguyen", name:"Lại Đỗ Bảo Nguyên", cls:"L20", hash:"64852b532bbe9524417e3ec5a30ec6d7a76468a04dd14962e2ca9a3ab7d5d854"},
+  {user:"trancaophong", name:"Trần Cao Phong", cls:"L20", hash:"b5a9c01c8752dc672f41a44ea55fc4a0585dd4dfc15044d76e8db03daa18ee4d"},
 ];
