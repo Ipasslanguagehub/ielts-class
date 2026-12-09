@@ -356,10 +356,12 @@ const lvlName = k => (FB_LEVELS.find(x => x[0] === k) || [k, ""])[1];
 const fbAll = c => ((R.data[c] || {}).feedback || []).slice().sort((a, b) => b.t.localeCompare(a.t));
 const fbFor = (c, name) => fbAll(c).filter(f => f.kind === "class" || (f.kind === "student" && nm(f.name) === nm(name)));
 const fday = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+// Feedback is one text (saved in "good"); older feedback had Well done + To improve, shown together.
+const fbText = f => [f.good, f.improve ? (f.good ? "To improve: " : "") + f.improve : ""].filter(Boolean).join("\n");
 function fbCard(f, small) {
   return `<div class="fbc ${f.kind}"><div class="fbh"><b>${f.kind === "class" ? "📣 To the whole class" : f.kind === "plan" ? "📝 My notes for the next lesson" : esc(f.name)}</b> <span class="note">· ${esc(f.about || "General")} · ${fday(f.t)}${f.kind === "student" ? (f.read ? " · 👀 read " + fday(f.read) : " · not read yet") : ""}</span>
     ${f.level ? `<span class="pill lv-${esc(f.level)}">${esc(lvlName(f.level))}</span>` : ""}</div>
-    ${f.good ? `<p><b>${f.kind === "plan" ? "" : "✅ Well done: "}</b>${esc(f.good).replace(/\n/g, "<br>")}</p>` : ""}${f.improve ? `<p><b>🎯 To improve:</b> ${esc(f.improve).replace(/\n/g, "<br>")}</p>` : ""}
+    <p>${esc(fbText(f)).replace(/\n/g, "<br>")}</p>
     ${f.areas && f.areas.length ? `<p class="fbareas">${f.areas.map(a => `<span class="chipx">${esc(a)}</span>`).join("")}</p>` : ""}
     ${small ? "" : `<div class="inline"><button data-fbedit="${esc(f.id)}">Edit</button><button class="del" data-fbdel="${esc(f.id)}">Delete</button></div>`}</div>`;
 }
@@ -372,8 +374,7 @@ function feedbackHTML(c, rows) {
   const form = `<form class="form" id="fFb"><div class="grid2"><label>To<select id="fbTo">${[["*", "📣 The whole class"], ...names.map(n => [n, n]), ["plan", "📝 My notes for the next lesson (students don't see)"]].map(([k, l]) => `<option value="${esc(k)}" ${k === to ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
     <label>About<select id="fbAbout">${fbAbouts(c).map(a => `<option ${a === about ? "selected" : ""}>${esc(a)}</option>`).join("")}</select></label></div>
     <div class="fblv">${FB_LEVELS.map(([k, l]) => `<label class="pkc"><input type="radio" name="fblv" value="${k}" ${v.level === k ? "checked" : ""}><span>${l}</span></label>`).join("")}<label class="pkc"><input type="radio" name="fblv" value="" ${!v.level ? "checked" : ""}><span>No level</span></label></div>
-    <textarea id="fbGood" rows="3" placeholder="✅ Well done – what went well (e.g. You used 3 phrasal verbs correctly in your Part 2 answer)">${esc(v.good || "")}</textarea>
-    <textarea id="fbImprove" rows="3" placeholder="🎯 To improve – what to work on next (e.g. Say the /θ/ sound in 'think' – practise it in Pronunciation)">${esc(v.improve || "")}</textarea>
+    <textarea id="fbGood" rows="5" placeholder="Your feedback – what went well and what to work on next (e.g. You used 3 phrasal verbs correctly. Next: say the /θ/ sound in 'think' – practise it in Pronunciation.)">${esc(v.id ? fbText(v) : "")}</textarea>
     <div><p class="note" style="margin:0 0 4px">Areas to work on (for the class overview):</p><div class="pkchips">${FB_AREAS.map(a => `<label class="pkc"><input type="checkbox" class="fbArea" value="${esc(a)}" ${(v.areas || []).includes(a) ? "checked" : ""}><span>${esc(a)}</span></label>`).join("")}</div></div>
     <div class="inline"><button class="pri" type="submit" ${F.busy ? "disabled" : ""}>${ed ? "Save changes" : "Send feedback"}</button>${ed ? `<button type="button" data-fbcancel="1">Cancel</button>` : `<button type="submit" data-next="1" ${F.busy ? "disabled" : ""}>Send and go to the next student ›</button>`}<span class="note">${esc(F.msg)}</span></div></form>`;
   // ---- class overview ----
@@ -394,8 +395,8 @@ function feedbackHTML(c, rows) {
    <div class="fbbox"><h4>Areas to work on</h4>${A.length ? A.map(([a, n]) => `<div class="bar"><span>${esc(a)}</span><i style="width:${Math.round(100 * n / A[0][1])}%"></i><b>${n}</b></div>`).join("") : `<p class="note">Tick areas when you write feedback and they add up here.</p>`}</div>
    <div class="fbbox"><h4>Hardest homework parts</h4>${hard.length ? `<ol>${hard.map(h => `<li><b>${h.p}%</b> ${esc(h.it.label)} <span class="note">(${esc(h.t.title)}, ${h.n} done)</span></li>`).join("")}</ol>` : `<p class="note">No homework scores yet.</p>`}</div></div>
    ${noFb.length ? `<p class="note">No feedback yet${filt ? " about this" : ""}: ${noFb.map(r => `<button class="linkish" data-fbwrite="${esc(r.name)}">${esc(r.name)}</button>`).join(", ")}</p>` : ""}
-   <div class="scroll"><table><thead><tr><th>Student</th><th>Level</th><th>Well done</th><th>To improve</th><th>Areas</th><th>When</th></tr></thead><tbody>
-   ${rows.filter(r => r.id).map(r => { const f = latest[r.key]; return `<tr><td><button class="linkish" data-fbwrite="${esc(r.name)}">${esc(r.name)}</button></td>${f ? `<td><span class="pill lv-${esc(f.level)}">${esc(lvlName(f.level) || "–")}</span></td><td>${esc(f.good)}</td><td>${esc(f.improve)}</td><td>${esc((f.areas || []).join(", "))}</td><td class="note">${fday(f.t)}${f.read ? "<br>👀 read" : ""}</td>` : `<td colspan="5" class="note">No feedback yet</td>`}</tr>` }).join("")}</tbody></table></div>
+   <div class="scroll"><table><thead><tr><th>Student</th><th>Level</th><th>Feedback</th><th>Areas</th><th>When</th></tr></thead><tbody>
+   ${rows.filter(r => r.id).map(r => { const f = latest[r.key]; return `<tr><td><button class="linkish" data-fbwrite="${esc(r.name)}">${esc(r.name)}</button></td>${f ? `<td><span class="pill lv-${esc(f.level)}">${esc(lvlName(f.level) || "–")}</span></td><td>${esc(fbText(f)).replace(/\n/g, "<br>")}</td><td>${esc((f.areas || []).join(", "))}</td><td class="note">${fday(f.t)}${f.read ? "<br>👀 read" : ""}</td>` : `<td colspan="4" class="note">No feedback yet</td>`}</tr>` }).join("")}</tbody></table></div>
    <h3 style="margin-top:22px">📝 My notes for the next lesson</h3><p class="note">Choose "My notes for the next lesson" in <b>To</b> above to add one. Students never see these.</p>${plans.length ? plans.map(f => fbCard(f)).join("") : `<p class="note">No notes yet.</p>`}
    <h3 style="margin-top:22px">📣 Messages to the whole class</h3>${msgs.length ? msgs.map(f => fbCard(f)).join("") : `<p class="note">None yet.</p>`}
    <details style="margin-top:14px"><summary>All feedback to students (${all.filter(f => f.kind === "student").length})</summary>${all.filter(f => f.kind === "student").map(f => fbCard(f)).join("")}</details>`;
@@ -406,8 +407,8 @@ async function fbSend(next) {
   const c = st.tcls, to = $("#fbTo").value, ed = F.edit ? fbAll(c).find(f => f.id === F.edit) : null;
   const fb = { id: ed ? ed.id : "", cls: c, name: to === "*" || to === "plan" ? (to === "*" ? "*" : "") : to, kind: to === "*" ? "class" : to === "plan" ? "plan" : "student",
     about: $("#fbAbout").value, level: (document.querySelector("input[name=fblv]:checked") || {}).value || "",
-    good: $("#fbGood").value.trim(), improve: $("#fbImprove").value.trim(), areas: [...document.querySelectorAll(".fbArea:checked")].map(x => x.value) };
-  if (!fb.good && !fb.improve) { F.msg = "Write something in Well done or To improve first."; render(); return }
+    good: $("#fbGood").value.trim(), improve: "", areas: [...document.querySelectorAll(".fbArea:checked")].map(x => x.value) };
+  if (!fb.good) { F.msg = "Write your feedback first."; render(); return }
   F.busy = true; F.msg = "Sending…"; render();
   try { const j = await workerCall({ type: "asg_save", fb }); const d = R.data[c]; d.feedback = (d.feedback || []).filter(f => f.id !== j.id);
     d.feedback.push({ ...fb, id: j.id, t: ed ? ed.t : new Date().toISOString(), read: ed ? ed.read : "" });
@@ -454,7 +455,7 @@ function recCard(r, v) {
   <div class="rc-col rc-ai"><h4>✨ AI feedback</h4><div class="rc-aibody">${aiHTML(v)}</div></div>
   <div class="rc-col"><h4>✍️ Your feedback</h4>${mine.map(f => fbCard(f, true)).join("")}
     <form class="form fRec" data-id="${esc(v.id)}" data-name="${esc(r.name)}"><div class="fblv">${FB_LEVELS.map(([k, l]) => `<label class="pkc"><input type="radio" name="lv_${esc(v.id)}" value="${k}" ${lv === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
-    <textarea name="good" rows="3" placeholder="✅ Well done…">${esc(dr.good || "")}</textarea><textarea name="improve" rows="3" placeholder="🎯 To improve…">${esc(dr.improve || "")}</textarea>
+    <textarea name="good" rows="7" placeholder="Your feedback – what went well and what to work on next…">${esc(dr.good || "")}</textarea>
     <div class="inline"><button type="button" data-useai="${esc(v.id)}">⬅ Use AI points</button><button class="pri" type="submit">${mine.length ? "Send more feedback" : "Send to student"}</button><span class="note rc-msg"></span></div></form></div></div></div>`;
 }
 async function aiFeedback(id, btn) {
@@ -505,14 +506,14 @@ document.addEventListener("click", e => { const b = e.target.closest("button"); 
   if (b.dataset.aifb) { b.disabled = true; aiFeedback(b.dataset.aifb, b); return }
   if (b.dataset.useai) { const id = b.dataset.useai, v = (R.data[st.tcls].voices || []).find(x => x.id === id), a = v && aiOf(v), f = b.closest(".fRec"); if (!a || a.error) { f.querySelector(".rc-msg").textContent = "Press ✨ AI feedback first."; return }
     const add = (el, list) => { const t = list.filter(Boolean).map(x => "• " + x).join("\n"); if (t) el.value = el.value.trim() ? el.value.trim() + "\n" + t : t; el.dispatchEvent(new Event("input", { bubbles: true })) };
-    add(f.good, a.good || []); add(f.improve, [...(a.improve || []), ...(a.errors || []).map(x => `“${x.said}” → “${x.better}”`)]);
+    add(f.good, [...(a.good || []), ...(a.improve || []), ...(a.errors || []).map(x => `“${x.said}” → “${x.better}”`)]);
     const bands = { 7: "excellent", 6: "good", 5: "ok" }, n = parseFloat(a.band); if (n && !f.querySelector("input[type=radio]:checked")) { const k = n >= 7 ? "excellent" : n >= 6 ? "good" : n >= 5 ? "ok" : "work"; const rb = f.querySelector(`input[value=${k}]`); if (rb) { rb.checked = true; rb.dispatchEvent(new Event("change", { bubbles: true })) } }
     f.good.focus(); return }
 });
 document.addEventListener("submit", async e => { const f = e.target; if (!f.classList || !f.classList.contains("fRec")) return; e.preventDefault(); e.stopImmediatePropagation();
   const c = st.tcls, v = (R.data[c].voices || []).find(x => x.id === f.dataset.id), msg = f.querySelector(".rc-msg");
-  const fb = { id: "", cls: c, name: f.dataset.name, kind: "student", about: recAbout(v), level: (f.querySelector("input[type=radio]:checked") || {}).value || "", good: f.good.value.trim(), improve: f.improve.value.trim(), areas: [] };
-  if (!fb.good && !fb.improve) { msg.textContent = "Write something first."; return }
+  const fb = { id: "", cls: c, name: f.dataset.name, kind: "student", about: recAbout(v), level: (f.querySelector("input[type=radio]:checked") || {}).value || "", good: f.good.value.trim(), improve: "", areas: [] };
+  if (!fb.good) { msg.textContent = "Write your feedback first."; return }
   if (R.v < 12) { msg.textContent = "Needs the new sheet script (see the Feedback tab)."; return }
   msg.textContent = "Sending…";
   try { const j = await workerCall({ type: "asg_save", fb }); R.data[c].feedback.push({ ...fb, id: j.id, t: new Date().toISOString(), read: "" }); delete R.drafts[f.dataset.id]; render(); }

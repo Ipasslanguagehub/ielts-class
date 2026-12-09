@@ -53,7 +53,7 @@ function fbHTML() {
   const L = st.fb || []; if (!L.length) return "";
   const S = seenSet(), day = t => new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const card = f => `<div class="fbc ${f.kind}"><div class="fbh">${S.has(f.id) ? "" : `<span class="badge todo">New</span>`}<b>${f.kind === "class" ? "📣 To the whole class" : "💬 To you"}</b> <span class="note">· ${esc(f.about || "General")} · ${day(f.t)}</span>${f.level ? `<span class="pill lv-${esc(f.level)}">${esc(FB_LV[f.level] || f.level)}</span>` : ""}</div>
-    ${f.good ? `<p><b>✅ Well done:</b> ${esc(f.good).replace(/\n/g, "<br>")}</p>` : ""}${f.improve ? `<p><b>🎯 To improve:</b> ${esc(f.improve).replace(/\n/g, "<br>")}</p>` : ""}
+    <p>${esc([f.good, f.improve ? (f.good ? "To improve: " : "") + f.improve : ""].filter(Boolean).join("\n")).replace(/\n/g, "<br>")}</p>
     ${f.areas && f.areas.length ? `<p>${f.areas.map(a => `<span class="chipx">${esc(a)}</span>`).join("")}</p>` : ""}</div>`;
   return `<h2 style="margin-top:22px">💬 Feedback from your teacher</h2>${L.slice(0, 3).map(card).join("")}${L.length > 3 ? `<details><summary>Older feedback (${L.length - 3})</summary>${L.slice(3).map(card).join("")}</details>` : ""}`;
 }
