@@ -296,7 +296,7 @@ async function askGemini(env, prompt, cors, extraParts = []) {
   for (let i = 0; i < plan.length; i++) {
     const model = plan[i];
     if (i > 0) {
-      if (last.status !== 500 && last.status !== 503 && last.status !== 0) break;   // only try again when Google was busy
+      if (last.status !== 500 && last.status !== 503 && last.status !== 0 && !last.unreadable) break;   // only try again when Google was busy or the reply could not be read
       if (plan[i - 1] === model) await sleep(1500);
     }
     let r;
@@ -307,15 +307,18 @@ async function askGemini(env, prompt, cors, extraParts = []) {
       continue;
     }
     if (r.ok) {
-      const data = await r.json();
-      const text = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
-      try {
-        const clean = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-        return json(JSON.parse(clean), 200, cors);
-      } catch {
-        last = { status: 200, detail: `${model}: could not read AI answer` };
-        continue;
-      }
+      const data = await r.json().catch(() => ({}));
+      const cand = data.candidates?.[0] || {};
+      // the AI's reply (thinking notes left out); sometimes wrapped in ```json fences or with text around it
+      const text = (cand.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("").trim();
+      const tries = [text, text.replace(/^```(?:json)?\s*|\s*```$/g, ""), text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)];
+      let parsed = null;
+      for (const t of tries) { try { const v = JSON.parse(t); parsed = Array.isArray(v) ? v[0] : v; if (parsed && typeof parsed === "object") break; parsed = null; } catch {} }
+      if (parsed) return json(parsed, 200, cors);
+      const why = !text ? `empty reply (finishReason ${cand.finishReason || "none"}${data.promptFeedback?.blockReason ? ", blocked: " + data.promptFeedback.blockReason : ""})`
+        : `reply was not complete (finishReason ${cand.finishReason || "?"}): ${text.slice(0, 120)}`;
+      last = { status: 200, detail: `${model}: ${why}`, unreadable: true };
+      continue;
     }
     const errText = await r.text();
     last = { status: r.status, detail: `${model}: ${errText.slice(0, 300)}` };
@@ -328,6 +331,7 @@ async function askGemini(env, prompt, cors, extraParts = []) {
       return json({ error: "Too many requests", kind: perDay ? "day" : "minute", retryAfter, detail: last.detail }, 429, cors);
     }
   }
+  if (last.unreadable) return json({ error: "AI reply unreadable", kind: "unreadable", detail: last.detail }, 502, cors);
   if (last.status === 400 || last.status === 404) return json({ error: "AI setup problem", status: last.status, detail: last.detail }, 502, cors);
   return json({ error: "AI busy", status: last.status, detail: last.detail }, 503, cors);
 }

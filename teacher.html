@@ -468,10 +468,19 @@ async function aiFeedback(id, btn) {
     try { audio = await toWav16k(R.blob[id]); } catch (e) { audio = ""; }
     say("✨ The AI is listening and writing feedback…");
     const sp = String(v.item).match(/^speak:p([12])/);
-    const r = await fetch(AI_BASE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "feedback", question: v.text || recLabel(v), part: sp ? +sp[1] : 0, answer: v.heard || "", audio, mime, secs: 60 }) });
-    let a = await r.json().catch(() => ({ error: "No answer from the AI (HTTP " + r.status + ")" }));
+    const ask = async au => { const r = await fetch(AI_BASE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "feedback", question: v.text || recLabel(v), part: sp ? +sp[1] : 0, answer: v.heard || "", audio: au, mime, secs: 60 }) });
+      return r.json().catch(() => ({ error: "no answer", detail: "HTTP " + r.status })); };
+    let a = await ask(audio);
+    // the AI could not analyse the recording itself: try once more from the computer's transcript (no pronunciation then)
+    if (a && a.error && audio && v.heard && a.kind !== "minute" && a.kind !== "day" && /unreadable|could not read|setup/i.test(a.error + " " + (a.detail || ""))) {
+      say("✨ The AI couldn't analyse the recording itself – trying again with what the computer heard…");
+      const b2 = await ask(""); if (b2 && !b2.error) { a = b2; a.old = (a.old ? a.old + " " : "") + "Based on the computer's transcript only (the AI couldn't analyse the recording itself), so there is no pronunciation feedback."; }
+    }
     if (a && !a.error && !a.fc && (a.upgraded || a.praise)) a = { good: [a.praise].filter(Boolean), improve: [...(a.changes || []).map(x => `“${x.from}” → “${x.to}” (${x.why})`), a.tip].filter(Boolean), transcript: a.transcript || "", old: "This is the older, shorter AI feedback. Paste the new Worker code into Cloudflare for full feedback with bands and pronunciation." };
-    if (a.error) { a = { error: a.kind === "minute" ? "The AI is busy – wait one minute and try again." : /day/i.test(a.kind || "") ? "Today's free AI requests are used up. Try again tomorrow." : "AI problem: " + (a.detail || a.error) }; }
+    if (a.error) { a = { error: a.kind === "minute" ? "The AI is busy – wait one minute and try again." : /day/i.test(a.kind || "") ? "Today's free AI requests are used up. Try again tomorrow."
+      : /unreadable|could not read/i.test(a.error + " " + (a.detail || "")) ? "The AI couldn't analyse this student's recording this time (its feedback came back incomplete). Press Try again. If it happens again, the recording may be very short, silent or noisy – write your feedback yourself."
+      : a.error === "Missing recording" ? "This recording has no sound the AI can use, and the computer heard nothing. Please write your feedback yourself."
+      : "The AI couldn't give feedback on this recording (" + (a.detail || a.error) + "). Press Try again later." }; }
     else { store.set("aifb_" + id, JSON.stringify(a)); v.ai = a; workerCall({ type: "asg_save", aifb: a, id }).catch(() => { }); }
     R.ai[id] = a.error ? null : a; if (box) box.innerHTML = a.error ? `<p class="note" style="color:var(--red)">${esc(a.error)}</p><button data-aifb="${esc(id)}">Try again</button>` : aiHTML(v);
   } catch (e) { say(`<span style="color:var(--red)">Could not get AI feedback: ${esc(e.message)}</span> <button data-aifb="${esc(id)}">Try again</button>`); }
