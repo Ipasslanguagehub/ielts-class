@@ -480,6 +480,7 @@ async function aiFeedback(id, btn) {
     if (a && !a.error && !a.fc && (a.upgraded || a.praise)) a = { good: [a.praise].filter(Boolean), improve: [...(a.changes || []).map(x => `“${x.from}” → “${x.to}” (${x.why})`), a.tip].filter(Boolean), transcript: a.transcript || "", old: "This is the older, shorter AI feedback. Paste the new Worker code into Cloudflare for full feedback with bands and pronunciation." };
     if (a.error) { a = { error: a.kind === "minute" ? "The AI is busy – wait one minute and try again." : /day/i.test(a.kind || "") ? "Today's free AI requests are used up. Try again tomorrow."
       : /unreadable|could not read/i.test(a.error + " " + (a.detail || "")) ? "The AI couldn't analyse this student's recording this time (its feedback came back incomplete). Press Try again. If it happens again, the recording may be very short, silent or noisy – write your feedback yourself."
+      : a.error === "AI busy" ? "Google's AI is very busy right now (it tried several times and other AI models too). Please wait a few minutes and press Try again."
       : a.error === "Missing recording" ? "This recording has no sound the AI can use, and the computer heard nothing. Please write your feedback yourself."
       : "The AI couldn't give feedback on this recording (" + (a.detail || a.error) + "). Press Try again later." }; }
     else { store.set("aifb_" + id, JSON.stringify(a)); v.ai = a; workerCall({ type: "asg_save", aifb: a, id }).catch(() => { }); }

@@ -11,7 +11,7 @@
 //   GEMINI_API_KEY  (Secret, required)  – your key from https://aistudio.google.com/apikey
 //   ALLOWED_ORIGIN  (Text, optional)    – e.g. https://ipasslanguagehub.github.io  (blocks other websites)
 //   MODEL           (Text, optional)    – defaults to gemini-flash-lite-latest (Flash-Lite: the biggest free daily limit, so more students can use the AI)
-//   BACKUP_MODEL    (Text, optional)    – a second model to try when the main one is busy; none by default (Flash's free limit is tiny)
+//   BACKUP_MODEL    (Text, optional)    – models to try when the main one is busy, comma-separated; default gemini-2.5-flash-lite,gemini-flash-latest
 //   SHEET_URL       (Secret, optional)  – your Google Apps Script web app link (saves student work to Google Sheets)
 //   SHEET_SECRET    (Secret, optional)  – the same password you typed in the Apps Script (SECRET = "...")
 //   ACCOUNTS_URL    (Text, optional)    – where accounts.js is; defaults to this lessons website
@@ -280,24 +280,27 @@ async function callGemini(env, model, reqBody) {
 
 async function askGemini(env, prompt, cors, extraParts = []) {
   // Flash-Lite only (it has by far the biggest free limit), so the whole class shares one big quota.
-  // Each call to Google counts as one request (even failed ones), so keep it small: at most 2 tries per click,
-  // and only try again when Google is busy (500/503).
+  // Each call to Google counts as one request (even failed ones): other models are only tried when Google is busy.
   // When the per-MINUTE limit is hit (many students clicking at once), tell the app to wait and try again
   // ("kind":"minute"), instead of saying the daily limit is used up.
   const main = (env.MODEL || "gemini-flash-lite-latest").trim();
-  const backup = (env.BACKUP_MODEL || "").trim();
+  // When Google says the model is overloaded (503 "high demand") or this model's per-minute limit is full, wait a little
+  // and try again, then move to other models (each has its own free limit): the stable Flash-Lite, then Flash.
+  const backups = (env.BACKUP_MODEL || "gemini-2.5-flash-lite,gemini-flash-latest").split(",").map(x => x.trim()).filter(x => x && x !== main);
   const reqBody = JSON.stringify({
     contents: [{ role: "user", parts: [{ text: prompt }, ...extraParts] }],
     generationConfig: { responseMimeType: "application/json", temperature: 0.7 },
   });
-  const plan = backup && backup !== main ? [main, main, backup] : [main, main];
+  const plan = [main, main, ...backups.flatMap(b => [b])];
+  const busy = l => l.status === 500 || l.status === 503 || l.status === 0 || l.unreadable || (l.status === 429 && !l.perDay);
 
   let last = { status: 0, detail: "" };
   for (let i = 0; i < plan.length; i++) {
     const model = plan[i];
     if (i > 0) {
-      if (last.status !== 500 && last.status !== 503 && last.status !== 0 && !last.unreadable) break;   // only try again when Google was busy or the reply could not be read
-      if (plan[i - 1] === model) await sleep(1500);
+      if (!busy(last)) break;   // only try again when Google was busy, a per-minute limit was hit, or the reply could not be read
+      if (last.status === 429 && plan[i - 1] === model) continue;   // per-minute limit: go straight to the next model
+      await sleep(plan[i - 1] === model ? 2500 : 800);
     }
     let r;
     try {
@@ -321,16 +324,18 @@ async function askGemini(env, prompt, cors, extraParts = []) {
       continue;
     }
     const errText = await r.text();
+    if (model !== main && (r.status === 400 || r.status === 404)) continue;   // a backup model this key can't use: keep the main model's answer
     last = { status: r.status, detail: `${model}: ${errText.slice(0, 300)}` };
     if (r.status === 401 || r.status === 403) return json({ error: "AI key problem", status: r.status, detail: last.detail }, 502, cors);
     if (r.status === 429) {
       // Google names the limit that was hit, e.g. "...PerDay..." or "...PerMinute...", and often a "retryDelay".
       const perDay = /per\s*day|PerDay|daily/i.test(errText) && !/PerMinute|per\s*minute/i.test(errText);
       const m = errText.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/);
-      const retryAfter = Math.min(60, Math.max(10, m ? Math.ceil(+m[1]) : 20));
-      return json({ error: "Too many requests", kind: perDay ? "day" : "minute", retryAfter, detail: last.detail }, 429, cors);
+      last.perDay = perDay; last.retryAfter = Math.min(60, Math.max(10, m ? Math.ceil(+m[1]) : 20)); last.limit = true;
+      if (perDay && model === main) last.perDay = false;   // the main model's daily limit is used up: the other models may still have theirs
     }
   }
+  if (last.limit) return json({ error: "Too many requests", kind: last.perDay ? "day" : "minute", retryAfter: last.retryAfter || 20, detail: last.detail }, 429, cors);
   if (last.unreadable) return json({ error: "AI reply unreadable", kind: "unreadable", detail: last.detail }, 502, cors);
   if (last.status === 400 || last.status === 404) return json({ error: "AI setup problem", status: last.status, detail: last.detail }, 502, cors);
   return json({ error: "AI busy", status: last.status, detail: last.detail }, 503, cors);
