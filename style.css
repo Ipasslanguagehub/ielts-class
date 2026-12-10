@@ -135,3 +135,5 @@ details.ans ol{margin:4px 0 6px;padding-left:22px;font-size:14.5px}
 .tp-marks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tp-marks:empty{display:none}.tp-marks button{min-height:34px;font-size:14px}
 .redo{margin-top:8px}
 .redobox{border:2px solid var(--red);margin-top:18px}
+table.grid td.fbtodo{background:#fff1c2;font-weight:700}
+table.grid td.fbtodo .linkish{font-weight:700;color:#8a5a00}

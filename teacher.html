@@ -309,13 +309,24 @@ function gridHTML(c, rows) {
   const { cols, other } = taskColumns(c);
   if (!cols.length) return `<p class="note">No homework yet. Assign homework in <b>Classes and homework</b> and it appears here as tasks.</p>`;
   const Ls = rows.map(r => ({ r, L: latestBy(r.res) }));
-  const cell = (r, L, t, it) => { if (!it) { const ok = r.id && st.data[c].done?.[t.id]?.[r.id]; return `<td class="g ${ok ? "hi" : "nd"}">${ok ? "✓" : "–"}</td>` }
+  // 💬 Feedback column after each speaking part: has the teacher given feedback on this student's recordings yet?
+  const isSpeak = it => /^speak:/.test(it.item) || (lessonEx(it.item) || {}).type === "speak";
+  const fbState = (r, t, it) => { const pre = it.item.replace(/\*$/, ""), V = r.voices.filter(v => it.item.endsWith("*") ? v.item.startsWith(pre) : v.item === it.item);
+    if (!V.length) return null; const F = fbAll(c).filter(f => (f.kind === "student" || f.kind === "redo") && nm(f.name) === nm(r.name));
+    const todo = V.filter(v => !F.some(f => f.about === recAbout(v) || f.about === t.title)); return { n: V.length, todo: todo.length, redo: F.some(f => f.kind === "redo" && V.some(v => f.about === recAbout(v))) }; };
+  const cell = (r, L, t, it) => { if (it && it.fbcol) { const x = fbState(r, t, it.of);
+      return !x ? `<td class="g nd" title="No recording yet">–</td>` : x.todo ? `<td class="g fbtodo"><button class="linkish" data-rwho="${esc(r.key)}" title="Open ${esc(r.name)}'s recordings">✍️ ${x.todo === x.n ? "To do" : x.todo + " to do"}</button></td>`
+        : `<td class="g hi" title="Feedback given on every recording">✓ ${x.redo ? "🔁" : "Given"}</td>` }
+    if (!it) { const ok = r.id && st.data[c].done?.[t.id]?.[r.id]; return `<td class="g ${ok ? "hi" : "nd"}">${ok ? "✓" : "–"}</td>` }
     const x = scoreOf(L, it.item); return `<td class="g ${pctClass(x)}" title="${esc(it.label)}">${x ? x.txt : "–"}</td>` };
-  const avg = it => { const xs = Ls.map(({ L }) => scoreOf(L, it.item)).filter(Boolean); if (!xs.length) return `<td class="g nd">0/${Ls.length}</td>`;
+  const avg = it => { if (it.fbcol) { const xs = Ls.map(({ r }) => fbState(r, it.t, it.of)).filter(Boolean), w = xs.filter(x => x.todo).length;
+      return `<td class="g ${w ? "fbtodo" : xs.length ? "hi" : "nd"}"><b>${w ? w + " waiting" : xs.length ? "All given" : "–"}</b><br><span class="note">${xs.length - w}/${xs.length} given</span></td>` }
+    const xs = Ls.map(({ L }) => scoreOf(L, it.item)).filter(Boolean); if (!xs.length) return `<td class="g nd">0/${Ls.length}</td>`;
     const p = Math.round(100 * xs.reduce((a, x) => a + x.score / x.total, 0) / xs.length); return `<td class="g ${p >= 80 ? "hi" : p >= 50 ? "mid" : "lo"}"><b>${p}%</b><br><span class="note">${xs.length}/${Ls.length} done</span></td>` };
-  const colsFlat = cols.flatMap(({ t, items }) => items.length ? items.map(it => ({ t, it })) : [{ t, it: null }]);
-  return `<p class="note">Each column is one part of a homework task. Green = 80% or more, yellow = 50–79%, red = under 50%, – = not done yet. The last row shows the class average – low numbers show the parts students find hardest. Press a name for details.</p>
-  <div class="scroll gridwrap"><table class="grid"><thead><tr><th rowspan="2" class="sticky">Student</th>${cols.map(({ t, items }) => `<th colspan="${Math.max(1, items.length)}" class="tk">${esc(t.title)}${t.due ? `<br><span class="note">due ${fmtDue(t)}</span>` : ""}</th>`).join("")}<th rowspan="2">Tasks done</th></tr>
+  const withFb = items => items.flatMap(it => isSpeak(it) ? [it, { fbcol: true, of: it, label: "💬 Feedback" }] : [it]);
+  const colsFlat = cols.flatMap(({ t, items }) => items.length ? withFb(items).map(it => ({ t, it: it.fbcol ? { ...it, t } : it })) : [{ t, it: null }]);
+  return `<p class="note">Each column is one part of a homework task. Green = 80% or more, yellow = 50–79%, red = under 50%, – = not done yet. <b>💬 Feedback</b> (after each speaking part): ✍️ To do = recordings still waiting for your feedback (press it to open them), ✓ Given = done. The last row shows the class average – low numbers show the parts students find hardest. Press a name for details.</p>
+  <div class="scroll gridwrap"><table class="grid"><thead><tr><th rowspan="2" class="sticky">Student</th>${cols.map(({ t, items }) => `<th colspan="${Math.max(1, withFb(items).length)}" class="tk">${esc(t.title)}${t.due ? `<br><span class="note">due ${fmtDue(t)}</span>` : ""}</th>`).join("")}<th rowspan="2">Tasks done</th></tr>
   <tr>${colsFlat.map(({ it }) => `<th class="ex">${it ? esc(it.label) : "(ticked by you)"}</th>`).join("")}</tr></thead><tbody>
   ${Ls.map(({ r, L }) => { const done = cols.filter(({ t, items }) => items.length ? items.every(it => scoreOf(L, it.item)) : r.id && st.data[c].done?.[t.id]?.[r.id]).length;
     return `<tr class="${r.key === R.who ? "sel" : ""}"><td class="sticky"><button class="linkish" data-rwho="${esc(r.key)}">${esc(r.name)}</button></td>${colsFlat.map(({ t, it }) => cell(r, L, t, it)).join("")}<td class="g ${done === cols.length ? "hi" : done ? "mid" : "nd"}"><b>${done}/${cols.length}</b></td></tr>` }).join("")}
