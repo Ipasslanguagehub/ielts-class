@@ -359,8 +359,8 @@ const fday = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "
 // Feedback is one text (saved in "good"); older feedback had Well done + To improve, shown together.
 const fbText = f => [f.good, f.improve ? (f.good ? "To improve: " : "") + f.improve : ""].filter(Boolean).join("\n");
 function fbCard(f, small) {
-  return `<div class="fbc ${f.kind}"><div class="fbh"><b>${f.kind === "class" ? "📣 To the whole class" : f.kind === "plan" ? "📝 My notes for the next lesson" : esc(f.name)}</b> <span class="note">· ${esc(f.about || "General")} · ${fday(f.t)}${f.kind === "student" ? (f.read ? " · 👀 read " + fday(f.read) : " · not read yet") : ""}</span>
-    ${f.level ? `<span class="pill lv-${esc(f.level)}">${esc(lvlName(f.level))}</span>` : ""}</div>
+  return `<div class="fbc ${f.kind}"><div class="fbh"><b>${f.kind === "class" ? "📣 To the whole class" : f.kind === "plan" ? "📝 My notes for the next lesson" : (f.kind === "redo" ? "🔁 Take it again – " : "") + esc(f.name)}</b> <span class="note">· ${esc(f.about || "General")} · ${fday(f.t)}${f.kind === "student" || f.kind === "redo" ? (f.read ? " · 👀 " + (f.kind === "redo" ? "opened " : "read ") + fday(f.read) : " · not read yet") : ""}</span>
+    ${f.level && f.kind !== "redo" ? `<span class="pill lv-${esc(f.level)}">${esc(lvlName(f.level))}</span>` : ""}</div>
     <p>${esc(fbText(f)).replace(/\n/g, "<br>")}</p>
     ${f.areas && f.areas.length ? `<p class="fbareas">${f.areas.map(a => `<span class="chipx">${esc(a)}</span>`).join("")}</p>` : ""}
     ${small ? "" : `<div class="inline"><button data-fbedit="${esc(f.id)}">Edit</button><button class="del" data-fbdel="${esc(f.id)}">Delete</button></div>`}</div>`;
@@ -451,20 +451,69 @@ function recCard(r, v) {
   const about = recAbout(v), mine = fbAll(st.tcls).filter(f => f.kind === "student" && nm(f.name) === nm(r.name) && f.about === about);
   const dr = R.drafts[v.id] || {}, lv = dr.level != null ? dr.level : (mine[0] || {}).level || "";
   return `<div class="reccard" data-rc="${esc(v.id)}"><div class="rc-head"><b>${esc(recLabel(v))}</b> <span class="note">· ${fday(v.t)}</span><div class="note">${esc(v.text || "")}</div></div>
-  <div class="rc-grid"><div class="rc-col"><h4>🎧 Listen</h4>${R.play[v.id] ? `<audio controls src="${R.play[v.id]}"></audio>` : `<button data-rplay="${esc(v.id)}">▶ Play</button>`}${v.heard ? `<p class="note">Computer heard: “${esc(v.heard.slice(0, 400))}”</p>` : ""}</div>
+  <div class="rc-listen">${R.play[v.id] ? tpHTML(v.id) : `<button class="pri" data-rplay="${esc(v.id)}">▶ Load and play the recording</button>`}${v.heard ? `<p class="note">Computer heard: “${esc(v.heard.slice(0, 400))}”</p>` : ""}${redoHTML(r, v)}</div>
+  <div class="rc-grid">
   <div class="rc-col rc-ai"><h4>✨ AI feedback</h4><div class="rc-aibody">${aiHTML(v)}</div></div>
   <div class="rc-col"><h4>✍️ Your feedback</h4>${mine.map(f => fbCard(f, true)).join("")}
     <form class="form fRec" data-id="${esc(v.id)}" data-name="${esc(r.name)}"><div class="fblv">${FB_LEVELS.map(([k, l]) => `<label class="pkc"><input type="radio" name="lv_${esc(v.id)}" value="${k}" ${lv === k ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
     <textarea name="good" rows="7" placeholder="Your feedback – what went well and what to work on next…">${esc(dr.good || "")}</textarea>
     <div class="inline"><button type="button" data-useai="${esc(v.id)}">⬅ Use AI points</button><button class="pri" type="submit">${mine.length ? "Send more feedback" : "Send to student"}</button><span class="note rc-msg"></span></div></form></div></div></div>`;
 }
+// ---- a wide player: play/pause, back/forward 5 s, a bar to go to any point, speed, and 📍 marks to replay a spot ----
+const tfmt = t => isFinite(t) ? Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0") : "0:00";
+R.marks = R.marks || {};
+function tpHTML(id) {
+  const mk = R.marks[id] || [];
+  return `<div class="tp" data-tp="${esc(id)}"><audio preload="metadata" src="${R.play[id]}"></audio>
+    <div class="tp-row"><button class="pri tp-play" data-tpa="play" title="Play / pause">▶ Play</button><button data-tpa="back" title="Back 5 seconds">⟲ 5 s</button><button data-tpa="fwd" title="Forward 5 seconds">5 s ⟳</button>
+    <input type="range" class="tp-seek" min="0" max="1000" value="0" aria-label="Go to a point in the recording"><span class="tp-t">0:00 / 0:00</span>
+    <select class="tp-rate" aria-label="Speed">${[0.5, 0.75, 1, 1.25, 1.5].map(x => `<option value="${x}" ${x === 1 ? "selected" : ""}>${x}×</option>`).join("")}</select><button data-tpa="mark" title="Mark this spot to replay it later">📍 Mark</button></div>
+    <div class="tp-marks">${mk.map((t, k) => `<button data-tpa="go" data-at="${t}">📍 ${tfmt(t)}</button>`).join("")}</div></div>`;
+}
+const tpOf = el => el.closest(".tp"), tpAu = tp => tp.querySelector("audio");
+function tpSync(tp) { const a = tpAu(tp), d = a.duration; tp.querySelector(".tp-t").textContent = tfmt(a.currentTime) + " / " + tfmt(d);
+  if (isFinite(d) && d > 0 && !tp.dragging) tp.querySelector(".tp-seek").value = Math.round(1000 * a.currentTime / d); tp.querySelector(".tp-play").textContent = a.paused ? "▶ Play" : "⏸ Pause"; }
+["timeupdate", "play", "pause", "loadedmetadata", "ended", "durationchange"].forEach(ev => document.addEventListener(ev, e => { if (e.target.tagName === "AUDIO" && e.target.closest(".tp")) tpSync(e.target.closest(".tp")); }, true));
+document.addEventListener("click", e => { const b = e.target.closest("[data-tpa]"); if (!b) return; const tp = tpOf(b), a = tpAu(tp), k = b.dataset.tpa;
+  if (k === "play") { if (a.paused) { document.querySelectorAll(".tp audio").forEach(x => { if (x !== a) x.pause() }); a.play().catch(() => { }) } else a.pause(); }
+  if (k === "back") a.currentTime = Math.max(0, a.currentTime - 5);
+  if (k === "fwd") a.currentTime = Math.min(a.duration || 1e9, a.currentTime + 5);
+  if (k === "go") { a.currentTime = +b.dataset.at; a.play().catch(() => { }); }
+  if (k === "mark") { const id = tp.dataset.tp, t = Math.max(0, a.currentTime - 2); (R.marks[id] = R.marks[id] || []).push(t); R.marks[id].sort((x, y) => x - y);
+    tp.querySelector(".tp-marks").innerHTML = R.marks[id].map(t => `<button data-tpa="go" data-at="${t}">📍 ${tfmt(t)}</button>`).join(""); }
+  tpSync(tp); });
+document.addEventListener("input", e => { if (!e.target.classList.contains("tp-seek")) return; const tp = tpOf(e.target), a = tpAu(tp); if (isFinite(a.duration)) a.currentTime = a.duration * e.target.value / 1000; tpSync(tp); });
+document.addEventListener("change", e => { if (e.target.classList.contains("tp-rate")) tpAu(tpOf(e.target)).playbackRate = +e.target.value; });
+// ---- 🔁 Take it again: ask one student to record an answer again (shown on their home page with a "Record again" button) ----
+// Saved as feedback of kind "redo"; its "level" field holds the page link where they record.
+function recLink(v) {
+  const sp = String(v.item).match(/^speak:p([12]):([\w-]+)/); if (sp) return `speaking.html#p${sp[1]}/${sp[2]}`;
+  const m = String(v.item).match(/^lesson:(.+):(\d+)$/); if (!m) return "index.html";
+  for (const l of window.VOCAB_LESSONS || []) { if (l.parts) { const p = l.parts.find(p => l.id + "-" + p.id === m[1]); if (p) return `vocabulary.html#${l.id}/${p.id}/hw=${m[2]}`; } else if (l.id === m[1]) return `vocabulary.html#${l.id}/hw=${m[2]}`; }
+  return "index.html";
+}
+function redoHTML(r, v) {
+  const about = recAbout(v), asked = fbAll(st.tcls).filter(f => f.kind === "redo" && nm(f.name) === nm(r.name) && f.about === about);
+  const x = asked[0];
+  return `<div class="redo">${x ? `<span class="note">🔁 Asked to take it again on ${fday(x.t)}${x.read ? ` · ✅ student pressed Record again ${fday(x.read)}` : " · not opened yet"}</span> <button class="del" data-fbdel="${esc(x.id)}">Cancel</button>`
+    : `<button data-redo="${esc(v.id)}" data-name="${esc(r.name)}">🔁 Ask ${esc(r.name.split(" ").pop())} to take it again</button>`}</div>`;
+}
+document.addEventListener("click", async e => { const b = e.target.closest("[data-redo]"); if (!b || !st.ready) return;
+  const c = st.tcls, v = (R.data[c].voices || []).find(x => x.id === b.dataset.redo); if (!v) return;
+  if (R.v < 12) { b.textContent = "Needs the new sheet script (see the Feedback tab)"; return }
+  const card = b.closest(".reccard"), note = card && card.querySelector(".fRec textarea[name=good]");
+  const txt = (note && note.value.trim()) || "Please record this answer again. Listen to your first recording, then try to speak more clearly and say more.";
+  const fb = { id: "", cls: c, name: b.dataset.name, kind: "redo", about: recAbout(v), level: recLink(v), good: txt, improve: "", areas: [] };
+  b.disabled = true; b.textContent = "Sending…";
+  try { const j = await workerCall({ type: "asg_save", fb }); R.data[c].feedback.push({ ...fb, id: j.id, t: new Date().toISOString(), read: "" }); render(); }
+  catch (err) { b.disabled = false; b.textContent = "Could not send – try again"; } });
 async function aiFeedback(id, btn) {
   const c = st.tcls, v = (R.data[c].voices || []).find(x => x.id === id); if (!v) return;
   const box = document.querySelector(`[data-rc="${CSS.escape(id)}"] .rc-aibody`), say = t => { if (box) box.innerHTML = `<p class="note">${t}</p>` };
   try {
     say("Getting the recording…");
     if (!R.blob[id]) { const j = await workerCall({ type: "voice_get", id }); R.blob[id] = new Blob([Uint8Array.from(atob(j.data), ch => ch.charCodeAt(0))], { type: j.mime || "audio/webm" }); R.play[id] = URL.createObjectURL(R.blob[id]);
-      const pb = document.querySelector(`[data-rc="${CSS.escape(id)}"] [data-rplay]`); if (pb) pb.outerHTML = `<audio controls src="${R.play[id]}"></audio>`; }
+      const pb = document.querySelector(`[data-rc="${CSS.escape(id)}"] [data-rplay]`); if (pb) pb.outerHTML = tpHTML(id); }
     say("Preparing the audio…"); let audio = "", mime = "audio/wav";
     try { audio = await toWav16k(R.blob[id]); } catch (e) { audio = ""; }
     say("✨ The AI is listening and writing feedback…");
@@ -560,7 +609,7 @@ document.addEventListener("click", async e => {
   if (b.dataset.rplay) { b.textContent = "Loading…"; b.disabled = true;
     try { const j = await workerCall({ type: "voice_get", id: b.dataset.rplay }); const bytes = Uint8Array.from(atob(j.data), ch => ch.charCodeAt(0));
       R.blob[b.dataset.rplay] = new Blob([bytes], { type: j.mime || "audio/webm" }); R.play[b.dataset.rplay] = URL.createObjectURL(R.blob[b.dataset.rplay]);
-      b.outerHTML = `<audio controls autoplay src="${R.play[b.dataset.rplay]}"></audio>` }
+      b.outerHTML = tpHTML(b.dataset.rplay); const au = document.querySelector(`[data-tp="${CSS.escape(b.dataset.rplay)}"] audio`); if (au) au.play().catch(() => { }) }
     catch (err) { b.textContent = "Could not load"; } return }
 });
 document.addEventListener("submit", e => { if (e.target.id !== "fTpass") return; e.preventDefault(); e.stopImmediatePropagation();

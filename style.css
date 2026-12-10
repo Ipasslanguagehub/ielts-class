@@ -121,8 +121,17 @@ details.ans ol{margin:4px 0 6px;padding-left:22px;font-size:14.5px}
 .bar i.lv-excellent{background:#1f8a4c}.bar i.lv-good{background:#2b59c3}.bar i.lv-ok{background:#d9a400}.bar i.lv-work{background:#c8102e}
 /* recordings: listen + AI feedback + teacher feedback */
 .reccard{border:1.5px solid var(--rule);border-radius:14px;padding:12px 14px;margin:12px 0;background:var(--bg)}
-.rc-grid{display:grid;grid-template-columns:minmax(200px,.8fr) 1.2fr 1.2fr;gap:14px;margin-top:8px}
+.rc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
 @media (max-width:900px){.rc-grid{grid-template-columns:1fr}}
 .rc-col h4{margin:0 0 6px}.rc-col audio{width:100%}
 .rc-ai{background:var(--paper);border-radius:10px;padding:8px 12px;font-size:14.5px}.rc-ai ul{margin:2px 0 6px;padding-left:18px}.rc-ai p{margin:6px 0 2px}
 .rc-col textarea{width:100%}
+.rc-listen{margin-top:8px}
+.tp{border:1.5px solid var(--rule);border-radius:12px;padding:10px 12px;background:var(--paper)}
+.tp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tp-seek{flex:1 1 260px;min-width:200px;height:28px;accent-color:var(--blue)}
+.tp-t{font-variant-numeric:tabular-nums;min-width:7.5em;text-align:center}
+.tp-rate{width:auto;max-width:6em;min-height:40px}
+.tp-marks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tp-marks:empty{display:none}.tp-marks button{min-height:34px;font-size:14px}
+.redo{margin-top:8px}
+.redobox{border:2px solid var(--red);margin-top:18px}
