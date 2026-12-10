@@ -313,10 +313,11 @@ function gridHTML(c, rows) {
   const isSpeak = it => /^speak:/.test(it.item) || (lessonEx(it.item) || {}).type === "speak";
   const fbState = (r, t, it) => { const pre = it.item.replace(/\*$/, ""), V = r.voices.filter(v => it.item.endsWith("*") ? v.item.startsWith(pre) : v.item === it.item);
     if (!V.length) return null; const F = fbAll(c).filter(f => (f.kind === "student" || f.kind === "redo") && nm(f.name) === nm(r.name));
-    const todo = V.filter(v => !F.some(f => f.about === recAbout(v) || f.about === t.title)); return { n: V.length, todo: todo.length, redo: F.some(f => f.kind === "redo" && V.some(v => f.about === recAbout(v))) }; };
+    const after = (f, v) => !f.t || !v.t || f.t >= v.t;   // feedback written after this recording (a new recording needs new feedback)
+    const todo = V.filter(v => !F.some(f => (f.about === recAbout(v) && after(f, v)) || f.about === t.title)); return { n: V.length, todo: todo.length, redo: F.some(f => f.kind === "redo" && V.some(v => f.about === recAbout(v) && after(f, v))) }; };
   const cell = (r, L, t, it) => { if (it && it.fbcol) { const x = fbState(r, t, it.of);
       return !x ? `<td class="g nd" title="No recording yet">–</td>` : x.todo ? `<td class="g fbtodo"><button class="linkish" data-rwho="${esc(r.key)}" title="Open ${esc(r.name)}'s recordings">✍️ ${x.todo === x.n ? "To do" : x.todo + " to do"}</button></td>`
-        : `<td class="g hi" title="Feedback given on every recording">✓ ${x.redo ? "🔁" : "Given"}</td>` }
+        : x.redo ? `<td class="g recagain" title="You asked this student to record again">RECORD AGAIN</td>` : `<td class="g hi" title="Feedback given on every recording">✓ Given</td>` }
     if (!it) { const ok = r.id && st.data[c].done?.[t.id]?.[r.id]; return `<td class="g ${ok ? "hi" : "nd"}">${ok ? "✓" : "–"}</td>` }
     const x = scoreOf(L, it.item); return `<td class="g ${pctClass(x)}" title="${esc(it.label)}">${x ? x.txt : "–"}</td>` };
   const avg = it => { if (it.fbcol) { const xs = Ls.map(({ r }) => fbState(r, it.t, it.of)).filter(Boolean), w = xs.filter(x => x.todo).length;
@@ -325,7 +326,7 @@ function gridHTML(c, rows) {
     const p = Math.round(100 * xs.reduce((a, x) => a + x.score / x.total, 0) / xs.length); return `<td class="g ${p >= 80 ? "hi" : p >= 50 ? "mid" : "lo"}"><b>${p}%</b><br><span class="note">${xs.length}/${Ls.length} done</span></td>` };
   const withFb = items => items.flatMap(it => isSpeak(it) ? [it, { fbcol: true, of: it, label: "💬 Feedback" }] : [it]);
   const colsFlat = cols.flatMap(({ t, items }) => items.length ? withFb(items).map(it => ({ t, it: it.fbcol ? { ...it, t } : it })) : [{ t, it: null }]);
-  return `<p class="note">Each column is one part of a homework task. Green = 80% or more, yellow = 50–79%, red = under 50%, – = not done yet. <b>💬 Feedback</b> (after each speaking part): ✍️ To do = recordings still waiting for your feedback (press it to open them), ✓ Given = done. The last row shows the class average – low numbers show the parts students find hardest. Press a name for details.</p>
+  return `<p class="note">Each column is one part of a homework task. Green = 80% or more, yellow = 50–79%, red = under 50%, – = not done yet. <b>💬 Feedback</b> (after each speaking part): ✍️ To do = recordings still waiting for your feedback (press it to open them), ✓ Given = done, RECORD AGAIN = you asked the student to record it again. The last row shows the class average – low numbers show the parts students find hardest. Press a name for details.</p>
   <div class="scroll gridwrap"><table class="grid"><thead><tr><th rowspan="2" class="sticky">Student</th>${cols.map(({ t, items }) => `<th colspan="${Math.max(1, withFb(items).length)}" class="tk">${esc(t.title)}${t.due ? `<br><span class="note">due ${fmtDue(t)}</span>` : ""}</th>`).join("")}<th rowspan="2">Tasks done</th></tr>
   <tr>${colsFlat.map(({ it }) => `<th class="ex">${it ? esc(it.label) : "(ticked by you)"}</th>`).join("")}</tr></thead><tbody>
   ${Ls.map(({ r, L }) => { const done = cols.filter(({ t, items }) => items.length ? items.every(it => scoreOf(L, it.item)) : r.id && st.data[c].done?.[t.id]?.[r.id]).length;
@@ -370,7 +371,7 @@ const fday = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "
 // Feedback is one text (saved in "good"); older feedback had Well done + To improve, shown together.
 const fbText = f => [f.good, f.improve ? (f.good ? "To improve: " : "") + f.improve : ""].filter(Boolean).join("\n");
 function fbCard(f, small) {
-  return `<div class="fbc ${f.kind}"><div class="fbh"><b>${f.kind === "class" ? "📣 To the whole class" : f.kind === "plan" ? "📝 My notes for the next lesson" : (f.kind === "redo" ? "🔁 Take it again – " : "") + esc(f.name)}</b> <span class="note">· ${esc(f.about || "General")} · ${fday(f.t)}${f.kind === "student" || f.kind === "redo" ? (f.read ? " · 👀 " + (f.kind === "redo" ? "opened " : "read ") + fday(f.read) : " · not read yet") : ""}</span>
+  return `<div class="fbc ${f.kind}"><div class="fbh"><b>${f.kind === "class" ? "📣 To the whole class" : f.kind === "plan" ? "📝 My notes for the next lesson" : (f.kind === "redo" ? "RECORD AGAIN – " : "") + esc(f.name)}</b> <span class="note">· ${esc(f.about || "General")} · ${fday(f.t)}${f.kind === "student" || f.kind === "redo" ? (f.read ? " · 👀 " + (f.kind === "redo" ? "opened " : "read ") + fday(f.read) : " · not read yet") : ""}</span>
     ${f.level && f.kind !== "redo" ? `<span class="pill lv-${esc(f.level)}">${esc(lvlName(f.level))}</span>` : ""}</div>
     <p>${esc(fbText(f)).replace(/\n/g, "<br>")}</p>
     ${f.areas && f.areas.length ? `<p class="fbareas">${f.areas.map(a => `<span class="chipx">${esc(a)}</span>`).join("")}</p>` : ""}
@@ -506,8 +507,8 @@ function recLink(v) {
 function redoHTML(r, v) {
   const about = recAbout(v), asked = fbAll(st.tcls).filter(f => f.kind === "redo" && nm(f.name) === nm(r.name) && f.about === about);
   const x = asked[0];
-  return `<div class="redo">${x ? `<span class="note">🔁 Asked to take it again on ${fday(x.t)}${x.read ? ` · ✅ student pressed Record again ${fday(x.read)}` : " · not opened yet"}</span> <button class="del" data-fbdel="${esc(x.id)}">Cancel</button>`
-    : `<button data-redo="${esc(v.id)}" data-name="${esc(r.name)}">🔁 Ask ${esc(r.name.split(" ").pop())} to take it again</button>`}</div>`;
+  return `<div class="redo">${x ? `<span class="note"><b class="recagain-t">RECORD AGAIN</b> asked on ${fday(x.t)}${x.read ? ` · ✅ student pressed Record again ${fday(x.read)}` : " · not opened yet"}</span> <button class="del" data-fbdel="${esc(x.id)}">Cancel</button>`
+    : `<button data-redo="${esc(v.id)}" data-name="${esc(r.name)}">Ask ${esc(r.name.split(" ").pop())} to RECORD AGAIN</button>`}</div>`;
 }
 document.addEventListener("click", async e => { const b = e.target.closest("[data-redo]"); if (!b || !st.ready) return;
   const c = st.tcls, v = (R.data[c].voices || []).find(x => x.id === b.dataset.redo); if (!v) return;

@@ -137,3 +137,5 @@ details.ans ol{margin:4px 0 6px;padding-left:22px;font-size:14.5px}
 .redobox{border:2px solid var(--red);margin-top:18px}
 table.grid td.fbtodo{background:#fff1c2;font-weight:700}
 table.grid td.fbtodo .linkish{font-weight:700;color:#8a5a00}
+table.grid td.recagain{background:#c8102e;color:#fff;font-weight:800;letter-spacing:.02em;white-space:nowrap}
+.recagain-t{color:#c8102e;font-weight:800;letter-spacing:.02em}
