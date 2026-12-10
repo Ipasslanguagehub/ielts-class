@@ -86,7 +86,7 @@
 
   // ---------- report a result (only for assigned exercises) ----------
   // answers (optional) = [{q: number, s: question, a: student's answer, ok: true/false, c: correct answer}] – shown to the teacher
-  async function report(item, score, total, answers, state){
+  async function report(item, score, total, answers, saved){
     const st = student(); if(!st || !total) return;
     if(!loaded) load(); try{ await loaded; }catch(e){}
     item = resolve(item); if(!item) return;
@@ -96,7 +96,7 @@
     if(!answers && prev && score / total <= prev.score / prev.total) return;
     const clip = v => String(v == null ? '' : v).slice(0, 400);
     const ans = answers ? answers.slice(0, 60).map(x => ({q: clip(x.q), s: clip(x.s), a: clip(x.a), ok: !!x.ok, c: clip(x.c)})) : undefined;
-    try{ await call({type:'res_add', name: st.name, cls: st.cls, item, label: info(item).label, score, total, answers: ans, state}); }catch(e){}
+    try{ await call({type:'res_add', name: st.name, cls: st.cls, item, label: info(item).label, score, total, answers: ans, state: saved}); }catch(e){}
   }
 
   // ---------- students' voice recordings → the teacher's Google Drive (only for assigned speaking exercises) ----------
@@ -119,15 +119,17 @@
   // voice(item, q, text, blob, heard): sends one recording (heard = what the computer heard, read a moment later)
   async function voice(item, q, text, blob, heard){
     try{
-      const st = student(); if(!st || !blob || !blob.size || blob.size > 2000000) return;
+      const st = student(); if(!st || !blob || !blob.size) return false;
+      if(blob.size > 2000000 && window.shrinkAudio) blob = await shrinkAudio(blob);   // long phone recordings
+      if(blob.size > 2000000) return false;
       if(!loaded) load(); try{ await loaded; }catch(e){}
       item = resolve(item); if(!item) return;
       await new Promise(r => setTimeout(r, 800));
       const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
       let h = ''; try{ h = heard ? String(heard() || '') : ''; }catch(e){}
-      await call({type:'voice_add', name: st.name, cls: st.cls, item, q: String(q), text: String(text || '').slice(0, 400), heard: h.slice(0, 2000),
-        mime: (blob.type || 'audio/webm').split(';')[0], data});
-    }catch(e){}
+      return !!(await call({type:'voice_add', name: st.name, cls: st.cls, item, q: String(q), text: String(text || '').slice(0, 400), heard: h.slice(0, 2000),
+        mime: (blob.type || 'audio/webm').split(';')[0], data}));
+    }catch(e){ return false; }
   }
 
   // ---------- "My assignments" panel (homepage) ----------

@@ -247,6 +247,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 #outlineBtn[aria-pressed="true"]{background:light-dark(#fff1cc,#4a3d20)}
 .topics{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 clamp(18px,3vw,28px);padding:0;list-style:none}
 .topics h2{flex-basis:100%;font-size:19px;margin:0;font-weight:600}
+.phonerec{margin-top:6px}.phonerec .live{font-weight:700;color:#c8102e;margin:0}
 .topicdone{margin:-8px 0 18px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 .chip{appearance:none;border:0;border-radius:999px;min-height:44px;padding:8px 18px;font:600 16px Fredoka,sans-serif;cursor:pointer;
  background:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08));color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
@@ -370,6 +371,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 <script>window.ROLL_SPEAK_CONFIG = {aiUrl: "https://ielts-l19-l20.dothithanhdung.workers.dev"};  // this lesson site's own Worker (Google Sheet)</script>
 <script src="https://ipasslanguagehub.github.io/Ieltsspeakingmsdung/wordsync.js"></script>
 <script src="speaking-data.js"></script>
+<script src="shrink.js"></script>
 <script src="assign.js"></script>
 </head>
 <body>
@@ -482,6 +484,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
      <div id="answerBox" hidden>
       <label class="lbl" for="ans">What you said <span style="font-weight:400">(written from your voice)</span></label>
       <textarea id="ans" readonly placeholder="Your words will appear here while you speak…"></textarea>
+      <div id="phoneRec" class="phonerec" hidden></div>
      </div>
      <div class="row" id="afterRow" hidden>
       <button class="btn coral" id="sampleBtn" hidden>💡 Sample answer</button>
@@ -730,7 +733,7 @@ function showQuestion(keepQ){
   if(!keepQ && canSpeak() && part!==2) setTimeout(listenQ, 250);
   $('notesBox').hidden = part!==2 || !$('notes').value;
   $('start').textContent = part===2 ? 'Start preparing (1 min)' : 'Start speaking';
-  $('answerBox').hidden = true; $('afterRow').hidden = true; $('ans').value = '';
+  $('answerBox').hidden = true; $('afterRow').hidden = true; $('ans').value = ''; $('ans').hidden = false; $('phoneRec').hidden = true; $('phoneRec').innerHTML = '';
   $('status').textContent = part===2 ? 'Read the card. Press Start preparing, then make notes for 1 minute.' : 'Think for a moment, then press Start.';
   $('resultWrap').hidden = true; $('sampleWrap').hidden = true; hidePop();
 }
@@ -740,7 +743,9 @@ function startSpeaking(){
   phase = 'speak';
   // dictation must start directly in the click
   $('ans').value = ''; $('ans').dataset.base = '';
-  startListening();
+  const pm = phoneMode(); $('ans').hidden = pm; $('phoneRec').hidden = !pm;
+  if(pm){ $('phoneRec').innerHTML = '<p class="live">🔴 Recording… speak now.</p><p class="note">On a phone your answer is recorded for your teacher (no live text). Press Stop when you finish.</p>'; $('status').innerHTML = '<span class="live">🔴 Recording… speak now</span>'; }
+  else startListening();
   startRec();
   $('start').hidden = true; $('stop').hidden = false; $('answerBox').hidden = false;
   if(attempt) attempt.tStart = Date.now();
@@ -808,12 +813,12 @@ function finish(){
   const recDone = stopRec();
   if(attempt && attempt.tStart && !attempt.logged){
     const a = attempt, end = Date.now();
-    a.item = 'speak:p'+part+':'+topic.id; a.qText = current.q || current.title || ''; a.qn = questions.indexOf(current) + 1;
+    a.phone = phoneMode(); a.item = 'speak:p'+part+':'+topic.id; a.qText = current.q || current.title || ''; a.qn = questions.indexOf(current) + 1;
     a.speakSecs = Math.round((end - a.tStart)/1000);
     a.thinkSecs = Math.round((a.tStart - a.tShown)/1000);
     // wait a moment so the last spoken words reach the box
     a.logged = new Promise(res => setTimeout(() => {
-      const said = $('ans').value.trim(); a.said = said;
+      const said = $('ans').value.trim() || (a.phone ? '(spoken on a phone – recording sent to the teacher)' : ''); a.said = said;
       recordAnswer(current.q, said, a.speakSecs, secs);
       hwCount({part, topic:topic.id, question:current.q || current.title || '', answer:said});
       journalAdd({id:a.id, part, topic:topic.name, group:current.topic||'', q:current.q, a:said, secs:a.speakSecs, limit:secs, t:Date.now()});
@@ -823,14 +828,22 @@ function finish(){
         words: said ? said.split(/\s+/).length : 0, answer:said}).then(res);
     }, 1500));
     // after the answer row is in the sheet, send the recording so the teacher can listen to it
-    a.logged.then(() => recDone).then(blob => { if(blob && window.Assign) Assign.voice(a.item, a.qn, a.qText, blob, () => a.said); });
+    a.logged.then(() => recDone).then(async blob => {
+      const box = $('phoneRec');
+      if(a.phone && box){ box.hidden = false; box.innerHTML = blob ? `<p class="note"><b>🎧 Your recording</b></p><audio controls src="${URL.createObjectURL(blob)}" style="width:100%"></audio><p class="note rs">⏳ Sending to your teacher…</p>`
+        : '<p class="note">⚠ Nothing was recorded. Allow the microphone for this site, then press Try again.</p>'; }
+      if(!blob || !window.Assign) return;
+      const ok = await Assign.voice(a.item, a.qn, a.qText, blob, () => a.phone ? '' : a.said);
+      const st = box && box.querySelector('.rs'); if(st) st.textContent = ok ? '✓ Sent to your teacher.' : '⚠ Could not send the recording. Check your internet and press Try again.';
+    });
   }
   left = Math.max(left,0); setRing();
   $('stop').hidden = true;
   const micProblem = /code:|blocked|No microphone|Siri/.test($('status').textContent);
-  if(!micProblem) $('status').textContent = (left<=0 ? "Time's up! " : 'Well done! ') + 'Look at the sample answer, try again, or roll for the next question.';
+  if(!micProblem && phoneMode()) $('status').textContent = (left<=0 ? "Time's up! " : 'Well done! ') + 'Listen to your recording below, try again, or roll for the next question.';
+  else if(!micProblem) $('status').textContent = (left<=0 ? "Time's up! " : 'Well done! ') + 'Look at the sample answer, try again, or roll for the next question.';
   // The last words can arrive a moment after Stop, so wait before saying nothing was recorded.
-  const usedSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition) && !dict;
+  const usedSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition) && !dict && !phoneMode();
   if(!micProblem && usedSR) setTimeout(() => {
     if(phase!=='done' || $('ans').value.trim()) return;
     $('status').textContent = micErr ? badBrowserMsg(micErr)
@@ -1047,11 +1060,13 @@ function hwCount(info){
 function hwActivityDone(){ return 0; }
 
 // ---- Record the spoken answer (for the teacher page) ----
-// Voice-to-text and recording share the microphone. That works in Chrome/Edge on computers;
-// on phones and tablets the two can fight over the microphone, so phones only do voice-to-text.
+// Voice-to-text and recording share the microphone. That works in Chrome/Edge on computers.
+// On phones and tablets the two fight over the microphone, so phones RECORD ONLY (no live text):
+// the recording goes to the teacher, and the student can listen to it.
 let rec = null, recChunks = [], recStream = null, recDoneFn = null;
-const canRecord = () => !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)
-  && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const isPhone = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+const canRecord = () => !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+const phoneMode = () => isPhone() && canRecord() && !!student && student.user !== 'teacher';
 async function startRec(){
   rec = null; recChunks = [];
   if(!canRecord() || !AI_URL || !(window.Assign && Assign.wants('speak:p'+part+':'+topic.id))) return;

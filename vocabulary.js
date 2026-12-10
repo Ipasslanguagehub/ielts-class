@@ -265,6 +265,7 @@ async function pullWork(){
 }
 async function sendVoice(i, blob, secs, statusEl){
   if(noSend() || !blob || !blob.size) return;
+  if(blob.size > 2000000 && window.shrinkAudio){ if(statusEl) statusEl.textContent = '⏳ Making your recording smaller to send…'; blob = await shrinkAudio(blob); }
   if(blob.size > 2000000){ if(statusEl) statusEl.textContent = 'This recording is too long to send. Your teacher can hear recordings up to about 3 minutes.'; return; }
   if(statusEl) statusEl.textContent = '⏳ Sending your recording to your teacher…';
   const data = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = () => res(''); fr.readAsDataURL(blob); });
