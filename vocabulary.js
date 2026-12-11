@@ -345,7 +345,7 @@ function upResult(d){
   return `${d.praise ? `<p class="up-praise">👏 ${esc(d.praise)}</p>` : ''}
   <div class="up-ans"><b>Your upgraded answer</b><p>${esc(d.upgraded || '')}</p><button type="button" class="btn ghost sm" data-say="${esc(d.upgraded || '')}">🔊 Listen</button></div>
   ${(d.changes || []).length ? `<b>Changes</b><ul class="up-ch">${d.changes.map(c => `<li><s>${esc(c.from || '')}</s> → <b>${esc(c.to || '')}</b>${c.why ? ` <span class="note">(${esc(c.why)})</span>` : ''}</li>`).join('')}</ul>` : ''}
-  ${words.length ? `<b>New words</b><table class="wtable"><tbody>${words.map(w => `<tr><td><b>${esc(w.word)}</b> ${sayB(w.word)}<a class="say" href="${cambridge(w.word)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a></td><td><div class="vi">${esc(w.vi || '')}</div></td><td style="text-align:right">${inBank(w.word) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-upsave="${esc(w.word)}" data-vi="${esc(w.vi || '')}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>` : ''}
+  ${words.length ? `<b>New words</b><table class="wtable"><tbody>${words.map(w => `<tr><td><b>${esc(w.word)}</b> ${sayB(w.word)}<a class="say" href="${cambridge(w.word)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a> ${inBank(w.word) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-upsave="${esc(w.word)}" data-vi="${esc(w.vi || '')}">+ Save</button>`}</td><td><div class="vi">${esc(w.vi || '')}</div></td></tr>`).join('')}</tbody></table>` : ''}
   ${d.tip ? `<p class="up-tip">💡 ${esc(d.tip)}</p>` : ''}`;
 }
 async function upAsk(payload, onWait){
@@ -385,7 +385,7 @@ let revealed = {};
 
 function wordsTable(words, from){
   return `<p class="note" style="margin:0 0 6px">Press <b>+ Save</b> to keep a word in My word bank. Press 📖 to open it in the Cambridge Dictionary.</p>
-  <table class="wtable"><tbody>${words.map(([w, m, vi, ipa, ex], k) => `<tr><td><div class="wl"><b class="ww">${esc(w)}</b>${ipa ? ` <span class="ipa">${esc(ipa)}</span>` : ''} ${sayB(w)}<a class="say" href="${cambridge(w)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a></div>${ex ? `<div class="wex"><i>${esc(ex)}</i> ${sayB(ex)}</div>` : ''}<div class="wm">${esc(m)}<span class="vi">${esc(vi)}</span></div></td><td style="text-align:right">${inBank(w) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-save="${from + k}">+ Save</button>`}</td></tr>`).join('')}</tbody></table>`;
+  <table class="wtable"><tbody>${words.map(([w, m, vi, ipa, ex], k) => `<tr><td><div class="wl"><b class="ww">${esc(w)}</b>${ipa ? ` <span class="ipa">${esc(ipa)}</span>` : ''} ${sayB(w)}<a class="say" href="${cambridge(w)}" target="_blank" rel="noopener" title="Cambridge Dictionary">📖</a> ${inBank(w) ? '<span class="saved">✓ Saved</span>' : `<button type="button" class="btn sm" data-save="${from + k}">+ Save</button>`}</div>${ex ? `<div class="wex"><i>${esc(ex)}</i> ${sayB(ex)}</div>` : ''}<div class="wm">${esc(m)}<span class="vi">${esc(vi)}</span></div></td></tr>`).join('')}</tbody></table>`;
 }
 function saveBox(){
   return `<div class="acts"><button type="button" class="btn ghost" data-saveall="1">⭐ Save all key words</button><a class="btn ghost" href="words.html" style="text-decoration:none">Open My word bank ›</a></div>
