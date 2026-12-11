@@ -7,19 +7,19 @@ window.VOCAB_LESSONS = [
  examples:3,   // only the first 3 words are shown at the start; the whole list opens with a button before the last exercise
  intro:"A <b>phrasal verb</b> is a verb plus a preposition or adverb (or both). Its meaning is different from the meaning of its separate parts: <b>look after</b> (= be responsible for), <b>hang on</b> (= wait) and <b>run out of</b> (= use all of) are all phrasal verbs.",
  words:[
-  ["look after","be responsible for; take care of","trông nom, chăm sóc"],
-  ["hang on","wait","chờ một chút"],
-  ["run out of","use all of something","hết, cạn"],
-  ["join in","take part in an activity with other people","tham gia (cùng mọi người)"],
-  ["take up","start doing a hobby","bắt đầu (một sở thích)"],
-  ["sign up","register to do something","đăng ký"],
-  ["put your name down","arrange to do an organised activity","ghi tên (tham gia)"],
-  ["set off","start a journey","khởi hành"],
-  ["give up","stop doing something before you have completed it","bỏ cuộc, từ bỏ"],
-  ["go on","continue","tiếp tục"],
-  ["look forward to","feel happy about something that is going to happen","mong chờ"],
-  ["go off","stop liking","hết thích"],
-  ["find out","get information about something","tìm ra, phát hiện"]
+  ["look after","be responsible for; take care of","trông nom, chăm sóc","/lʊk ˈɑːftə(r)/","I look after my little brother when my parents are at work."],
+  ["hang on","wait","chờ một chút","/hæŋ ˈɒn/","Hang on a minute – I'm just getting my coat."],
+  ["run out of","use all of something","hết, cạn","/rʌn ˈaʊt əv/","We've run out of milk, so I'll go to the shop."],
+  ["join in","take part in an activity with other people","tham gia (cùng mọi người)","/dʒɔɪn ˈɪn/","Everyone joined in when the teacher started the song."],
+  ["take up","start doing a hobby","bắt đầu (một sở thích)","/teɪk ˈʌp/","I took up badminton last year and now I play every weekend."],
+  ["sign up","register to do something","đăng ký","/saɪn ˈʌp/","She signed up for the English speaking club."],
+  ["put your name down","arrange to do an organised activity","ghi tên (tham gia)","/pʊt jɔː ˈneɪm daʊn/","I put my name down for the school football team."],
+  ["set off","start a journey","khởi hành","/set ˈɒf/","We set off early in the morning to avoid the traffic."],
+  ["give up","stop doing something before you have completed it","bỏ cuộc, từ bỏ","/ɡɪv ˈʌp/","Don't give up – you're nearly finished!"],
+  ["go on","continue","tiếp tục","/ɡəʊ ˈɒn/","Please go on – I'm listening."],
+  ["look forward to","feel happy about something that is going to happen","mong chờ","/lʊk ˈfɔːwəd tə/","I'm really looking forward to the summer holidays."],
+  ["go off","stop liking","hết thích","/ɡəʊ ˈɒf/","I used to love fast food, but I've gone off it."],
+  ["find out","get information about something","tìm ra, phát hiện","/faɪnd ˈaʊt/","I need to find out what time the bus leaves."]
  ],
  exercises:[
   {type:"gap", title:"1. Complete the sentences with the three phrasal verbs above (look after, hang on, run out of).",
