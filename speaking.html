@@ -1278,6 +1278,9 @@ function drawPick(P, justSaved){
       P.a=P.b=P.anchor=-1; refreshSaved(); drawPick(P, ph); };
     q('save').onclick = save;
     q('vi').onkeydown = ev => { if(ev.key==='Enter'){ ev.preventDefault(); save(); } };
+    const viIn = q('vi'); viIn.placeholder = '🇻🇳 Finding the meaning…'; let typed = false; viIn.addEventListener('input', () => { typed = true; });
+    if(window.WordSync && WordSync.meaning) WordSync.meaning(ph).then(vi => { if(!viIn.isConnected) return; if(vi && !typed) viIn.value = vi; viIn.placeholder = 'Meaning in Vietnamese'; });
+    else viIn.placeholder = 'Meaning in Vietnamese';
   }
 }
 // Close the pop-up with Esc or by clicking somewhere else.
