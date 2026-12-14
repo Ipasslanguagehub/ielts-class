@@ -192,16 +192,29 @@ function pickables() {   // every single-link choice outside Lessons: [section, 
     ["🎤 Speaking Part 2", (window.SPEAK_P2 || []).map(x => [`speaking.html#p2/${x.id}`, `Speaking Part 2 · ${x.name}`, x.name])],
     ["⭐ Other", [["words.html", "My word bank – learn saved words", "My word bank"], ["pronunciation.html", "Pronunciation – any sounds", "Pronunciation (any)"], ["speaking.html", "Speaking – any topic", "Speaking (any)"]]]];
 }
-function pickerHTML(chosen) {   // chosen = links of a task, ticked
+// activities already given in a homework task (both classes), except the task being edited: base link → [{t, c, acts}], newest first
+function givenMap(skip) {
+  const m = {};
+  for (const c of CLASSES) for (const t of st.data[c]?.tasks || []) { if (t.id === skip) continue;
+    for (const x of taskLinks(t)) { const [b, hw] = String(x.link).split("/hw="); (m[b] = m[b] || []).push({ t, c, acts: hw ? hw.split(",") : null }) } }
+  const when = g => g.t.created || g.t.due || "";
+  Object.values(m).forEach(v => v.sort((a, b) => when(b).localeCompare(when(a))));
+  return m;
+}
+const gDay = g => { const d = g.t.created || g.t.due; return d ? new Date(d + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "" };
+const gTitle = g => "Already given:\n" + g.map(x => `• ${x.t.title} – ${x.c}${x.t.created ? ", given " + gDay(x) : ""}${x.t.due ? ", due " + new Date(x.t.due + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""}`).join("\n");
+const gTag = g => g && g.length ? ` <span class="gtag" title="${esc(gTitle(g))}">✓ ${[...new Set(g.map(x => x.c))].join("+")} ${gDay(g[0])}${g.length > 1 ? " ×" + g.length : ""}</span>` : "";
+function pickerHTML(chosen, skip) {   // chosen = links of a task, ticked; skip = id of the task being edited
+  const G = givenMap(skip);
   const has = new Set(chosen), hwOf = base => { const x = chosen.find(k => k === base || k.startsWith(base + "/hw=")); return x ? (x.split("/hw=")[1] || "").split(",").filter(Boolean) : null };
   const box = 'style="width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0"';
   const lessons = flatLessons().map(l => { const hw = hwOf(l.link), n = hw ? hw.length : 0;
-    return `<div class="pkl"><label class="pkrow"><input type="checkbox" class="pkL" data-link="${esc(l.link)}" data-label="${esc(lessonLabel(l))}" data-short="${esc((l.unit ? l.unit + " " : "") + (l.name || l.title))}" ${hw ? "checked" : ""} ${box}><b>${esc(lessonLabel(l))}</b></label>
-    <details ${n ? "open" : ""}><summary class="note">Only some activities? ${n ? `(${n} ticked)` : "(none ticked = the whole lesson)"}</summary>${l.exercises.map((ex, i) => `<label class="pkrow sub"><input type="checkbox" class="pkA" data-base="${esc(l.link)}" value="${i}" ${hw && hw.includes(String(i)) ? "checked" : ""} ${box}>${i + 1}. ${esc(ex.title.slice(0, 90))}</label>`).join("")}</details></div>` }).join("");
+    return `<div class="pkl"><label class="pkrow"><input type="checkbox" class="pkL" data-link="${esc(l.link)}" data-label="${esc(lessonLabel(l))}" data-short="${esc((l.unit ? l.unit + " " : "") + (l.name || l.title))}" ${hw ? "checked" : ""} ${box}><b>${esc(lessonLabel(l))}</b>${gTag(G[l.link])}</label>
+    <details ${n ? "open" : ""}><summary class="note">Only some activities? ${n ? `(${n} ticked)` : "(none ticked = the whole lesson)"}</summary>${l.exercises.map((ex, i) => `<label class="pkrow sub"><input type="checkbox" class="pkA" data-base="${esc(l.link)}" value="${i}" ${hw && hw.includes(String(i)) ? "checked" : ""} ${box}>${i + 1}. ${esc(ex.title.slice(0, 90))}${gTag((G[l.link] || []).filter(g => g.acts && g.acts.includes(String(i))))}</label>`).join("")}</details></div>` }).join("");
   const sec = (name, list) => { const n = list.filter(x => has.has(x[0])).length;
-    return `<details class="pksec" ${n ? "open" : ""}><summary><b>${esc(name)}</b> <span class="note pkn">${n ? n + " ticked" : ""}</span></summary><div class="pkchips">${list.map(([link, label, short]) => `<label class="pkc"><input type="checkbox" class="pkX" data-link="${esc(link)}" data-label="${esc(label)}" data-short="${esc(short)}" ${has.has(link) ? "checked" : ""}><span>${esc(short)}</span></label>`).join("")}</div></details>` };
+    return `<details class="pksec" ${n ? "open" : ""}><summary><b>${esc(name)}</b> <span class="note pkn">${n ? n + " ticked" : ""}</span></summary><div class="pkchips">${list.map(([link, label, short]) => `<label class="pkc${G[link] ? " given" : ""}"><input type="checkbox" class="pkX" data-link="${esc(link)}" data-label="${esc(label)}" data-short="${esc(short)}" ${has.has(link) ? "checked" : ""}><span>${esc(short)}${gTag(G[link])}</span></label>`).join("")}</div></details>` };
   const nl = flatLessons().filter(l => hwOf(l.link)).length;
-  return `<details class="pksec" ${nl ? "open" : ""}><summary><b>📚 Lessons</b> <span class="note pkn">${nl ? nl + " ticked" : ""}</span></summary>${lessons}</details>${pickables().map(([n, l]) => sec(n, l)).join("")}`;
+  return `<p class="note" style="margin:0 0 6px"><span class="gtag">✓ L19 2 Dec</span> = already given as homework (class, date given). Point at it to see which task. You can still tick it.</p><details class="pksec" ${nl ? "open" : ""}><summary><b>📚 Lessons</b> <span class="note pkn">${nl ? nl + " ticked" : ""}</span></summary>${lessons}</details>${pickables().map(([n, l]) => sec(n, l)).join("")}`;
 }
 function readPicker(root) {   // → [{link, label}]
   const out = [];
@@ -230,7 +243,7 @@ document.addEventListener("change", e => { const root = e.target.closest(".pick"
     if (!t.value || t.dataset.auto) { t.value = autoTitle(items); t.dataset.auto = 1; if (!items.length) { t.value = ""; delete t.dataset.auto } } }
 });
 document.addEventListener("toggle", e => { const d = e.target; if (!d.matches?.("details.pkedit") || !d.open) return; const t = st.data[st.tcls].tasks.find(x => x.id === d.dataset.id);
-  const p = d.querySelector(".pick"); if (t && !p.innerHTML) p.innerHTML = pickerHTML(taskLinks(t).map(x => x.link)); }, true);
+  const p = d.querySelector(".pick"); if (t && !p.innerHTML) p.innerHTML = pickerHTML(taskLinks(t).map(x => x.link), t.id); }, true);
 function pagesHTML() {
   const L = flatLessons();
   return `<section class="card"><h2>Student pages</h2><p class="note">Open any page the way students see it. Choose the class to view it as.</p>

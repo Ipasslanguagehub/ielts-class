@@ -97,6 +97,8 @@ tr.avg td{border-top:2px solid var(--ink)}
 .pick{display:grid;gap:6px;border:1.5px solid var(--rule);border-radius:12px;padding:8px 10px;max-height:420px;overflow:auto;background:var(--bg)}
 .pksec>summary{cursor:pointer;padding:6px 2px}
 .pkl{margin:4px 0 8px 6px}.pkl details{margin-left:28px}.pkl summary{cursor:pointer}
+.gtag{display:inline-block;border-radius:999px;padding:0 7px;margin-left:6px;font-size:12px;font-weight:700;line-height:1.6;background:light-dark(#dcf5e6,#1e3d2c);color:light-dark(#1f7a45,#6fdc9a);white-space:nowrap;vertical-align:middle}
+.pkc.given{border-style:dashed}
 .pkrow{font-weight:400;display:flex;gap:8px;align-items:flex-start;margin:4px 0}.pkrow.sub{font-size:14.5px}
 .pkchips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px}
 .pkc{display:inline-flex;align-items:center;gap:6px;font-weight:400;font-size:14.5px;padding:4px 10px;border:1.5px solid var(--rule);border-radius:99px;cursor:pointer;background:transparent}
