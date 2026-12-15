@@ -13,7 +13,7 @@
     ["gap", "Complete the sentences (word box)", true],
     ["mcq", "Choose A, B or C", true],
     ["meaning", "Meaning → write the word (first letters given)", true],
-    ["vi", "Vietnamese → English", false],
+    ["vi", "Translate sentences Vietnamese → English (AI)", false],
     ["error", "Find and correct the mistake", false, "ai"],
     ["rewrite", "Rewrite the sentence (same meaning)", false, "ai"],
     ["para", "Speaking Part 2 answer with gaps", false, "ai"],
@@ -74,7 +74,7 @@
     </div>
     <div class="inline" style="margin-top:12px"><button type="button" class="pri" data-tdmake="ai" ${T.busy ? "disabled" : ""}>${T.busy ? "⏳ The AI is writing the test…" : "✨ Make test with AI (new sentences)"}</button><button type="button" data-tdmake="quick">⚡ Quick test from the lesson sentences</button></div>
     <p class="note" id="tdMsg" style="color:var(--red)">${e(T.msg)}</p>
-    <p class="note" style="margin:0">✨ AI writes new sentences and can test grammar points (Gemini, about 10–30 seconds). ⚡ Quick uses the example sentences, meanings and Vietnamese from the lessons: instant, no AI, vocabulary only.</p>
+    <p class="note" style="margin:0">✨ AI writes new sentences and can test grammar points (Gemini, about 10–30 seconds). ⚡ Quick uses the example sentences and meanings from the lessons: instant, vocabulary only (only the translation sentences need the AI).</p>
     </section>
     <section class="card" id="tdOutCard" ${T.cur ? "" : "hidden"}><div class="inline td-tools"><h2 style="margin:0;flex:1">Your test</h2>
       <label class="pkc"><input type="checkbox" id="tdKey" ${ls.get("printKey", true) ? "checked" : ""}><span>Answer key on a new page</span></label>
@@ -132,6 +132,8 @@
     return W.join(" ").replace(/\byour\b/, /\bmy\b/.test(found) ? "my" : "your");
   }
   const firstLetters = w => w.split(/\s+/).map(t => (t[0] || "") + "………………").join("  ");
+  // first letters are given only for difficult answers: 3+ words, or a long word
+  const hard = w => { const t = w.split(/\s+/).filter(Boolean); return t.length >= 3 || t.some(x => x.replace(/\W/g, "").length >= 9) };
 
   // ⚡ Quick test from the lesson data
   function quick(items) {
@@ -143,7 +145,7 @@
     if (!pool.length) return { error: "⚡ Quick tests need vocabulary items. Grammar points you added yourself can only be tested with ✨ AI." };
     const want = Math.min(50, +T.count || pool.length);
     let list = shuffle(pool); while (list.length < want && pool.length) list = list.concat(shuffle(pool)); list = list.slice(0, want);
-    const can = (x, t) => t === "gap" || t === "mcq" ? !!findIn(x.w, x.ex) : t === "vi" ? !!x.vi : !!x.m;
+    const can = (x, t) => t === "gap" || t === "mcq" ? !!findIn(x.w, x.ex) : t === "vi" ? true : !!x.m;
     const bucket = Object.fromEntries(types.map(t => [t, []]));
     let k = 0;
     for (const x of list) { let put = false;
@@ -165,8 +167,8 @@
       if (t === "mcq") parts.push({ kind: "mcq", instructions: "Choose the correct answer A, B or C.", questions: L.map(x => { const [a, f, b] = findIn(x.w, x.ex);
         const wrong = [...new Set(others(x).map(y => like(y.w, x.w, f)))].filter(w => w.toLowerCase() !== f.toLowerCase()).slice(0, 2);
         const opts = shuffle([f, ...wrong]); return { q: a + "___" + b, options: opts, answer: "ABC"[opts.indexOf(f)], item: x.w, src: x.src } }) });
-      if (t === "meaning") parts.push({ kind: "letters", instructions: "Read the meanings and write the word or phrase in English. The first letter of each word is given.", questions: L.map(x => ({ q: x.m, hint: firstLetters(x.w), answer: x.w, item: x.w, src: x.src })) });
-      if (t === "vi") parts.push({ kind: "lines", instructions: "Write the English word or phrase for each Vietnamese meaning.", questions: L.map(x => ({ q: x.vi, answer: x.w, item: x.w, src: x.src })) });
+      if (t === "meaning") parts.push({ kind: "letters", instructions: "Read the meanings and write the word or phrase in English. For difficult words, the first letter of each word is given.", questions: L.map(x => ({ q: x.m, hint: hard(x.w) ? firstLetters(x.w) : "", answer: x.w, item: x.w, src: x.src })) });
+      if (t === "vi") parts.push({ kind: "lines", instructions: "Translate the sentences from Vietnamese into English. Use the words and phrases you have learnt.", needAI: L });
     }
     return { title: "", parts };
   }
@@ -201,7 +203,7 @@
           h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}</p><p class="tdp-opt">${o.map((x, i) => `<b>${"ABCD"[i]}</b>  ${e(String(x).replace(/^[A-D][).:]\s+/, ""))}`).join("<span class=\"tdp-sp\"></span>")}</p>`;
           const L = String(q.answer || "").trim().toUpperCase()[0], oi = "ABCD".indexOf(L);
           k += `<p class="tdp-k">${n}.  ${e(L)}${oi >= 0 && o[oi] ? " – " + e(o[oi]) : ""}${q.src ? ` <span class="tdp-src">(${e(q.src)})</span>` : ""}</p>`; }
-        else if (kind === "letters") { h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}   →   ${e(q.hint || firstLetters(String(q.answer || "")))}</p>`; k += `<p class="tdp-k">${n}.  ${e(q.answer)}</p>` }
+        else if (kind === "letters") { h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}   →   ${q.hint ? e(q.hint) : GAP}</p>`; k += `<p class="tdp-k">${n}.  ${e(q.answer)}</p>` }
         else if (kind === "box") { h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${/_{2,}/.test(q.q || "") ? qt : qt + " " + GAP}</p>`; k += `<p class="tdp-k">${n}.  ${e(q.answer)}${q.src ? ` <span class="tdp-src">(${e(q.src)})</span>` : ""}</p>` }
         else { h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}${/_{2,}/.test(q.q || "") ? "" : `<br><span class="tdp-line">${"…".repeat(48)}</span>`}</p>`; k += `<p class="tdp-k">${n}.  ${e(q.answer)}</p>` }
       }
@@ -213,35 +215,44 @@
     <div class="tdp-key"><h2 class="tdp-kt">ANSWER KEY (for the teacher)</h2><p class="tdp-k">One mark for each correct answer (total ${total}).</p>${key.join("")}</div>`;
   }
 
+  // ---- ask the AI (Worker mode "test") → {test} or {error} ----
+  async function askAI(vocab, gram, types, count) {
+    try {
+      const r = await fetch(AI_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "test", items: vocab.map(x => ({ w: x.w, m: x.m, vi: x.vi, ex: x.ex, src: x.src })), grammar: gram.map(g => ({ name: g.w, note: g.note + (g.words && g.words.length ? " Lesson words: " + g.words.join(", ") : ""), src: g.src })), types, count, note: T.note }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && Array.isArray(j.parts)) return { test: j };
+      return { error: j.error === "Missing question or answer" ? "The AI test maker is not switched on yet: paste the new setup/worker.js into Cloudflare (Workers → ielts-l19-l20 → Edit code → Deploy)."
+        : r.status === 429 ? `The free AI limit is busy right now. Try again in ${j.retryAfter || 30} seconds${j.kind === "day" ? " (today's free limit may be used up)" : ""}.`
+        : "The AI could not make the test (" + (j.error || r.status) + "). Please try again." };
+    } catch (err) { return { error: "No connection to the AI (" + err.message + "). Please try again." } }
+  }
+
   // ---- make the test ----
   async function make(how) {
     const items = chosen();
     if (!items.length) { T.msg = "Click some words or grammar points first."; draw(); return }
     T.count = document.getElementById("tdCount").value; T.note = document.getElementById("tdNote").value; save();
     let test;
-    if (how === "quick") { test = quick(items); if (test.error) { T.msg = test.error; draw(); return } }
+    let warn = "";
+    if (how === "quick") { test = quick(items); if (test.error) { T.msg = test.error; draw(); return }
+      // Vietnamese sentences to translate are written by the AI (the lessons have no Vietnamese sentences)
+      const vp = test.parts.find(p => p.needAI);
+      if (vp) { T.busy = true; draw();
+        const r = await askAI(vp.needAI, [], ["vi"], vp.needAI.length); T.busy = false;
+        const ap = r.test && r.test.parts.find(p => (p.questions || []).length);
+        if (ap) vp.questions = ap.questions; else { test.parts = test.parts.filter(p => p !== vp); warn = "The translation part was left out: " + (r.error || "the AI sent no sentences.") }
+        delete vp.needAI } }
     else {
       T.busy = true; T.msg = ""; draw();
-      const vocab = items.filter(x => !x.grammar), gram = items.filter(x => x.grammar);
-      const types = [...T.types];
-      try {
-        const r = await fetch(AI_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "test", items: vocab.map(x => ({ w: x.w, m: x.m, vi: x.vi, ex: x.ex, src: x.src })), grammar: gram.map(g => ({ name: g.w, note: g.note + (g.words && g.words.length ? " Lesson words: " + g.words.join(", ") : ""), src: g.src })), types, count: +T.count || 0, note: T.note }) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || !Array.isArray(j.parts)) {
-          T.busy = false;
-          T.msg = j.error === "Missing question or answer" ? "The AI test maker is not switched on yet: paste the new setup/worker.js into Cloudflare (Workers → ielts-l19-l20 → Edit code → Deploy). ⚡ Quick test works now."
-            : r.status === 429 ? `The free AI limit is busy right now. Try again in ${j.retryAfter || 30} seconds${j.kind === "day" ? " (today's free limit may be used up – try ⚡ Quick test)" : ""}.`
-            : "The AI could not make the test (" + (j.error || r.status) + "). Please try again, or use ⚡ Quick test.";
-          draw(); return
-        }
-        test = j;
-      } catch (err) { T.busy = false; T.msg = "No connection to the AI (" + err.message + "). Please try again."; draw(); return }
+      const r = await askAI(items.filter(x => !x.grammar), items.filter(x => x.grammar), [...T.types], +T.count || 0);
       T.busy = false;
+      if (r.error) { T.msg = r.error; draw(); return }
+      test = r.test;
     }
     const id = Date.now().toString(36);
     const title = (test.title || "VOCABULARY TEST – " + heading(items).sub);
     T.hist.unshift({ id, title: (how === "quick" ? "⚡ " : "✨ ") + title, date: new Date().toLocaleString("en-GB"), html: paper(test, items) });
-    T.hist = T.hist.slice(0, 12); T.cur = id; T.msg = ""; ls.set("hist", T.hist); ls.set("cur", id);
+    T.hist = T.hist.slice(0, 12); T.cur = id; T.msg = warn; ls.set("hist", T.hist); ls.set("cur", id);
     draw(); document.getElementById("tdOutCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
