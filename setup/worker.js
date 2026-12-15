@@ -210,6 +210,42 @@ Give at most 5 errors. Write in simple, clear English (B1 level) because the tea
       return askGemini(env, fbPrompt, cors, au ? [{ inline_data: { mime_type: mime, data: au } }] : []);
     }
 
+    // Teacher page → Test design: a printable test on the words / grammar points the teacher picked.
+    if (body.mode === "test") {
+      const clip = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
+      const items = (Array.isArray(body.items) ? body.items : []).slice(0, 60).map(x => ({ w: clip(x.w, 80), m: clip(x.m, 200), vi: clip(x.vi, 100), ex: clip(x.ex, 240), src: clip(x.src, 60) })).filter(x => x.w);
+      const grammar = (Array.isArray(body.grammar) ? body.grammar : []).slice(0, 12).map(g => ({ name: clip(g.name, 120), note: clip(g.note, 400), src: clip(g.src, 60) })).filter(g => g.name);
+      if (!items.length && !grammar.length) return json({ error: "Nothing chosen" }, 400, cors);
+      const TYPES = {
+        gap: 'kind "box": sentences with one gap "___" each; complete them with words from a box. Put the answers (base form) plus 2 extra words from the list in "box". If an answer needs a different form (e.g. past tense), the "answer" is the exact form and add "Change the form if necessary." to the instructions.',
+        mcq: 'kind "mcq": a sentence with one gap "___" (or a short question) and three options A, B, C; exactly one is correct. Wrong options must be believable (similar words, wrong particles/prepositions, wrong word forms, common Vietnamese learners\' mistakes).',
+        meaning: 'kind "letters": give an English definition; the student writes the word or phrase. "q" is the definition only; "hint" is the first letter of each word of the answer, e.g. "l… a…" for "look after".',
+        vi: 'kind "lines": give the Vietnamese meaning (or a short Vietnamese sentence) and the student writes the English word/phrase or translates the sentence. "q" is the Vietnamese.',
+        error: 'kind "lines": each sentence has ONE mistake with a chosen word or grammar point; the student finds and corrects it. "answer" is "wrong → right".',
+        rewrite: 'kind "lines": sentence transformation: "q" is the first sentence plus a new beginning or a KEY word in capitals; the student completes the second sentence so it means the same. "answer" is the full second sentence (or the missing part).',
+        para: 'kind "para": ONE IELTS Speaking Part 2 style sample answer (with the cue card in "intro": question + 3-4 bullet points) containing numbered gaps. Write the text in "text" and put every gap as {answer} in curly brackets. Put all answers (shuffled) in "box". Use each chosen item at most once.',
+      };
+      const types = (Array.isArray(body.types) ? body.types : []).filter(t => TYPES[t]);
+      if (!types.length) types.push("gap", "mcq");
+      const count = Math.min(Math.max(parseInt(body.count) || items.length + grammar.length * 3 || 10, 4), 50);
+      const level = clip(body.level || "Vietnamese high-school students, about B1-B2, IELTS target band 6-6.5", 160);
+      const extra = clip(body.note, 400);
+      const testPrompt = `You are an experienced English teacher in Vietnam writing a printed classroom test for ${level}.
+The test must focus ONLY on the items the teacher chose below. Every chosen vocabulary item must be tested at least once (if there are more items than questions, test as many as possible); grammar points should get several questions each.
+${items.length ? `VOCABULARY ITEMS (word | meaning | Vietnamese | example from the lesson | lesson):\n${items.map((x, i) => `${i + 1}. ${x.w} | ${x.m} | ${x.vi} | ${x.ex} | ${x.src}`).join("\n")}` : ""}
+${grammar.length ? `GRAMMAR POINTS:\n${grammar.map((g, i) => `${i + 1}. ${g.name}${g.note ? " – " + g.note : ""}${g.src ? " (" + g.src + ")" : ""}`).join("\n")}` : ""}
+${extra ? `TEACHER'S NOTE: ${extra}` : ""}
+Write about ${count} questions in total, split into parts in this order, one part per type:
+${types.map((t, i) => `Part ${i + 1}: ${TYPES[t]}`).join("\n")}
+Rules: write NEW sentences (do not copy the lesson examples), natural and about school life, hobbies, family and everyday topics for teenagers. Each question has one clear correct answer. Keep sentences short (8-20 words). Use British English. Do not number the questions yourself.
+Return ONLY JSON:
+{"title":"short test title in capitals, e.g. VOCABULARY TEST – PHRASAL VERBS",
+"parts":[{"type":"one of ${types.join(", ")}","kind":"box|mcq|letters|lines|para","instructions":"clear instructions for students","box":["only for box and para"],"intro":"only for para","text":"only for para",
+"questions":[{"q":"the question; a gap is ___","options":["only for mcq: 3 options without letters"],"answer":"for mcq the letter A, B or C; otherwise the correct answer","hint":"only for letters","item":"which chosen item it tests"}]}]}
+For a para part, "questions" may be empty (the gaps are in "text").`;
+      return askGemini(env, testPrompt, cors);
+    }
+
     const question = String(body.question || "").slice(0, 900);
     const part = [1, 2, 3].includes(+body.part) ? +body.part : 0;
     const answer = String(body.answer || "").slice(0, 3000);
