@@ -210,6 +210,9 @@ Give at most 5 errors. Write in simple, clear English (B1 level) because the tea
       return askGemini(env, fbPrompt, cors, au ? [{ inline_data: { mime_type: mime, data: au } }] : []);
     }
 
+    // Which version of this file is running (to check that the newest one was pasted and deployed).
+    if (body.mode === "version") return json({ version: "2026-12-15 test-maker" }, 200, cors);
+
     // Teacher page → Test design: a printable test on the words / grammar points the teacher picked.
     if (body.mode === "test") {
       const clip = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);

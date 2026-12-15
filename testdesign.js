@@ -221,7 +221,7 @@
       const r = await fetch(AI_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "test", items: vocab.map(x => ({ w: x.w, m: x.m, vi: x.vi, ex: x.ex, src: x.src })), grammar: gram.map(g => ({ name: g.w, note: g.note + (g.words && g.words.length ? " Lesson words: " + g.words.join(", ") : ""), src: g.src })), types, count, note: T.note }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok && Array.isArray(j.parts)) return { test: j };
-      return { error: j.error === "Missing question or answer" ? "The AI test maker is not switched on yet: paste the new setup/worker.js into Cloudflare (Workers → ielts-l19-l20 → Edit code → Deploy)."
+      return { error: j.error === "Missing question or answer" ? "The AI test maker is not switched on yet: Cloudflare is still running an older copy of the Worker. Open Cloudflare → Workers & Pages → ielts-l19-l20 → Edit code, replace ALL the code with the newest setup/worker.js, then press Deploy."
         : r.status === 429 ? `The free AI limit is busy right now. Try again in ${j.retryAfter || 30} seconds${j.kind === "day" ? " (today's free limit may be used up)" : ""}.`
         : "The AI could not make the test (" + (j.error || r.status) + "). Please try again." };
     } catch (err) { return { error: "No connection to the AI (" + err.message + "). Please try again." } }
