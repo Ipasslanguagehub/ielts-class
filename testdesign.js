@@ -80,7 +80,7 @@
       <label class="pkc"><input type="checkbox" id="tdKey" ${ls.get("printKey", true) ? "checked" : ""}><span>Answer key on a new page</span></label>
       <button type="button" class="pri" data-tdprint="1">🖨️ Print / PDF</button><button type="button" data-tdcopy="1">📋 Copy</button><button type="button" data-tddoc="1">⬇️ Word file</button><button type="button" class="del" data-tddel="1">Delete</button></div>
       <p class="note" style="margin:6px 0">✏️ Click anywhere in the test to change the text; changes are kept in this browser.${tests ? ` Earlier tests: ${tests}` : ""}</p>
-      <div id="tdPaper" class="td-paper" contenteditable="true" spellcheck="false">${(T.hist.find(h => h.id === T.cur) || {}).html || ""}</div></section></div>`;
+      <div id="tdPaper" class="td-paper" contenteditable="true" spellcheck="false">${fixOld((T.hist.find(h => h.id === T.cur) || {}).html)}</div></section></div>`;
   }
   const draw = () => { const r = document.getElementById("td"); if (r) r.outerHTML = html(); filterChips() };
   function filterChips() {
@@ -112,7 +112,10 @@
     }
     return null;
   }
-  const GAP = "………………………";
+  const GAP = "…………………………………";
+  const SP = "&nbsp;".repeat(12);   // space between options A, B, C (kept in print, copy and Word)
+  // older saved tests: give the options real spaces
+  const fixOld = h => String(h || "").replace(/<span class="tdp-sp"><\/span>/g, SP);
   // put word w in the same form as "found" is of "base" (e.g. base take up, found took up → w give up becomes gave up)
   const IRR5 = { go: ["goes", "going", "went", "gone"], take: ["takes", "taking", "took", "taken"], give: ["gives", "giving", "gave", "given"], find: ["finds", "finding", "found", "found"], put: ["puts", "putting", "put", "put"], set: ["sets", "setting", "set", "set"], run: ["runs", "running", "ran", "run"], hang: ["hangs", "hanging", "hung", "hung"], get: ["gets", "getting", "got", "got"], make: ["makes", "making", "made", "made"], do: ["does", "doing", "did", "done"], be: ["is", "being", "was", "been"], have: ["has", "having", "had", "had"], come: ["comes", "coming", "came", "come"], write: ["writes", "writing", "wrote", "written"], read: ["reads", "reading", "read", "read"], think: ["thinks", "thinking", "thought", "thought"], feel: ["feels", "feeling", "felt", "felt"], keep: ["keeps", "keeping", "kept", "kept"], break: ["breaks", "breaking", "broke", "broken"], bring: ["brings", "bringing", "brought", "brought"], grow: ["grows", "growing", "grew", "grown"], teach: ["teaches", "teaching", "taught", "taught"], learn: ["learns", "learning", "learnt", "learnt"] };
   function forms(v) {
@@ -131,7 +134,7 @@
     W[0] = cap(forms(W[0])[i]);
     return W.join(" ").replace(/\byour\b/, /\bmy\b/.test(found) ? "my" : "your");
   }
-  const firstLetters = w => w.split(/\s+/).map(t => (t[0] || "") + "………………").join("  ");
+  const firstLetters = w => w.split(/\s+/).map(t => (t[0] || "") + "……………………").join("&nbsp; ");
   // first letters are given only for difficult answers: 3+ words, or a long word
   const hard = w => { const t = w.split(/\s+/).filter(Boolean); return t.length >= 3 || t.some(x => x.replace(/\W/g, "").length >= 9) };
 
@@ -200,12 +203,12 @@
       for (const q of qs) { n++; total++;
         const qt = e(q.q || "").replace(/_{2,}/g, `<span class="tdp-gap">${kind === "mcq" ? "………" : GAP}</span>`);
         if (kind === "mcq") { const o = (q.options || []).slice(0, 4);
-          h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}</p><p class="tdp-opt">${o.map((x, i) => `<b>${"ABCD"[i]}</b>  ${e(String(x).replace(/^[A-D][).:]\s+/, ""))}`).join("<span class=\"tdp-sp\"></span>")}</p>`;
+          h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}</p><p class="tdp-opt">${o.map((x, i) => `<b>${"ABCD"[i]}</b>&nbsp;&nbsp;${e(String(x).replace(/^[A-D][).:]\s+/, ""))}`).join(SP)}</p>`;
           const L = String(q.answer || "").trim().toUpperCase()[0], oi = "ABCD".indexOf(L);
           k += `<p class="tdp-k">${n}.  ${e(L)}${oi >= 0 && o[oi] ? " – " + e(o[oi]) : ""}${q.src ? ` <span class="tdp-src">(${e(q.src)})</span>` : ""}</p>`; }
-        else if (kind === "letters") { h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}   →   ${q.hint ? e(q.hint) : GAP}</p>`; k += `<p class="tdp-k">${n}.  ${e(q.answer)}</p>` }
+        else if (kind === "letters") { h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}&nbsp;&nbsp;→&nbsp;&nbsp;${q.hint && String(q.answer || "").trim() ? firstLetters(e(String(q.answer).trim())) : GAP}</p>`; k += `<p class="tdp-k">${n}.  ${e(q.answer)}</p>` }
         else if (kind === "box") { h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${/_{2,}/.test(q.q || "") ? qt : qt + " " + GAP}</p>`; k += `<p class="tdp-k">${n}.  ${e(q.answer)}${q.src ? ` <span class="tdp-src">(${e(q.src)})</span>` : ""}</p>` }
-        else { h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}${/_{2,}/.test(q.q || "") ? "" : `<br><span class="tdp-line">${"…".repeat(48)}</span>`}</p>`; k += `<p class="tdp-k">${n}.  ${e(q.answer)}</p>` }
+        else { h += `<p class="tdp-q"><span class="tdp-n">${n}.</span> ${qt}${/_{2,}/.test(q.q || "") ? "" : `<br><span class="tdp-line">${"…".repeat(38)}${kind === "lines" && q.answer && String(q.answer).split(" ").length > 4 ? "<br>" + "…".repeat(38) : ""}</span>`}</p>`; k += `<p class="tdp-k">${n}.  ${e(q.answer)}</p>` }
       }
       if (p.extra && p.extra.length) k += `<p class="tdp-k">Extra words: ${p.extra.map(e).join(", ")}</p>`;
       body.push(h); key.push(k);
