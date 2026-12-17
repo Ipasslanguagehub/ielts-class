@@ -95,11 +95,6 @@
    "id": "b19",
    "given": "Ngô Bảo",
    "first": "Ngọc"
-  },
-  {
-   "id": "b20",
-   "given": "Ngô Nhật",
-   "first": "Minh"
   }
  ],
  "tasks": [
@@ -107,6 +102,7 @@
    "id": "mxdzr4cxa3ejs",
    "title": "Lesson 22 · Phrasal verbs and Listening",
    "due": "2026-12-10",
+   "dueTime": "",
    "note": "",
    "created": "2026-12-08",
    "link": "vocabulary.html#phrasal-verbs"
