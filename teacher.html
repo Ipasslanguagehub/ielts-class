@@ -130,7 +130,17 @@ function setupHTML() {
 
 function classHTML() {
   const c = st.tcls, d = st.data[c], list = sortStudents(d.students);
-  const tasks = [...d.tasks].sort((a, b) => (b.due || "").localeCompare(a.due || ""));
+  // newest homework first (the date it was given; older tasks without it use the deadline); the newest stays on top, the rest go in a folder
+  const tasks = d.tasks.map((t, i) => [t, i]).sort((a, b) => (b[0].created || b[0].due || "").localeCompare(a[0].created || a[0].due || "") || b[1] - a[1]).map(x => x[0]);
+  const taskRow = t => { const n = list.filter(s => d.done?.[t.id]?.[s.id]).length;
+     return `<details class="task" data-open="${esc(t.id)}" ${st.open === t.id ? "open" : ""}><summary><span class="t" style="flex:1"><b>${esc(t.title)}</b>${taskLinks(t).length === 1 ? ` <a href="${esc(taskLinks(t)[0].link)}" target="_blank" rel="noopener" data-preview="1" class="note">open ↗</a>` : taskLinks(t).length ? ` <span class="note">· ${taskLinks(t).length} activities</span>` : ""}${t.due ? ` <span class="due">· due ${fmtDue(t)}</span>` : ""}</span><span class="count">${n}/${list.length} done</span></summary>
+     ${t.note ? `<p class="note">${esc(t.note)}</p>` : ""}
+     ${taskLinks(t).length > 1 ? `<div class="hwchips">${taskLinks(t).map(x => `<a class="chip" href="${esc(x.link)}" target="_blank" rel="noopener" data-preview="1">${esc(x.label)} ↗</a>`).join("")}</div>` : ""}
+     <div class="inline"><button type="button" data-all="${esc(t.id)}">Tick everyone</button><button type="button" data-none="${esc(t.id)}">Clear ticks</button><button type="button" class="del" data-deltask="${esc(t.id)}">Delete task</button></div>
+     <form class="inline fDue" data-id="${esc(t.id)}" style="margin-top:8px"><span class="note">Deadline:</span><input type="date" name="d" value="${esc(t.due || "")}" aria-label="Due date"><input type="time" name="h" value="${esc(t.dueTime || "")}" aria-label="Due time" style="max-width:9em"><button type="submit">Save changes</button>
+      <details class="pkedit" data-id="${esc(t.id)}" style="flex-basis:100%"><summary>Change activities</summary><div class="pick"></div></details></form>
+     <div class="ticks">${list.map(s => `<label><input type="checkbox" data-tick="${esc(t.id)}" data-s="${esc(s.id)}" ${d.done?.[t.id]?.[s.id] ? "checked" : ""}>${esc(full(s))}</label>`).join("") || `<span class="note">Add students first.</span>`}</div></details>` };
+  const older = tasks.slice(1), olderOpen = st.olderOpen ?? older.some(t => st.open === t.id);
   return `<div class="classes">${CLASSES.map(x => `<button class="cls ${c === x ? "on" : ""}" data-tcls="${x}">${x}<small>${st.data[x].students.length} students · ${st.data[x].tasks.length} tasks</small></button>`).join("")}</div>
   <section class="card"><h2>📝 Assign homework to ${esc(c)}</h2>
    <form class="form" id="fTask">
@@ -141,14 +151,7 @@ function classHTML() {
    <label style="font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="tBoth" style="width:20px;height:20px;min-height:0;flex:none;margin:0"> Give it to both classes (L19 and L20)</label>
    <div><button class="pri" type="submit">Assign homework</button></div>
    <p class="note" style="margin:0">Students see it on their home page with an Open button. You tick who has done it below.</p></form>
-   <div style="margin-top:12px">${tasks.length ? tasks.map(t => { const n = list.filter(s => d.done?.[t.id]?.[s.id]).length;
-     return `<details class="task" data-open="${esc(t.id)}" ${st.open === t.id ? "open" : ""}><summary><span class="t" style="flex:1"><b>${esc(t.title)}</b>${taskLinks(t).length === 1 ? ` <a href="${esc(taskLinks(t)[0].link)}" target="_blank" rel="noopener" data-preview="1" class="note">open ↗</a>` : taskLinks(t).length ? ` <span class="note">· ${taskLinks(t).length} activities</span>` : ""}${t.due ? ` <span class="due">· due ${fmtDue(t)}</span>` : ""}</span><span class="count">${n}/${list.length} done</span></summary>
-     ${t.note ? `<p class="note">${esc(t.note)}</p>` : ""}
-     ${taskLinks(t).length > 1 ? `<div class="hwchips">${taskLinks(t).map(x => `<a class="chip" href="${esc(x.link)}" target="_blank" rel="noopener" data-preview="1">${esc(x.label)} ↗</a>`).join("")}</div>` : ""}
-     <div class="inline"><button type="button" data-all="${esc(t.id)}">Tick everyone</button><button type="button" data-none="${esc(t.id)}">Clear ticks</button><button type="button" class="del" data-deltask="${esc(t.id)}">Delete task</button></div>
-     <form class="inline fDue" data-id="${esc(t.id)}" style="margin-top:8px"><span class="note">Deadline:</span><input type="date" name="d" value="${esc(t.due || "")}" aria-label="Due date"><input type="time" name="h" value="${esc(t.dueTime || "")}" aria-label="Due time" style="max-width:9em"><button type="submit">Save changes</button>
-      <details class="pkedit" data-id="${esc(t.id)}" style="flex-basis:100%"><summary>Change activities</summary><div class="pick"></div></details></form>
-     <div class="ticks">${list.map(s => `<label><input type="checkbox" data-tick="${esc(t.id)}" data-s="${esc(s.id)}" ${d.done?.[t.id]?.[s.id] ? "checked" : ""}>${esc(full(s))}</label>`).join("") || `<span class="note">Add students first.</span>`}</div></details>` }).join("") : `<p class="note">No homework yet. Add the first task above.</p>`}</div>
+   <div style="margin-top:12px">${tasks.length ? taskRow(tasks[0]) + (older.length ? `<details class="t-older" ${olderOpen ? "open" : ""}><summary><span class="t-older-t">📁 Older homework (${older.length})</span><span class="t-older-hint">${olderOpen ? "Click to close" : "Click to see them all"}</span></summary>${older.map(taskRow).join("")}</details>` : "") : `<p class="note">No homework yet. Add the first task above.</p>`}</div>
   </section>
   <section class="card"><h2>Students in ${esc(c)} (${list.length})</h2>
    <form class="inline" id="fOne"><input id="sGiven" placeholder="Family and middle name, e.g. Nguyễn Thị Hương"><input id="sFirst" placeholder="First name, e.g. Giang" required><button class="pri" type="submit">Add student</button></form>
@@ -743,6 +746,7 @@ document.addEventListener("change", e => {
   if (el.dataset.edit) { const s = d.students.find(x => x.id === el.dataset.edit), v = clean(el.value); if (!s || (el.dataset.f === "first" && !v)) { render(); return } if (s[el.dataset.f] !== v) { const old = full(s); s[el.dataset.f] = v; saveClass(c); syncAccounts(c, { renamed: [[old, full(s)]] }) } }
 });
 document.addEventListener("toggle", e => { if (e.target.matches?.("details.task") && e.target.open) st.open = e.target.dataset.open }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (!d.matches?.("details.t-older")) return; st.olderOpen = d.open; const h = d.querySelector(".t-older-hint"); if (h) h.textContent = d.open ? "Click to close" : "Click to see them all" }, true);
 document.addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target.id;
   if (f === "fSetup") { st.token = clean($("#tok").value); connect(); return }

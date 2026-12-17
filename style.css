@@ -49,6 +49,11 @@ td.n{text-align:right;color:var(--mute);width:2.5em}
 details.task{border-bottom:1px solid var(--rule);padding:6px 0}
 details.task summary{cursor:pointer;display:flex;gap:10px;align-items:center;min-height:44px;list-style:none}
 details.task summary::-webkit-details-marker{display:none}
+details.t-older{margin-top:14px;border:2px dashed var(--rule);border-radius:12px;padding:0 12px;background:var(--paper)}
+details.t-older>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:48px;font-weight:600;color:var(--blue)}
+details.t-older>summary::-webkit-details-marker{display:none}
+.t-older-hint{margin-left:auto;font-size:14px;font-weight:400;color:var(--mute)}
+details.t-older[open]{padding-bottom:8px}
 .ticks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;padding:8px 0 12px}
 .ticks label{display:flex;gap:8px;align-items:center;min-height:40px;cursor:pointer}
 .ticks input{width:22px;height:22px;min-height:0;accent-color:var(--blue)}
