@@ -66,6 +66,11 @@ const P1_TOPICS = [
 2. Have you ever supported a sports team? (Why/Why not?)
 3. Do you enjoy watching sports? (Why/Why not?)
 4. Do you think there is too much sport on television in your country? (Why/Why not?)`},
+{id:'gifts', name:'Giving gifts', text:`1. Do you like to choose gifts to give someone?
+2. When do you often give gifts to someone?
+3. Did you give anyone handmade gifts?
+4. Do you prefer giving luxury gifts or gifts made by hand?
+5. What gift have you received recently?`},
 ];
 
 const P2_TOPICS = [
