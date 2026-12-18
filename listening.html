@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="preview.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening · IELTS L19 · L20</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc93c,#1b1a30);--card:light-dark(#fffdf6,#2a2848);--ink:light-dark(#1d1b2e,#f6f3ff);--soft:light-dark(#5a5670,#bdb8d8);
+ --blue:light-dark(#2b59c3,#8fb0ff);--line:light-dark(#eadfc4,#3d3a63);--tint:light-dark(#e6edff,#26305a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif}
+h1,h2,.pill{font-family:Fredoka,Nunito,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(24px,5vw,48px) max(4vw,14px) 40px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font:700 clamp(34px,6vw,52px)/1.05 Fredoka,sans-serif;margin:0 0 6px}
+p.sub{margin:0 0 20px;opacity:.85}
+.pill{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:7px 14px;background:var(--card);color:var(--ink);font:700 15px Nunito,sans-serif;cursor:pointer;text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.pill.go{background:var(--blue);color:#fff}
+.card{background:var(--card);border-radius:22px;padding:18px 22px;box-shadow:0 6px 0 rgba(0,0,0,.08);margin-bottom:16px}
+.card h2{font:600 22px Fredoka,sans-serif;margin:0 0 8px;color:var(--blue)}
+.card ol{margin:0;padding-left:22px}
+.card li{margin-bottom:4px}
+.frame{background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+.frame iframe{display:block;width:100%;height:min(80vh,900px);border:0;background:#fff}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1.5px solid var(--line);font-size:15px;color:var(--soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>🎧 Listening</h1><p class="sub">IELTS L19 · L20 · B1 practice tests</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="pill" href="index.html">🏠 Home</a>
+      <span class="pill" id="whoName">👤</span>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>How to do the test</h2>
+    <ol>
+      <li>Choose a test on the page below and play the recording.</li>
+      <li>Listen <b>twice</b>. Choose your answers.</li>
+      <li>For each question, write the <b>key information</b> that tells you why you chose that option.</li>
+      <li>Only after listening twice, open the transcript and the answers to check.</li>
+    </ol>
+  </section>
+
+  <div class="frame">
+    <div class="bar">
+      <span>englishpracticetest.net · B1 listening tests</span>
+      <a class="pill go" id="newTab" target="_blank" rel="noopener noreferrer">Open in a new tab ↗</a>
+    </div>
+    <iframe id="site" title="B1 listening practice tests" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allow="autoplay; fullscreen"></iframe>
+  </div>
+  <p style="font-size:14px;opacity:.8;margin-top:10px">If the box above stays empty, the site does not allow being shown here. Use <b>Open in a new tab</b>.</p>
+</div>
+<script>
+{
+const URL_ = 'https://englishpracticetest.net/practice-listening-tests-for-b1-with-answer-and-audioscript/';
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
+let student = null;
+try{ const s = JSON.parse(store.get('rs_student')||'null'); if(s && s.name && ['L19','L20'].includes(String(s.cls))) student = s; }catch(e){}
+if(!student) location.replace('index.html');
+else {
+  document.getElementById('whoName').textContent = '👤 ' + student.name;
+  document.getElementById('newTab').href = URL_;
+  document.getElementById('site').src = URL_;
+}
+}
+</script>
+<script src="sitesearch.js"></script>
+</body>
+</html>
