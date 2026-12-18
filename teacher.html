@@ -180,7 +180,7 @@ function editForm(k, it) {
 const PAGES = [["words.html", "⭐", "My word bank", "Words students save from lessons, Speaking and the dictionary. Flashcards and a quiz."],
   ["vocabulary.html", "📚", "Lessons", "Our class lessons with words to learn, exercises and listening. Speaking activities have ✨ Upgrade my answer (AI)."],
   ["pronunciation.html", "🗣️", "Pronunciation", "Sounds, minimal pairs with Listen and choose, and videos."],
-  ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers."]];
+  ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. 🔎 Search box for topics, questions, cue cards and key words. Part 2: cue-card list + AI feedback."]];
 function answerKey(ex) {
   if (ex.type === "gap") return ex.items.map((x, k) => `${k + 1} ${x[1].split("|")[0]}`).join(" · ");
   if (ex.type === "match") return "🎮 Word Rush (60-second game, marks itself; best score kept on each student's device). Meanings: " + ex.items.map((x, k) => `${k + 1} ${x[1]}`).join(" · ");

@@ -246,6 +246,17 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 .outline ol{margin:8px 0 0;padding-left:24px;display:grid;gap:6px;font:500 16px/1.45 Nunito,sans-serif}
 .outline ol b{color:light-dark(#9a5b00,#ffc46b)}
 #outlineBtn[aria-pressed="true"]{background:light-dark(#fff1cc,#4a3d20)}
+.sp-search{position:relative;margin:0 0 clamp(14px,2.4vw,22px)}
+.sp-search input{width:100%;min-height:52px;border-radius:16px;border:2px solid var(--line);padding:10px 16px 10px 46px;font-size:18px;font-weight:500;font-family:inherit;background:var(--card);color:var(--ink)}
+.sp-search input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.sp-search .ico{position:absolute;left:16px;top:14px;font-size:20px;pointer-events:none}
+.sp-res{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--card);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.25);max-height:min(70vh,560px);overflow:auto;padding:8px}
+.sp-res button{display:grid;gap:2px;width:100%;text-align:left;appearance:none;border:0;background:none;color:var(--ink);font:inherit;padding:9px 12px;border-radius:12px;cursor:pointer}
+.sp-res button:hover,.sp-res button:focus-visible{background:light-dark(#fff3e6,#3a3026);outline:none}
+.sp-res .k{font-size:13px;font-weight:700;color:var(--coral)}.sp-res .t{font-size:16.5px;line-height:1.35}.sp-res .s{font-size:14px;opacity:.7}
+.sp-res mark{background:light-dark(#ffe58a,#6b5a12);color:inherit;border-radius:3px}
+.sp-res p{margin:8px 12px}
+.flash{animation:flash 2.2s ease}@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--coral)}100%{box-shadow:none}}
 .topics{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 clamp(18px,3vw,28px);padding:0;list-style:none}
 .topics h2{flex-basis:100%;font-size:19px;margin:0;font-weight:600}
 .phonerec{margin-top:6px}.phonerec .live{font-weight:700;color:#c8102e;margin:0}
@@ -432,6 +443,11 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
  </div>
 </dialog>
 <main class="band"><div class="wrap wide">
+ <div class="sp-search" role="search">
+  <span class="ico" aria-hidden="true">🔎</span>
+  <input id="spSearch" type="search" placeholder="Search a topic, question, cue card or key word (English or Vietnamese)…" aria-label="Search Speaking" autocomplete="off" aria-controls="spRes">
+  <div class="sp-res" id="spRes" hidden></div>
+ </div>
  <nav class="parts" id="parts" aria-label="Choose a speaking part"></nav>
  <nav class="topics" id="topics" aria-label="Choose a topic"><h2>Choose a topic</h2></nav>
  <p class="note topicdone" id="topicDone" hidden></p>
@@ -1562,6 +1578,94 @@ async function aiGo(){
   if(!isTeacherU()) sendLog({type:'upgrade', id: Date.now().toString(36), name: student && student.name, cls: student && student.cls, topic: 'P2 ' + topic.name,
     question: c.q, speakSecs: lastRec ? lastRec.secs : 0, words: wcount(heard || said), answer: heard || said, upgraded: d.upgraded});
 }
+// ================= 🔎 Search: topics, Part 1 questions, Part 2 cue cards, topic words, sample-answer phrases =================
+const fold = t => String(t||'').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'");
+let spIndex = null;
+function buildSearch(){
+  const out = [];
+  [[1, P1_TOPICS], [2, P2_TOPICS]].forEach(([p, list]) => (list || []).forEach(t => {
+    const tl = 'Part ' + p + ' · ' + t.name;
+    out.push({kind:'topic', p, id:t.id, k:'📂 Topic', t:t.name, s:'Part ' + p, hay:t.name});
+    const qs = window.SPEAK_QS ? SPEAK_QS(p, t.text) : [];
+    qs.forEach((q, i) => out.push({kind:'q', p, id:t.id, q, k: p===2 ? '🃏 Cue card' : '❓ Question', t:q, s:tl, hay:q}));
+    // Part 2: the bullet points of each card are searchable too
+    if(p===2) String(t.text).split(/\n\s*\n/).forEach(block => { const lines = block.split('\n').map(x=>x.trim()).filter(Boolean); if(!lines.length) return;
+      const q = lines[0].replace(/^\d+[.)]\s*/, ''); out.push({kind:'q', p, id:t.id, q, k:'🃏 Cue card', t:q, s:lines.slice(1).join(' · '), hay:lines.slice(1).join(' '), sub:true}); });
+    const r = window.REVIEWS && REVIEWS[p + ':' + t.id];
+    ((r && r.vocab) || []).forEach(([w, vi, syn, ex]) => out.push({kind:'word', p, id:t.id, w, k:'📚 Word', t:w + (vi ? ' – ' + vi : ''), s:tl + (syn ? ' · Synonyms: ' + syn.replace(/\*/g,'') : ''), hay:[w, vi, syn].join(' ')}));
+    qs.forEach(q => { const sm = window.SAMPLES && SAMPLES[q.trim().toLowerCase()]; if(!sm) return;
+      sm.v.forEach(([ph, vi]) => out.push({kind:'q', p, id:t.id, q, k:'💡 Phrase in a sample answer', t:ph + (vi ? ' – ' + vi : ''), s:tl + ' · ' + q, hay:ph + ' ' + vi, sample:true})); });
+  }));
+  out.forEach(x => x.f = fold(x.hay));
+  return out;
+}
+function markHit(text, terms){
+  let h = esc(text); const f = fold(text);
+  // highlight only when the folded text lines up with the original (no accents removed in between)
+  if(f.length !== String(text).length) return h;
+  const ranges = [];
+  terms.forEach(tm => { let i = f.indexOf(tm); while(i >= 0){ ranges.push([i, i + tm.length]); i = f.indexOf(tm, i + tm.length); } });
+  if(!ranges.length) return h;
+  ranges.sort((a,b)=>a[0]-b[0]); let o = '', at = 0;
+  ranges.forEach(([a,b]) => { if(a < at) return; o += esc(text.slice(at,a)) + '<mark>' + esc(text.slice(a,b)) + '</mark>'; at = b; });
+  return o + esc(text.slice(at));
+}
+let spHits = [];
+function runSearch(){
+  const box = $('spRes'), raw = $('spSearch').value.trim();
+  if(raw.length < 2){ box.hidden = true; box.innerHTML = ''; return; }
+  if(!spIndex) spIndex = buildSearch();
+  const terms = fold(raw).split(/\s+/).filter(Boolean);
+  const seen = new Set();
+  spHits = spIndex.filter(x => terms.every(tm => x.f.includes(tm) || fold(x.t).includes(tm)))
+    .map(x => ({x, score: (fold(x.t).startsWith(terms[0]) ? 0 : 1) + ({topic:0, word:1, q:2}[x.kind]) + (x.sample ? 1 : 0) + (x.sub ? 1 : 0)}))
+    .sort((a,b) => a.score - b.score).map(a => a.x)
+    .filter(x => { const key = x.kind + '|' + x.p + '|' + x.id + '|' + (x.q || x.w || '') + '|' + x.t; if(seen.has(key)) return false; seen.add(key); return true; })
+    .slice(0, 40);
+  box.hidden = false;
+  box.innerHTML = spHits.length ? spHits.map((x, i) => `<button type="button" data-hit="${i}"><span class="k">${x.k}</span><span class="t">${markHit(x.t, terms)}</span><span class="s">${markHit(x.s, terms)}</span></button>`).join('')
+    : '<p class="note">Nothing found. Try another word, e.g. <b>gift</b>, <b>hometown</b>, <b>quà</b>.</p>';
+  box.querySelectorAll('[data-hit]').forEach(b => b.onclick = () => goHit(spHits[+b.dataset.hit]));
+}
+function goHit(x){
+  if(!x) return;
+  if(tick || rolling){ alert('Finish your answer first, then search again.'); return; }
+  $('spRes').hidden = true;
+  choosePart(x.p, x.id);
+  const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  if(x.kind === 'word'){
+    showCol('vocab'); setAct('words');
+    const li = [...document.querySelectorAll('#actBody .vw')].find(el => (el.querySelector('.vw-top b') || {}).textContent === x.w);
+    (li || $('colVocab')).scrollIntoView({behavior:smooth, block:'center'}); if(li){ li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); }
+    return;
+  }
+  if(x.kind === 'q'){
+    showCol('dice');
+    if(!student){ goLogin(); return; }
+    const i = questions.findIndex(c => (x.p===2 ? c.title : c.q) === x.q);
+    if(i < 0){ $('colDice').scrollIntoView({behavior:smooth, block:'start'}); return; }
+    if(x.p === 2){ pickCard(i); }
+    else { current = questions[i]; pool = pool.filter(c => c !== current); asked++; showQuestion(); $('card').scrollIntoView({behavior:smooth, block:'start'}); }
+    if(x.sample) setTimeout(() => { showSample(); }, 300);
+    return;
+  }
+  document.querySelector('#topics').scrollIntoView({behavior:smooth, block:'start'});
+}
+$('spSearch').addEventListener('input', runSearch);
+$('spSearch').addEventListener('focus', runSearch);
+$('spSearch').addEventListener('keydown', e => {
+  const btns = [...$('spRes').querySelectorAll('[data-hit]')];
+  if(e.key === 'Enter' && spHits.length){ e.preventDefault(); goHit(spHits[0]); }
+  else if(e.key === 'ArrowDown' && btns.length){ e.preventDefault(); btns[0].focus(); }
+  else if(e.key === 'Escape'){ $('spRes').hidden = true; }
+});
+$('spRes').addEventListener('keydown', e => {
+  const btns = [...$('spRes').querySelectorAll('[data-hit]')], i = btns.indexOf(document.activeElement);
+  if(e.key === 'ArrowDown' && i < btns.length - 1){ e.preventDefault(); btns[i+1].focus(); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); (i > 0 ? btns[i-1] : $('spSearch')).focus(); }
+  else if(e.key === 'Escape'){ $('spRes').hidden = true; $('spSearch').focus(); }
+});
+document.addEventListener('click', e => { if(!e.target.closest('.sp-search')) $('spRes').hidden = true; });
 function reviewFor(){ return window.REVIEWS && topic ? window.REVIEWS[part + ':' + topic.id] : null; }
 function openReview(){
   const r = reviewFor(); if(!r) return;
