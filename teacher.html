@@ -179,6 +179,7 @@ function editForm(k, it) {
 // What students see: open each student page as the teacher, and the answer keys for the lessons.
 const PAGES = [["words.html", "⭐", "My word bank", "Words students save from lessons, Speaking and the dictionary. Flashcards and a quiz."],
   ["vocabulary.html", "📚", "Lessons", "Our class lessons with words to learn, exercises and listening. Speaking activities have ✨ Upgrade my answer (AI)."],
+  ["listening.html", "🎧", "Listening", "B1 listening Tests 1–5: students open the test site, answer all 25 questions here with the key information, and submit. Results come to Students' work."],
   ["pronunciation.html", "🗣️", "Pronunciation", "Sounds, minimal pairs with Listen and choose, and videos."],
   ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. 🔎 Search box for topics, questions, cue cards and key words. Part 2: cue-card list + AI feedback."]];
 function answerKey(ex) {
@@ -288,7 +289,7 @@ async function loadResults(c) {
   } catch (e) { R.err = e.message; }
   R.busy = false; render();
 }
-const groupOf = item => /^lesson:/.test(item) ? "Lessons" : /^speak:/.test(item) ? "Speaking" : /^(pron|pairs):/.test(item) ? "Pronunciation" : "Other";
+const groupOf = item => /^lesson:/.test(item) ? "Lessons" : /^listen:/.test(item) ? "Listening" : /^speak:/.test(item) ? "Speaking" : /^(pron|pairs):/.test(item) ? "Pronunciation" : "Other";
 function studentRows(c) {
   const d = R.data[c], roster = sortStudents(st.data[c].students).map(s => ({ name: full(s), key: nm(full(s)), id: s.id }));
   const map = {}; roster.forEach(s => map[s.key] = { ...s, res: [], voices: [] });
@@ -661,7 +662,7 @@ function detailHTML(r) {
   const V = [...r.voices].sort((a, b) => b.t.localeCompare(a.t));
   const FB = fbFor(st.tcls, r.name);
   const fbH = `<h3>💬 Feedback</h3>${FB.length ? FB.map(f => fbCard(f, true)).join("") : `<p class="note">No feedback yet.</p>`}<div class="inline"><button data-fbwrite="${esc(r.name)}" class="pri">✍️ Write feedback to ${esc(r.name.split(" ").pop())}</button></div>`;
-  return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${fbH}${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Pronunciation")}${sec("Speaking")}${sec("Other")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
+  return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${fbH}${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Listening")}${sec("Pronunciation")}${sec("Speaking")}${sec("Other")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
    <h3>🎙️ Recordings (${V.length})</h3><p class="note">Listen, check the AI feedback, and write your own feedback beside it. Your feedback goes to the student's home page.</p>${V.length ? V.map(v => recCard(r, v)).join("") : `<p class="note">No recordings yet.</p>`}</section>`;
 }
 document.addEventListener("click", async e => {
