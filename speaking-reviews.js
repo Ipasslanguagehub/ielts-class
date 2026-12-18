@@ -501,6 +501,40 @@ R(1, 'sports', {
   s7: [["When I was younger, I used to ...", "When I was younger, I used to play football every afternoon with the kids next door until it got dark."], ["It depends on ...", "It depends on the sport: I love the electric atmosphere of football, but golf is far too slow for my liking."]],
   links: [P1_LINKS[0], P1_LINKS[1]],
 });
+R(1, 'gifts', {
+  intro: "Talk about choosing gifts, when you give them, handmade presents and a gift you got recently. Give one real example in each answer: a birthday, Teachers' Day, Women's Day or Tet." + P1_NOTE,
+  ideas: [
+    {q: "Do you like to choose gifts to give someone?", pts: [
+      "Yes: you enjoy thinking about what the person likes and seeing their reaction.",
+      "No / not really: it's stressful, you never know what to buy, you prefer giving money or asking what they want.",
+      "A small example: earphones for a best friend, a scarf for your grandmother, a book for a cousin."],
+      say: "I really do – I like to put some thought into it, so I usually keep an eye on what my friends mention they need."},
+    {q: "When do you often give gifts to someone?", pts: [
+      "Birthdays: small gifts for close friends and family.",
+      "School occasions: Teachers' Day on 20 November – flowers and a present from the class.",
+      "Women's Day (8 March and 20 October), Tet, or when friends move away or graduate."],
+      say: "Mainly on special occasions – birthdays, Teachers' Day and Women's Day, when I always get flowers for my mum and grandma."},
+    {q: "Did you give anyone handmade gifts?", pts: [
+      "What you made: a birthday card, a bracelet, a photo album, a painted mug, homemade cakes.",
+      "Who it was for and when.",
+      "How they felt: they kept it, put it on a shelf, used it every day."],
+      say: "Yes – back in Grade 9 I made my mum a card with a drawing of our family, and believe it or not, she still treasures it."},
+    {q: "Do you prefer giving luxury gifts or gifts made by hand?", pts: [
+      "Handmade: cheaper, personal, unique, shows time and effort.",
+      "Luxury: lasts longer, high quality, good for special people or big events (a graduation, a parent's 50th birthday).",
+      "It depends: handmade for friends, something expensive for parents when you have a job."],
+      say: "On a student budget, handmade gifts win hands down – they cost next to nothing but show you've really made an effort."},
+    {q: "What gift have you received recently?", pts: [
+      "What it was and who gave it to you: a dictionary, a phone case, clothes, lucky money at Tet.",
+      "The occasion: your birthday, the end of the school year, a good exam result.",
+      "How you felt at first and how you use it now."],
+      say: "My aunt gave me an English dictionary for my birthday – I wasn't thrilled at first, but it's turned out to be incredibly useful."},
+  ],
+  facts: [],
+  s6: P1_S6,
+  s7: [["What matters most is ...", "What matters most is the thought behind a gift, not how much it costs."], ["It turned out to be ...", "It turned out to be the most useful present I got all year, even though I wasn't keen on it at first."]],
+  links: [P1_LINKS[0], P1_LINKS[1]],
+});
 // Part 2 review sessions: how to tell a 2-minute story for each type of cue card.
 
 const P2_LINKS = [
@@ -711,6 +745,16 @@ V('1:phones', [
   ["addicted to", "nghiện", "hooked on", "A few of my classmates are so addicted to mobile games that they play until two in the morning and then nod off in the first lesson.", 0],
   ["not allowed to", "không được phép", "banned from", "We're not allowed to use phones in class – our teacher locks them in a box on her desk until break time, which actually helps us focus.", 0],
   ["a phone-free day", "một ngày không điện thoại", "a digital detox*", "Last summer my family tried a phone-free day at my grandparents' house; it was a struggle at first, but by evening we were playing cards and laughing together.", 1],
+]);
+V('1:gifts', [
+  ["choose a gift", "chọn quà", "pick out a present", "I spent ages trying to choose a gift for my best friend, and in the end I went for a pair of earphones because hers had just broken.", 0],
+  ["special occasions", "những dịp đặc biệt", "", "We only give presents on special occasions in my family, such as birthdays, Teachers' Day and Women's Day.", 0],
+  ["handmade", "làm bằng tay, tự làm", "homemade", "My little sister made me a handmade bracelet out of coloured string, and I've worn it every day since.", 0],
+  ["it's the thought that counts", "quan trọng là tấm lòng", "", "My present was only a cheap notebook, but my friend said it's the thought that counts and gave me a big hug.", 0],
+  ["can't afford", "không đủ tiền mua", "", "I can't afford expensive presents with my pocket money, so I usually make something myself or buy something small.", 0],
+  ["luxury gift", "món quà xa xỉ", "expensive present", "Some of my classmates give each other luxury gifts like designer perfume, which seems a bit much for high school students.", 1],
+  ["wrap a present", "gói quà", "gift-wrap", "Whenever I have to wrap a present, it ends up looking messy, so I usually ask the shop assistant to do it for me.", 0],
+  ["sentimental value", "giá trị tinh thần", "", "The old watch my grandfather gave me isn't worth much money, but it has huge sentimental value for me.", 1],
 ]);
 V('1:shopping-p1', [
   ["pocket money", "tiền tiêu vặt", "allowance", "My parents give me a little pocket money every week, most of which goes on milk tea and snacks, although I try to put some aside for something bigger.", 0],
