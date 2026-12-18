@@ -160,7 +160,13 @@ Describe something you bought that you were happy with.
 - what it was
 - where you bought it
 - how much it cost
-and explain why you were happy with it.`},
+and explain why you were happy with it.
+
+Describe a gift that you recently gave to others.
+- when it happened
+- who you gave it to
+- what gift you gave to the person
+and explain why you gave this gift to others.`},
 {id:'experiences', name:'Experiences', text:`Describe a time when you helped someone.
 - who you helped
 - when and where it happened
