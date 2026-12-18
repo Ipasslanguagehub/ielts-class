@@ -445,7 +445,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 <main class="band"><div class="wrap wide">
  <div class="sp-search" role="search">
   <span class="ico" aria-hidden="true">🔎</span>
-  <input id="spSearch" type="search" placeholder="Search a topic, question, cue card or key word (English or Vietnamese)…" aria-label="Search Speaking" autocomplete="off" aria-controls="spRes">
+  <input id="spSearch" type="search" placeholder="Search a topic, question, key word – or anything on the site (English or Vietnamese)…" aria-label="Search Speaking and the whole site" autocomplete="off" aria-controls="spRes">
   <div class="sp-res" id="spRes" hidden></div>
  </div>
  <nav class="parts" id="parts" aria-label="Choose a speaking part"></nav>
@@ -573,6 +573,8 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 
 <script src="speaking-samples.js"></script>
 <script src="speaking-audio.js"></script>
+<script>window.SITESEARCH_NO_BUTTON = true;</script>
+<script src="sitesearch.js"></script>
 <script src="speaking-reviews.js"></script>
 <script>
 {
@@ -1611,7 +1613,7 @@ function markHit(text, terms){
   return o + esc(text.slice(at));
 }
 let spHits = [];
-function runSearch(){
+async function runSearch(){
   const box = $('spRes'), raw = $('spSearch').value.trim();
   if(raw.length < 2){ box.hidden = true; box.innerHTML = ''; return; }
   if(!spIndex) spIndex = buildSearch();
@@ -1622,13 +1624,30 @@ function runSearch(){
     .sort((a,b) => a.score - b.score).map(a => a.x)
     .filter(x => { const key = x.kind + '|' + x.p + '|' + x.id + '|' + (x.q || x.w || '') + '|' + x.t; if(seen.has(key)) return false; seen.add(key); return true; })
     .slice(0, 40);
+  // the rest of the site (Lessons, Pronunciation, My words) from sitesearch.js
+  const mine = ++spRun;
+  let more = [];
+  if(window.SiteSearch){ try{ more = (await SiteSearch.search(raw, 40)).hits.filter(h => h.sec !== 'Speaking').map(h => ({kind:'link', url:h.url, k:h.k + ' · ' + h.sec, t:h.t, s:h.s})); }catch(e){} }
+  if(mine !== spRun) return;
+  spHits = spHits.concat(more.slice(0, 25));
   box.hidden = false;
   box.innerHTML = spHits.length ? spHits.map((x, i) => `<button type="button" data-hit="${i}"><span class="k">${x.k}</span><span class="t">${markHit(x.t, terms)}</span><span class="s">${markHit(x.s, terms)}</span></button>`).join('')
     : '<p class="note">Nothing found. Try another word, e.g. <b>gift</b>, <b>hometown</b>, <b>quà</b>.</p>';
   box.querySelectorAll('[data-hit]').forEach(b => b.onclick = () => goHit(spHits[+b.dataset.hit]));
 }
+let spRun = 0;
+// arriving from the site search (speaking.html?find=<question or word>#p1/<topic>): open that question / card / word
+window.SITESEARCH_FOCUS = () => { $('spSearch').focus(); $('spSearch').select(); };
+window.SITESEARCH_FIND = f => {
+  if(!spIndex) spIndex = buildSearch();
+  const h = location.hash.match(/^#p([12])\/([\w-]+)/), ff = fold(f);
+  const x = spIndex.find(y => (!h || (y.p === +h[1] && y.id === h[2])) && ((y.kind === 'q' && !y.sample && !y.sub && fold(y.q) === ff) || (y.kind === 'word' && fold(y.w) === ff)));
+  if(!x) return false;
+  setTimeout(() => goHit(x), 300); return true;
+};
 function goHit(x){
   if(!x) return;
+  if(x.kind === 'link'){ location.href = x.url; return; }
   if(tick || rolling){ alert('Finish your answer first, then search again.'); return; }
   $('spRes').hidden = true;
   choosePart(x.p, x.id);
