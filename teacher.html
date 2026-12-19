@@ -180,7 +180,7 @@ function editForm(k, it) {
 // What students see: open each student page as the teacher, and the answer keys for the lessons.
 const PAGES = [["words.html", "⭐", "My word bank", "Words students save from lessons, Speaking and the dictionary. Flashcards and a quiz."],
   ["vocabulary.html", "📚", "Lessons", "Our class lessons with words to learn, exercises and listening. Speaking activities have ✨ Upgrade my answer (AI)."],
-  ["listening.html", "🎧", "Listening", "B1 listening Tests 1–5: clicking a test opens it on englishpracticetest.net in a new tab; students answer all 25 questions here with the key information, and submit. Results come to Students' work."],
+  ["listening.html", "🎧", "Listening", "B1 listening Tests 1–5: clicking a test splits the screen in two (computer): the englishpracticetest.net test on the right, the answer sheet on the left (phones: new tab); students answer all 25 questions here with the key information, and submit. Results come to Students' work."],
   ["pronunciation.html", "🗣️", "Pronunciation", "Sounds, minimal pairs with Listen and choose, and videos."],
   ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. 🔎 Search box for topics, questions, cue cards and key words. Part 2: cue-card list + AI feedback."]];
 function answerKey(ex) {
@@ -267,7 +267,7 @@ function pagesHTML() {
   return `<section class="card"><h2>Student pages</h2><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
   <div class="inline">${CLASSES.map(c => `<button data-tcls="${c}" class="${st.tcls === c ? "on pri" : ""}">${c}</button>`).join("")}</div>
   <div class="parts">${PAGES.map(([h, i, t, n]) => `<a class="part" href="${h}" target="_blank" rel="noopener" data-preview="1"><span class="ico">${i}</span><span><b>${t}</b><span class="note">${n}</span></span></a>`).join("")}</div></section>
-  <section class="card"><h2>🎧 B1 Listening tests</h2><p class="note">The five tests students open from the Listening page (each opens in a new tab).</p>
+  <section class="card"><h2>🎧 B1 Listening tests</h2><p class="note">The five tests students open from the Listening page. On a computer the test opens on the right half of the screen and the answer sheet stays on the left.</p>
   <div class="inline">${[1, 2, 3, 4, 5].map(t => `<a class="btn" href="https://englishpracticetest.net/practice-listening-test-for-b1-with-answer-and-audioscript-test-0${t}/" target="_blank" rel="noopener noreferrer">Listening Test ${t} ↗</a>`).join("")}</div></section>
   ${L.map(l => `<section class="card"><h2>${esc(l.unit)} · ${esc(l.title)} – answer key</h2><table><tbody>${l.exercises.map(ex => `<tr><td style="vertical-align:top;width:45%">${esc(ex.title)}${ex.audio ? ` <span class="note">(🔊 ${esc(ex.audio.split("/").pop())})</span>` : ""}</td><td>${esc(answerKey(ex))}</td></tr>`).join("")}</tbody></table>
   <p class="note"><a href="${esc(l.link)}" target="_blank" rel="noopener" data-preview="1">Open this lesson ↗</a></p></section>`).join("")}`;
