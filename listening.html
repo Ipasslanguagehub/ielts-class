@@ -171,7 +171,8 @@ function pickTest(t){ save(); test = t; history.replaceState(null, '', '#test-' 
 // On a phone or small screen, the link opens the test in a new tab as usual.
 function openSplit(t){
   const W = screen.availWidth || window.outerWidth, H = screen.availHeight || window.outerHeight;
-  if (W < 900 || window.innerWidth < 700) return false;
+  // phones and tablets: a new tab (no room for two windows). Works in the teacher's preview pane too.
+  if (W < 900 || matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) return false;
   const L = (screen.availLeft || 0), T = (screen.availTop || 0), half = Math.floor(W / 2);
   const win = window.open(TEST_URL(t), 'b1test', `popup=yes,left=${L + half},top=${T},width=${W - half},height=${H}`);
   if (!win) return false;   // popup blocked: let the link open a normal new tab
