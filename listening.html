@@ -102,7 +102,7 @@ details.script p{margin:6px 0}
   <section class="card">
     <h2>How to do the test</h2>
     <ol>
-      <li>Choose your test below. The recordings, pictures and questions are all on this page.</li>
+      <li>Choose your test below (Tests 1–32). The recordings, pictures and questions are all on this page.</li>
       <li>Play each part and listen <b>twice</b>. Choose or write your answers.</li>
       <li>For every question, write the <b>key information</b> you heard that tells you why you chose that answer.</li>
       <li>Press <b>Submit</b>. Then you see your score, the right answers with explanations, and the audioscript.</li>
@@ -151,7 +151,7 @@ const me = (student.name + '|' + student.cls).toLowerCase();
 const draftKey = t => 'rs_listen_' + me + '_' + t;
 const resKey = t => 'rs_listen_res_' + me + '_' + t;   // marks after Submit: {no: true|false}
 const doneKey = 'rs_listen_done_' + me;
-let test = +(location.hash.match(/test-(\d)/) || [])[1] || 1;
+let test = +(location.hash.match(/test-(\d+)/) || [])[1] || 1;
 if (!TESTS.includes(test)) test = TESTS[0] || 1;
 const doneList = () => { try { return JSON.parse(store.get(doneKey) || '[]'); } catch (e) { return []; } };
 const allNos = () => partsOf(test).flatMap(qnums);
