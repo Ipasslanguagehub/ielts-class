@@ -27,14 +27,9 @@ p.sub{margin:0 0 20px;opacity:.85}
 .btn.ghost{background:transparent;color:var(--blue);border:2px solid var(--blue)}
 .btn:disabled{opacity:.5;cursor:default}
 .tests{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
-/* Two screens: the test site opens on the right half of the screen, this answer page stays on the left half */
-body.split .wrap{max-width:var(--leftw,48vw);margin:0;padding-left:16px;padding-right:16px}
-.splitbar{display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(43,108,176,.1);font-size:15px;gap:8px;align-items:center;flex-wrap:wrap}
-body.split .splitbar{display:flex}
-.splitbar button{min-height:34px;padding:4px 12px;font:600 14px Nunito,sans-serif;border:1.5px solid var(--blue);background:#fff;color:var(--blue);border-radius:10px;cursor:pointer}
-.tests a{text-decoration:none;border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:12px;padding:8px 16px;font:600 17px Fredoka,sans-serif;cursor:pointer}
-.tests a.on{background:var(--blue);color:#fff}
-.tests a .done{font-size:13px}
+.tests button{border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:12px;padding:8px 16px;font:600 17px Fredoka,sans-serif;cursor:pointer}
+.tests button.on{background:var(--blue);color:#fff}
+.tests button .done{font-size:13px}
 .part h2 small{font:600 15px Nunito,sans-serif;color:var(--soft);margin-left:6px}
 .q{border-top:1.5px solid var(--line);padding:14px 0}
 .q:first-of-type{border-top:0}
@@ -58,7 +53,41 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
 #msg{font-weight:700}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:12px;transition:transform .25s;z-index:9}
 #toast.show{transform:translateX(-50%) translateY(0)}
+/* questions */
+.instr{color:var(--soft);font-size:15px;margin:0 0 10px}
+.player{display:block;width:100%;margin:6px 0 12px}
+.stem{font-weight:700;margin:0 0 8px}
+.pics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pics label{position:relative;display:block;border:3px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;background:#fff}
+.pics img{display:block;width:100%;height:auto}
+.pics b{position:absolute;left:6px;top:6px;background:var(--blue);color:#fff;border-radius:8px;padding:0 8px;font:600 16px Fredoka,sans-serif}
+.pics input,.abc input{position:absolute;opacity:0;pointer-events:none}
+.pics label:has(input:checked){border-color:var(--blue);box-shadow:0 0 0 3px var(--blue)}
+.abc{display:flex;flex-direction:column;gap:6px}
+.abc label{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer}
+.abc label b{font-family:Fredoka,sans-serif;color:var(--blue);min-width:16px}
+.abc.row{flex-direction:row;flex-wrap:wrap}
+.abc label:has(input:checked){background:var(--blue);border-color:var(--blue);color:#fff}
+.abc label:has(input:checked) b{color:#fff}
+.pics label:has(input:focus-visible),.abc label:has(input:focus-visible){outline:3px solid var(--coral)}
+.notes{border:2px dashed var(--line);border-radius:14px;padding:6px 16px;margin-bottom:8px}
+.notes h3{font:600 19px Fredoka,sans-serif;margin:8px 0}
+.notes p{margin:8px 0}
+.notes input.gap{display:inline-block;min-width:150px;width:170px;padding:4px 8px;margin:2px 4px}
+.notes .gn{font:700 14px Fredoka,sans-serif;color:var(--blue)}
+.whyrow{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
+.whyrow .qn{padding-top:16px}
+.explain{display:none;margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--tint);font-size:15px}
+.reviewed .explain{display:block}
+.right{border-color:var(--green) !important}.wrong{border-color:var(--coral) !important}
+details.script{margin-top:12px;border-top:1.5px solid var(--line);padding-top:10px}
+details.script summary{cursor:pointer;font:600 17px Fredoka,sans-serif;color:var(--blue)}
+details.script p{margin:6px 0}
+.locked{color:var(--soft);font-size:14px;margin-top:10px}
+.src{font-size:13px;color:var(--soft)}
+@media (max-width:560px){.pics{grid-template-columns:1fr 1fr}}
 </style>
+<script src="listening-data.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -73,18 +102,17 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
   <section class="card">
     <h2>How to do the test</h2>
     <ol>
-      <li>Click your test below (Test 1–5). On a computer the screen splits in two: the listening test opens on the <b>right</b>, and your answer sheet stays here on the <b>left</b>. (On a phone the test opens in a new tab.)</li>
-      <li>Listen <b>twice</b>. Put your answers on <b>this page</b>.</li>
+      <li>Choose your test below. The recordings, pictures and questions are all on this page.</li>
+      <li>Play each part and listen <b>twice</b>. Choose or write your answers.</li>
       <li>For every question, write the <b>key information</b> you heard that tells you why you chose that answer.</li>
-      <li>Press <b>Submit</b>. Only after that, open the transcript on the test site to check.</li>
+      <li>Press <b>Submit</b>. Then you see your score, the right answers with explanations, and the audioscript.</li>
     </ol>
-    <p class="why" style="margin-top:10px">Your answers are kept on this page while you work, so you can switch tabs.</p>
+    <p class="why" style="margin-top:10px">Your answers are kept on this page while you work.</p>
   </section>
 
   <section class="card">
     <h2>Choose your test</h2>
     <div class="tests" id="tests"></div>
-    <div class="splitbar"><span id="splitMsg">The test is open on the right.</span><button type="button" id="splitAgain">Show the test again</button><button type="button" id="splitOff">Full width</button></div>
   </section>
 
   <div id="sheet"></div>
@@ -95,32 +123,23 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
       <button class="btn ghost" id="clear" type="button">Start again</button>
       <span id="msg"></span>
     </div>
+    <p class="src" id="src"></p>
   </section>
 </div>
 <div id="toast"></div>
 <script>
 {
-const TESTS = [1, 2, 3, 4, 5];
-// Each test opens its own page on englishpracticetest.net in a new tab.
-const TEST_URL = t => `https://englishpracticetest.net/practice-listening-test-for-b1-with-answer-and-audioscript-test-0${t}/`;
-// B1 Preliminary listening format
-const PARTS = [
-  {n: 1, name: 'Part 1', kind: 'abc', count: 7, note: 'Multiple choice · choose A, B or C (pictures on the test site)'},
-  {n: 2, name: 'Part 2', kind: 'abc', count: 6, note: 'Multiple choice · choose A, B or C'},
-  {n: 3, name: 'Part 3', kind: 'gap', count: 6, note: 'Gap-fill · write one or more words'},
-  {n: 4, name: 'Part 4', kind: 'tf',  count: 6, note: 'Correct or incorrect · choose A (YES, correct) or B (NO, incorrect)'},
-];
-const QS = []; { let k = 1; PARTS.forEach(p => { for (let i = 0; i < p.count; i++) QS.push({no: k++, part: p}); }); }
-// Answer keys. Fill these in to mark automatically: one entry per question (25), e.g. 'B' for A/B/C,
-// 'A' or 'B' for Part 4, and words for Part 3 (several accepted answers with |, e.g. 'bus|the bus').
-// Leave a test as [] and the teacher marks it from the Google Sheet.
-const KEYS = {1: [], 2: [], 3: [], 4: [], 5: []};
+const DATA = window.B1_LISTEN || {};
+const TESTS = Object.keys(DATA).map(Number);
+const partsOf = t => (DATA[t] || {parts: []}).parts;
+const qnums = p => p.kind === 'gap' ? p.nums : p.items.map(i => i.no);
+const keyOf = (t, no) => { for (const p of partsOf(t)) for (const a of p.answers) if (a.no === no) return a; return null; };
 
 const CLASS_URL = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) || 'https://ielts-l19-l20.dothithanhdung.workers.dev').replace(/\/+$/, '') + '/class';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const nrm = s => String(s || '').toLowerCase().replace(/[.,!?'"]/g, '').replace(/\s+/g, ' ').trim();
+const nrm = s => String(s || '').toLowerCase().replace(/[.,!?'"’]/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
 let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
 
 let student = null;
@@ -130,93 +149,107 @@ else {
 $('whoName').textContent = '👤 ' + student.name;
 const me = (student.name + '|' + student.cls).toLowerCase();
 const draftKey = t => 'rs_listen_' + me + '_' + t;
+const resKey = t => 'rs_listen_res_' + me + '_' + t;   // marks after Submit: {no: true|false}
 const doneKey = 'rs_listen_done_' + me;
 let test = +(location.hash.match(/test-(\d)/) || [])[1] || 1;
-if (!TESTS.includes(test)) test = 1;
+if (!TESTS.includes(test)) test = TESTS[0] || 1;
 const doneList = () => { try { return JSON.parse(store.get(doneKey) || '[]'); } catch (e) { return []; } };
+const allNos = () => partsOf(test).flatMap(qnums);
 
 function drawTests(){
   const done = doneList();
-  $('tests').innerHTML = TESTS.map(t => `<a href="${TEST_URL(t)}" target="_blank" rel="noopener noreferrer" data-t="${t}" class="${t === test ? 'on' : ''}">Test ${t} ↗${done.includes(t) ? ' <span class="done">✓</span>' : ''}</a>`).join('');
+  $('tests').innerHTML = TESTS.map(t => `<button type="button" data-t="${t}" class="${t === test ? 'on' : ''}">Test ${t}${done.includes(t) ? ' <span class="done">✓</span>' : ''}</button>`).join('');
 }
 function load(){ try { return JSON.parse(store.get(draftKey(test)) || '{}'); } catch (e) { return {}; } }
 function save(){ store.set(draftKey(test), JSON.stringify(read())); }
 function read(){
   const a = {};
-  QS.forEach(q => {
-    const pick = document.querySelector(`input[name="q${q.no}"]:checked`), gap = $('g' + q.no);
-    a[q.no] = {ans: q.part.kind === 'gap' ? (gap ? gap.value : '') : (pick ? pick.value : ''), why: ($('w' + q.no) || {}).value || ''};
+  allNos().forEach(no => {
+    const pick = document.querySelector(`input[name="q${no}"]:checked`), gap = $('g' + no);
+    a[no] = {ans: gap ? gap.value : (pick ? pick.value : ''), why: ($('w' + no) || {}).value || ''};
   });
   return a;
 }
+const whyBox = (no, v) => `<textarea id="w${no}" placeholder="Key information: what did you hear that shows the answer?">${esc(v.why || '')}</textarea>`;
+const explainBox = no => `<div class="explain" id="x${no}"></div>`;
+function itemHTML(p, it, v){
+  const L = ['A','B','C'];
+  let field;
+  if (p.kind === 'pic') field = `<div class="pics">${it.pics.map((src, i) => `<label><input type="radio" name="q${it.no}" value="${L[i]}"${v.ans === L[i] ? ' checked' : ''}><img src="${esc(src)}" alt="Picture ${L[i]}" loading="lazy" referrerpolicy="no-referrer"><b>${L[i]}</b></label>`).join('')}</div>`;
+  else field = `<div class="abc${it.opts.length === 2 ? ' row' : ''}">${it.opts.map((o, i) => `<label><input type="radio" name="q${it.no}" value="${L[i]}"${v.ans === L[i] ? ' checked' : ''}><b>${L[i]}</b><span>${esc(o)}</span></label>`).join('')}</div>`;
+  return `<div class="q" id="q${it.no}"><div class="qh"><span class="qn">${it.no}</span>${it.stem ? `<p class="stem">${esc(it.stem)}</p>` : ''}<span class="mark" id="m${it.no}"></span></div>${field}${whyBox(it.no, v)}${explainBox(it.no)}</div>`;
+}
 function drawSheet(){
-  const d = load();
-  $('sheet').innerHTML = PARTS.map(p => `<section class="card part"><h2>${p.name} <small>${esc(p.note)}</small></h2>${
-    QS.filter(q => q.part === p).map(q => {
-      const v = d[q.no] || {}, opts = p.kind === 'abc' ? ['A','B','C'] : ['A','B'], lab = p.kind === 'tf' ? {A: 'A · Yes', B: 'B · No'} : {};
-      const field = p.kind === 'gap'
-        ? `<input class="gap" id="g${q.no}" placeholder="Your answer" value="${esc(v.ans || '')}" autocomplete="off">`
-        : `<div class="opts">${opts.map(o => `<label><input type="radio" name="q${q.no}" value="${o}"${v.ans === o ? ' checked' : ''}><span>${lab[o] || o}</span></label>`).join('')}</div>`;
-      return `<div class="q" id="q${q.no}"><div class="qh"><span class="qn">${q.no}</span>${field}<span class="mark" id="m${q.no}"></span></div>
-        <textarea id="w${q.no}" placeholder="Key information: what did you hear that shows the answer?">${esc(v.why || '')}</textarea></div>`;
-    }).join('')}</section>`).join('');
+  const d = load(), res = (() => { try { return JSON.parse(store.get(resKey(test)) || 'null'); } catch (e) { return null; } })();
+  $('sheet').innerHTML = partsOf(test).map((p, pi) => {
+    let qs;
+    if (p.kind === 'gap') {
+      const notes = p.notes.replace(/\{(\d+)\}/g, (m, n) => `<span class="gn">${n}</span><input class="gap" id="g${n}" autocomplete="off" value="${esc((d[n] || {}).ans || '')}"><span class="mark" id="m${n}"></span>`);
+      qs = `<div class="notes">${notes}</div>` + p.nums.map(no => `<div class="q" id="q${no}"><div class="whyrow"><span class="qn">${no}</span>${whyBox(no, d[no] || {})}</div>${explainBox(no)}</div>`).join('');
+    } else qs = p.items.map(it => itemHTML(p, it, d[it.no] || {})).join('');
+    return `<section class="card part" id="part${pi + 1}"><h2>${esc(p.title)} <small>${esc(p.qs)}</small></h2>
+      <p class="instr">${p.instr}</p>
+      <audio class="player" controls preload="none" src="${esc(p.audio)}" referrerpolicy="no-referrer"></audio>
+      ${qs}
+      <div class="scriptbox">${res ? `<details class="script"><summary>📜 Audioscript – ${esc(p.title)}</summary>${p.script}</details>` : `<p class="locked">🔒 The answers and audioscript open after you submit.</p>`}</div></section>`;
+  }).join('');
+  $('src').innerHTML = `Recordings, pictures and questions: <a href="${esc((DATA[test] || {}).url || '#')}" target="_blank" rel="noopener">englishpracticetest.net</a>`;
   $('msg').textContent = '';
+  if (res) showMarks(res.marks, res.score);
 }
-function pickTest(t){ save(); test = t; history.replaceState(null, '', '#test-' + t); drawTests(); drawSheet(); }
+// After Submit: ticks and crosses, the right answer and the explanation under every question, and the audioscripts.
+function showMarks(marks, score){
+  allNos().forEach(no => {
+    const k = keyOf(test, no); if (!k) return;
+    const ok = marks[no], m = $('m' + no), first = k.key.split('|')[0];
+    m.textContent = ok ? '✓' : '✗ ' + first; m.className = 'mark ' + (ok ? 'ok' : 'no');
+    const g = $('g' + no); if (g) g.classList.add(ok ? 'right' : 'wrong');
+    const x = $('x' + no); x.innerHTML = `<b>${no}. ${esc(k.key.split('|').join(' / '))}</b> – ${esc(k.why)}`;
+    $('q' + no).classList.add('reviewed');
+  });
+  partsOf(test).forEach((p, pi) => { const box = document.querySelector(`#part${pi + 1} .scriptbox`); if (box && !box.querySelector('details')) box.innerHTML = `<details class="script"><summary>📜 Audioscript – ${esc(p.title)}</summary>${p.script}</details>`; });
+  if (score != null) $('msg').textContent = `Your score: ${score} / ${allNos().length}`;
+}
+function pickTest(t){ save(); test = t; history.replaceState(null, '', '#test-' + t); drawTests(); drawSheet(); window.scrollTo({top: $('sheet').offsetTop - 10, behavior: 'smooth'}); }
 
-// Two screens: on a computer, open the test in a window on the right half of the screen and keep this page on the left half.
-// On a phone or small screen, the link opens the test in a new tab as usual.
-function openSplit(t){
-  const W = screen.availWidth || window.outerWidth, H = screen.availHeight || window.outerHeight;
-  // phones and tablets: a new tab (no room for two windows). Works in the teacher's preview pane too.
-  if (W < 900 || matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches) return false;
-  const L = (screen.availLeft || 0), T = (screen.availTop || 0), half = Math.floor(W / 2);
-  const win = window.open(TEST_URL(t), 'b1test', `popup=yes,left=${L + half},top=${T},width=${W - half},height=${H}`);
-  if (!win) return false;   // popup blocked: let the link open a normal new tab
-  try { win.opener = null; win.moveTo(L + half, T); win.resizeTo(W - half, H); } catch (e) {}
-  const leftw = Math.max(380, L + half - (window.screenX || 0) - 8);
-  document.documentElement.style.setProperty('--leftw', leftw + 'px');
-  document.body.classList.add('split');
-  $('splitMsg').textContent = 'Test ' + t + ' is open on the right. Write your answers here.';
-  return true;
-}
-$('tests').addEventListener('click', e => { const b = e.target.closest('a[data-t]'); if (!b) return; pickTest(+b.dataset.t); if (openSplit(+b.dataset.t)) e.preventDefault(); });
-$('splitAgain').addEventListener('click', () => openSplit(test));
-$('splitOff').addEventListener('click', () => document.body.classList.remove('split'));
+$('tests').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) pickTest(+b.dataset.t); });
 $('sheet').addEventListener('input', e => { e.target.classList.remove('miss'); const q = e.target.closest('.q'); if (q) q.querySelectorAll('.miss').forEach(x => x.classList.remove('miss')); save(); });
 $('sheet').addEventListener('change', save);
-$('clear').addEventListener('click', () => { if (!confirm('Clear all your answers for Test ' + test + '?')) return; store.del(draftKey(test)); drawSheet(); });
+// one recording at a time
+$('sheet').addEventListener('play', e => document.querySelectorAll('audio.player').forEach(a => { if (a !== e.target) a.pause(); }), true);
+$('clear').addEventListener('click', () => { if (!confirm('Clear all your answers for Test ' + test + '?')) return; store.del(draftKey(test)); store.del(resKey(test)); drawSheet(); });
 
 $('send').addEventListener('click', async () => {
-  const a = read(), key = KEYS[test] || [], marked = key.length === QS.length;
+  const a = read(), NOS = allNos();
   document.querySelectorAll('.miss').forEach(x => x.classList.remove('miss'));
   let first = null, missing = 0;
-  QS.forEach(q => {
-    const v = a[q.no], noAns = !String(v.ans).trim(), noWhy = !String(v.why).trim();
-    if (noAns || noWhy) { missing++; first = first || q.no; }
-    if (noAns) { if (q.part.kind === 'gap') $('g' + q.no).classList.add('miss'); else $('q' + q.no).querySelectorAll('.opts label').forEach(l => l.classList.add('miss')); }
-    if (noWhy) $('w' + q.no).classList.add('miss');
+  NOS.forEach(no => {
+    const v = a[no], noAns = !String(v.ans).trim(), noWhy = !String(v.why).trim();
+    if (noAns || noWhy) { missing++; first = first || no; }
+    if (noAns) { const g = $('g' + no); if (g) g.classList.add('miss'); else $('q' + no).querySelectorAll('.pics label,.abc label').forEach(l => l.classList.add('miss')); }
+    if (noWhy) $('w' + no).classList.add('miss');
   });
-  if (missing) { $('msg').textContent = `${missing} question${missing > 1 ? 's need' : ' needs'} an answer and the key information.`; $('q' + first).scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+  if (missing) { $('msg').textContent = `${missing} question${missing > 1 ? 's need' : ' needs'} an answer and the key information.`; ($('g' + first) || $('q' + first)).scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
 
-  let score = 0;
-  const answers = QS.map(q => {
-    const v = a[q.no], c = key[q.no - 1];
-    const ok = marked && String(c).split('|').some(z => nrm(z) === nrm(v.ans));
-    if (ok) score++;
-    const m = $('m' + q.no); if (marked) { m.textContent = ok ? '✓' : '✗ ' + String(c).split('|')[0]; m.className = 'mark ' + (ok ? 'ok' : 'no'); }
-    return {q: 'Question ' + q.no, s: `Q${q.no} (${q.part.name}): ${v.ans}${marked ? (ok ? ' ✓' : ' ✗ (' + String(c).split('|')[0] + ')') : ''}`, a: 'Key information: ' + v.why, ok, c: marked ? String(c) : ''};
+  let score = 0; const marks = {};
+  const answers = NOS.map(no => {
+    const v = a[no], k = keyOf(test, no), c = k ? k.key : '';
+    const ok = c.split('|').some(z => nrm(z) === nrm(v.ans));
+    marks[no] = ok; if (ok) score++;
+    const part = partsOf(test).find(p => qnums(p).includes(no));
+    return {q: 'Question ' + no, s: `Q${no} (${part ? part.title : ''}): ${v.ans}${ok ? ' ✓' : ' ✗ (' + c.split('|')[0] + ')'}`, a: 'Key information: ' + v.why, ok, c};
   });
   const body = {type: 'res_add', name: student.name, cls: student.cls, item: 'listen:b1-test' + test,
-    label: `Listening B1 Test ${test}` + (marked ? '' : ' (to mark)'), score: marked ? score : 0, total: QS.length, answers};
+    label: `Listening B1 Test ${test}`, score, total: NOS.length, answers};
   $('send').disabled = true; $('msg').textContent = 'Sending…';
   try {
     const r = await fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json().catch(() => ({}));
     if (!j.ok) throw new Error(j.error || 'HTTP ' + r.status);
     const done = doneList(); if (!done.includes(test)) { done.push(test); store.set(doneKey, JSON.stringify(done)); }
-    drawTests();
-    $('msg').textContent = marked ? `Sent ✓ Your score: ${score} / ${QS.length}. Now check the transcript on the test site.` : 'Sent ✓ Your teacher will mark it. Now check the transcript on the test site.';
+    store.set(resKey(test), JSON.stringify({marks, score}));
+    drawTests(); showMarks(marks, score);
+    $('msg').textContent = `Sent ✓ Your score: ${score} / ${NOS.length}. Check the answers and the audioscript under each part.`;
     toast('Answers sent to your teacher ✓');
   } catch (e) {
     $('msg').textContent = 'Could not send (' + e.message + '). Your answers are still saved here – try again.';
