@@ -27,6 +27,11 @@ p.sub{margin:0 0 20px;opacity:.85}
 .btn.ghost{background:transparent;color:var(--blue);border:2px solid var(--blue)}
 .btn:disabled{opacity:.5;cursor:default}
 .tests{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+/* Two screens: the test site opens on the right half of the screen, this answer page stays on the left half */
+body.split .wrap{max-width:var(--leftw,48vw);margin:0;padding-left:16px;padding-right:16px}
+.splitbar{display:none;margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(43,108,176,.1);font-size:15px;gap:8px;align-items:center;flex-wrap:wrap}
+body.split .splitbar{display:flex}
+.splitbar button{min-height:34px;padding:4px 12px;font:600 14px Nunito,sans-serif;border:1.5px solid var(--blue);background:#fff;color:var(--blue);border-radius:10px;cursor:pointer}
 .tests a{text-decoration:none;border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:12px;padding:8px 16px;font:600 17px Fredoka,sans-serif;cursor:pointer}
 .tests a.on{background:var(--blue);color:#fff}
 .tests a .done{font-size:13px}
@@ -68,7 +73,7 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
   <section class="card">
     <h2>How to do the test</h2>
     <ol>
-      <li>Click your test below (Test 1–5). The listening test opens in a new tab, and its answer sheet appears on this page.</li>
+      <li>Click your test below (Test 1–5). On a computer the screen splits in two: the listening test opens on the <b>right</b>, and your answer sheet stays here on the <b>left</b>. (On a phone the test opens in a new tab.)</li>
       <li>Listen <b>twice</b>. Put your answers on <b>this page</b>.</li>
       <li>For every question, write the <b>key information</b> you heard that tells you why you chose that answer.</li>
       <li>Press <b>Submit</b>. Only after that, open the transcript on the test site to check.</li>
@@ -80,6 +85,7 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
     <h2>Choose your test</h2>
     <div class="tests" id="tests"></div>
     <div style="margin-top:12px"><a class="btn" id="openTest" target="_blank" rel="noopener noreferrer">Open the test ↗</a></div>
+    <div class="splitbar"><span id="splitMsg">The test is open on the right.</span><button type="button" id="splitAgain">Show the test again</button><button type="button" id="splitOff">Full width</button></div>
   </section>
 
   <div id="sheet"></div>
@@ -161,7 +167,25 @@ function drawSheet(){
 }
 function pickTest(t){ save(); test = t; history.replaceState(null, '', '#test-' + t); drawTests(); drawSheet(); }
 
-$('tests').addEventListener('click', e => { const b = e.target.closest('a[data-t]'); if (b) pickTest(+b.dataset.t); });
+// Two screens: on a computer, open the test in a window on the right half of the screen and keep this page on the left half.
+// On a phone or small screen, the link opens the test in a new tab as usual.
+function openSplit(t){
+  const W = screen.availWidth || window.outerWidth, H = screen.availHeight || window.outerHeight;
+  if (W < 900 || window.innerWidth < 700) return false;
+  const L = (screen.availLeft || 0), T = (screen.availTop || 0), half = Math.floor(W / 2);
+  const win = window.open(TEST_URL(t), 'b1test', `popup=yes,left=${L + half},top=${T},width=${W - half},height=${H}`);
+  if (!win) return false;   // popup blocked: let the link open a normal new tab
+  try { win.opener = null; win.moveTo(L + half, T); win.resizeTo(W - half, H); } catch (e) {}
+  const leftw = Math.max(380, L + half - (window.screenX || 0) - 8);
+  document.documentElement.style.setProperty('--leftw', leftw + 'px');
+  document.body.classList.add('split');
+  $('splitMsg').textContent = 'Test ' + t + ' is open on the right. Write your answers here.';
+  return true;
+}
+$('tests').addEventListener('click', e => { const b = e.target.closest('a[data-t]'); if (!b) return; pickTest(+b.dataset.t); if (openSplit(+b.dataset.t)) e.preventDefault(); });
+$('openTest').addEventListener('click', e => { if (openSplit(test)) e.preventDefault(); });
+$('splitAgain').addEventListener('click', () => openSplit(test));
+$('splitOff').addEventListener('click', () => document.body.classList.remove('split'));
 $('sheet').addEventListener('input', e => { e.target.classList.remove('miss'); const q = e.target.closest('.q'); if (q) q.querySelectorAll('.miss').forEach(x => x.classList.remove('miss')); save(); });
 $('sheet').addEventListener('change', save);
 $('clear').addEventListener('click', () => { if (!confirm('Clear all your answers for Test ' + test + '?')) return; store.del(draftKey(test)); drawSheet(); });
