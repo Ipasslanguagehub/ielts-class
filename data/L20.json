@@ -145,6 +145,7 @@
    "dueTime": "23:00",
    "note": "",
    "created": "2026-12-08",
+   "link": "vocabulary.html#phrasal-verbs/hw=6",
    "items": [
     {
      "link": "vocabulary.html#phrasal-verbs/hw=6",
@@ -178,8 +179,38 @@
      "link": "pronunciation.html#sound/d",
      "label": "Pronunciation /d/ (day)"
     }
+   ]
+  },
+  {
+   "id": "mxukpuynie404",
+   "title": "HW for 15.12.2026",
+   "due": "2026-12-21",
+   "dueTime": "23:30",
+   "note": "",
+   "created": "2026-12-19",
+   "items": [
+    {
+     "link": "listening.html#test-1",
+     "label": "Listening B1 Test 1"
+    },
+    {
+     "link": "pronunciation.html#sound/%C3%A6",
+     "label": "Pronunciation /æ/ (cat)"
+    },
+    {
+     "link": "pronunciation.html#sound/%C9%91%CB%90",
+     "label": "Pronunciation /ɑː/ (hot)"
+    },
+    {
+     "link": "pronunciation.html#pairs/ae-e",
+     "label": "Minimal pairs /æ/–/e/ (bad, bed)"
+    },
+    {
+     "link": "speaking.html#p1/daily-routine",
+     "label": "Speaking Part 1 · Daily routine"
+    }
    ],
-   "link": "vocabulary.html#phrasal-verbs/hw=6"
+   "link": "listening.html#test-1"
   }
  ],
  "done": {}
