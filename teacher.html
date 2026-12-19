@@ -203,6 +203,7 @@ function pickables() {   // every single-link choice outside Lessons: [section, 
   const P = window.PRON_SOUNDS || [], M = window.MIN_PAIRS || [];
   const pl = s => s.a === "–" ? "Final sounds" : `/${s.a}/–/${s.b}/`;
   return [
+    ["🎧 Listening", [1, 2, 3, 4, 5].map(t => [`listening.html#test-${t}`, `Listening B1 Test ${t}`, `B1 Test ${t}`])],
     ...["Vowels", "Diphthongs", "Consonants"].map(g => [`🗣️ Pronunciation – ${g}`, P.filter(x => x.group === g).map(x => [`pronunciation.html#sound/${encodeURIComponent(x.ipa)}`, `Pronunciation /${x.ipa}/ (${x.key})`, `/${x.ipa}/ ${x.key}`])]),
     ["👂 Minimal pairs", M.map(x => [`pronunciation.html#pairs/${x.id}`, `Minimal pairs ${pl(x)} (${x.ka}, ${x.kb})`, `${pl(x)} ${x.ka}·${x.kb}`])],
     ["🎤 Speaking Part 1", (window.SPEAK_P1 || []).map(x => [`speaking.html#p1/${x.id}`, `Speaking Part 1 · ${x.name}`, x.name])],
@@ -330,6 +331,8 @@ function linkItems(link) {   // the scored parts behind one homework link
   const mp = h.match(/^pronunciation\.html#pairs\/([\w-]+)/);
   if (mp) { const x = (window.MIN_PAIRS || []).find(s => s.id === mp[1]); return [{ item: "pairs:" + mp[1], label: `👂 ${x ? (x.a === "–" ? "Final sounds" : `/${x.a}/–/${x.b}/`) : mp[1]}` }]; }
   if (/^pronunciation\.html/.test(h)) return [{ item: "pron:*", label: "🗣️ Pronunciation (any sound)" }];
+  const ls = h.match(/^listening\.html#test-(\d)/);
+  if (ls) return [{ item: "listen:b1-test" + ls[1], label: `🎧 B1 Listening Test ${ls[1]}` }];
   return [];
 }
 function taskItems(t) { const seen = new Set(), ls = taskLinks(t);   // with several activities, lesson parts also show the lesson name
