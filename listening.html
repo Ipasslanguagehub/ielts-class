@@ -27,9 +27,9 @@ p.sub{margin:0 0 20px;opacity:.85}
 .btn.ghost{background:transparent;color:var(--blue);border:2px solid var(--blue)}
 .btn:disabled{opacity:.5;cursor:default}
 .tests{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
-.tests button{border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:12px;padding:8px 16px;font:600 17px Fredoka,sans-serif;cursor:pointer}
-.tests button.on{background:var(--blue);color:#fff}
-.tests button .done{font-size:13px}
+.tests a{text-decoration:none;border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:12px;padding:8px 16px;font:600 17px Fredoka,sans-serif;cursor:pointer}
+.tests a.on{background:var(--blue);color:#fff}
+.tests a .done{font-size:13px}
 .part h2 small{font:600 15px Nunito,sans-serif;color:var(--soft);margin-left:6px}
 .q{border-top:1.5px solid var(--line);padding:14px 0}
 .q:first-of-type{border-top:0}
@@ -68,7 +68,7 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
   <section class="card">
     <h2>How to do the test</h2>
     <ol>
-      <li>Choose your test below, then press <b>Open the test</b>. It opens in a new tab.</li>
+      <li>Click your test below (Test 1–5). The listening test opens in a new tab, and its answer sheet appears on this page.</li>
       <li>Listen <b>twice</b>. Put your answers on <b>this page</b>.</li>
       <li>For every question, write the <b>key information</b> you heard that tells you why you chose that answer.</li>
       <li>Press <b>Submit</b>. Only after that, open the transcript on the test site to check.</li>
@@ -95,8 +95,9 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
 <div id="toast"></div>
 <script>
 {
-const SITE = 'https://englishpracticetest.net/practice-listening-tests-for-b1-with-answer-and-audioscript/';
 const TESTS = [1, 2, 3, 4, 5];
+// Each test opens its own page on englishpracticetest.net in a new tab.
+const TEST_URL = t => `https://englishpracticetest.net/practice-listening-test-for-b1-with-answer-and-audioscript-test-0${t}/`;
 // B1 Preliminary listening format
 const PARTS = [
   {n: 1, name: 'Part 1', kind: 'abc', count: 7, note: 'Multiple choice · choose A, B or C (pictures on the test site)'},
@@ -122,7 +123,6 @@ try{ const s = JSON.parse(store.get('rs_student')||'null'); if(s && s.name && ['
 if(!student){ location.replace('index.html'); }
 else {
 $('whoName').textContent = '👤 ' + student.name;
-$('openTest').href = SITE;
 const me = (student.name + '|' + student.cls).toLowerCase();
 const draftKey = t => 'rs_listen_' + me + '_' + t;
 const doneKey = 'rs_listen_done_' + me;
@@ -132,7 +132,9 @@ const doneList = () => { try { return JSON.parse(store.get(doneKey) || '[]'); } 
 
 function drawTests(){
   const done = doneList();
-  $('tests').innerHTML = TESTS.map(t => `<button type="button" data-t="${t}" class="${t === test ? 'on' : ''}">Test ${t}${done.includes(t) ? ' <span class="done">✓</span>' : ''}</button>`).join('');
+  $('openTest').href = TEST_URL(test);
+  $('openTest').textContent = 'Open Test ' + test + ' ↗';
+  $('tests').innerHTML = TESTS.map(t => `<a href="${TEST_URL(t)}" target="_blank" rel="noopener noreferrer" data-t="${t}" class="${t === test ? 'on' : ''}">Test ${t} ↗${done.includes(t) ? ' <span class="done">✓</span>' : ''}</a>`).join('');
 }
 function load(){ try { return JSON.parse(store.get(draftKey(test)) || '{}'); } catch (e) { return {}; } }
 function save(){ store.set(draftKey(test), JSON.stringify(read())); }
@@ -159,7 +161,7 @@ function drawSheet(){
 }
 function pickTest(t){ save(); test = t; history.replaceState(null, '', '#test-' + t); drawTests(); drawSheet(); }
 
-$('tests').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) pickTest(+b.dataset.t); });
+$('tests').addEventListener('click', e => { const b = e.target.closest('a[data-t]'); if (b) pickTest(+b.dataset.t); });
 $('sheet').addEventListener('input', e => { e.target.classList.remove('miss'); const q = e.target.closest('.q'); if (q) q.querySelectorAll('.miss').forEach(x => x.classList.remove('miss')); save(); });
 $('sheet').addEventListener('change', save);
 $('clear').addEventListener('click', () => { if (!confirm('Clear all your answers for Test ' + test + '?')) return; store.del(draftKey(test)); drawSheet(); });
