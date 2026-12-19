@@ -344,8 +344,8 @@ function taskColumns(c) {
   return { cols, other };
 }
 function gridHTML(c, rows) {
-  const { cols, other } = taskColumns(c);
-  if (!cols.length) return `<p class="note">No homework yet. Assign homework in <b>Classes and homework</b> and it appears here as tasks.</p>`;
+  const { cols: allCols, other } = taskColumns(c);
+  if (!allCols.length) return `<p class="note">No homework yet. Assign homework in <b>Classes and homework</b> and it appears here as tasks.</p>`;
   const Ls = rows.map(r => ({ r, L: latestBy(r.res) }));
   // 💬 Feedback column after each speaking part: has the teacher given feedback on this student's recordings yet?
   const isSpeak = it => /^speak:/.test(it.item) || (lessonEx(it.item) || {}).type === "speak";
@@ -363,10 +363,13 @@ function gridHTML(c, rows) {
     const xs = Ls.map(({ L }) => scoreOf(L, it.item)).filter(Boolean); if (!xs.length) return `<td class="g nd">0/${Ls.length}</td>`;
     const p = Math.round(100 * xs.reduce((a, x) => a + x.score / x.total, 0) / xs.length); return `<td class="g ${p >= 80 ? "hi" : p >= 50 ? "mid" : "lo"}"><b>${p}%</b><br><span class="note">${xs.length}/${Ls.length} done</span></td>` };
   const withFb = items => items.flatMap(it => isSpeak(it) ? [it, { fbcol: true, of: it, label: "💬 Feedback" }] : [it]);
+  const dueAt = t => { const [y, m, d] = t.due.split("-").map(Number), [h, mi] = (t.dueTime || "23:59").split(":").map(Number); return new Date(y, m - 1, d, h, mi, 59).getTime() };
+  // The newest homework (same order as Classes and homework) is shown; older homework goes in a 📁 folder, one grid per task.
+  const newest = allCols.map((x, i) => [x, i]).sort((a, b) => (b[0].t.created || b[0].t.due || "").localeCompare(a[0].t.created || a[0].t.due || "") || b[1] - a[1]).map(x => x[0]);
+  const table = cols => {
   const colsAll = cols.flatMap(({ t, items }) => items.length ? withFb(items).map(it => ({ t, it: it.fbcol ? { ...it, t } : it })) : [{ t, it: null }]);
   const fbCols = colsAll.filter(x => x.it && x.it.fbcol), colsFlat = [...fbCols, ...colsAll.filter(x => !(x.it && x.it.fbcol))];   // 💬 Feedback columns come right after the name
   // From 12 hours before a deadline: students who haven't finished that task get "Do your homework now"; rows are grouped (not done → RECORD AGAIN → everyone else)
-  const dueAt = t => { const [y, m, d] = t.due.split("-").map(Number), [h, mi] = (t.dueTime || "23:59").split(":").map(Number); return new Date(y, m - 1, d, h, mi, 59).getTime() };
   const soon = cols.filter(({ t }) => t.due && Date.now() >= dueAt(t) - 12 * 3600e3);
   const isDone = (r, L, { t, items }) => items.length ? items.every(it => scoreOf(L, it.item)) : !!(r.id && st.data[c].done?.[t.id]?.[r.id]);
   const share = (r, L, { t, items }) => items.length ? items.filter(it => scoreOf(L, it.item)).length / items.length : r.id && st.data[c].done?.[t.id]?.[r.id] ? 1 : 0;   // parts done
@@ -377,14 +380,21 @@ function gridHTML(c, rows) {
   const hwTag = ts => `<span class="tag-hwnow" title="Half or less done: ${esc(ts.map(t => t.title).join(", "))}">Do your homework now</span>`;
   const GH = [["hwnow", "Do your homework now"], ["recagain", "RECORD AGAIN"], ["", "Everyone else"]];
   const groupRow = g => { const n = order.filter(x => x.g === g).length; return n && order.some(x => x.g !== g) ? `<tr class="grp"><td class="sticky" colspan="${colsFlat.length + 2}"><span class="${GH[g][0] ? "tag-" + GH[g][0] : ""}">${GH[g][1]}</span> <span class="note">(${n})</span></td></tr>` : "" };
-  return `<p class="note">Each column is one part of a homework task. Green = 80% or more, yellow = 50–79%, red = under 50%, – = not done yet. <b>💬 Feedback</b> (first columns, one for each speaking part): ✍️ To do = recordings still waiting for your feedback (press it to open them), ✓ Given = done, RECORD AGAIN = you asked the student to record it again. From 12 hours before a deadline, students who have done half or less of that homework's parts get a yellow <span class="tag-hwnow">Do your homework now</span> in the 💬 Feedback column and move to the top; students with RECORD AGAIN come next, then everyone else. The last row shows the class average – low numbers show the parts students find hardest. Press a name for details.</p>
-  <div class="scroll gridwrap"><table class="grid"><thead><tr><th rowspan="2" class="sticky">Student</th>${fbCols.length ? `<th colspan="${fbCols.length}" class="tk">💬 Feedback</th>` : ""}${cols.map(({ t, items }) => `<th colspan="${Math.max(1, items.length)}" class="tk">${esc(t.title)}${t.due ? `<br><span class="note">due ${fmtDue(t)}</span>` : ""}</th>`).join("")}<th rowspan="2">Tasks done</th></tr>
+  return `  <div class="scroll gridwrap"><table class="grid"><thead><tr><th rowspan="2" class="sticky">Student</th>${fbCols.length ? `<th colspan="${fbCols.length}" class="tk">💬 Feedback</th>` : ""}${cols.map(({ t, items }) => `<th colspan="${Math.max(1, items.length)}" class="tk">${esc(t.title)}${t.due ? `<br><span class="note">due ${fmtDue(t)}</span>` : ""}</th>`).join("")}<th rowspan="2">Tasks done</th></tr>
   <tr>${colsFlat.map(({ t, it }) => `<th class="ex">${!it ? "(ticked by you)" : it.fbcol ? `${esc(it.of.label)}<br><span class="note">${esc(t.title)}</span>` : esc(it.label)}</th>`).join("")}</tr></thead><tbody>
   ${order.map(({ r, L, miss, g }, i) => { const done = cols.filter(col => isDone(r, L, col)).length;
     return `${i === 0 || order[i - 1].g !== g ? groupRow(g) : ""}<tr class="${r.key === R.who ? "sel" : ""}"><td class="sticky"><button class="linkish" data-rwho="${esc(r.key)}">${esc(r.name)}</button>${miss.length && !fbCols.length ? `<br>${hwTag(miss)}` : ""}</td>${colsFlat.map(({ t, it }, j) => { const h = cell(r, L, t, it), tk = it && it.fbcol && miss.filter(m => m === t || (j === 0 && !fbCols.some(f => f.t === m)));
       return tk && tk.length ? h.replace(/^<td class="g [^"]*"([^>]*)>/, `<td class="g hwcell"$1>${hwTag(tk)}<br>`).replace(/<br>–<\/td>$/, "</td>") : h }).join("")}<td class="g ${done === cols.length ? "hi" : done ? "mid" : "nd"}"><b>${done}/${cols.length}</b></td></tr>` }).join("")}
   <tr class="avg"><td class="sticky"><b>Class average</b></td>${colsFlat.map(({ it }) => it ? avg(it) : `<td class="g nd"></td>`).join("")}<td></td></tr>
-  </tbody></table></div>
+  </tbody></table></div>`; };
+  const latest = newest[0], older = newest.slice(1);
+  const waiting = col => Ls.filter(({ r }) => col.items.some(it => isSpeak(it) && (fbState(r, col.t, it) || {}).todo)).length;   // students with recordings still waiting for feedback
+  const olderOpen = !!R.olderOpen, w = older.reduce((a, col) => a + waiting(col), 0);
+  return `<p class="note">Each column is one part of a homework task. Green = 80% or more, yellow = 50–79%, red = under 50%, – = not done yet. <b>💬 Feedback</b> (first columns, one for each speaking part): ✍️ To do = recordings still waiting for your feedback (press it to open them), ✓ Given = done, RECORD AGAIN = you asked the student to record it again. From 12 hours before a deadline, students who have done half or less of that homework's parts get a yellow <span class="tag-hwnow">Do your homework now</span> in the 💬 Feedback column and move to the top; students with RECORD AGAIN come next, then everyone else. The last row shows the class average – low numbers show the parts students find hardest. Press a name for details. Only the newest homework is shown here; open <b>📁 Older homework</b> and click a task to see its results.</p>
+  <h3 style="margin:14px 0 6px">Newest homework: ${esc(latest.t.title)}${latest.t.due ? ` <span class="note">· due ${fmtDue(latest.t)}</span>` : ""}</h3>
+  ${table([latest])}
+  ${older.length ? `<details class="t-older r-older" ${olderOpen ? "open" : ""}><summary><span class="t-older-t">📁 Older homework (${older.length})</span>${w ? `<span class="tag-hwnow" style="font-weight:400">✍️ ${w} feedback to do</span>` : ""}<span class="t-older-hint">${olderOpen ? "Click to close" : "Click to see the results"}</span></summary>
+    ${older.map(col => { const k = waiting(col), op = R.oldOpen && R.oldOpen[col.t.id]; return `<details class="r-old" data-rold="${esc(col.t.id)}" ${op ? "open" : ""}><summary><b>${esc(col.t.title)}</b>${col.t.due ? ` <span class="note">· due ${fmtDue(col.t)}</span>` : ""}${k ? ` <span class="note">· ✍️ ${k} feedback to do</span>` : ""}</summary>${op ? table([col]) : ""}</details>` }).join("")}</details>` : ""}
   ${other.length ? `<details style="margin-top:10px"><summary>Lesson activities not in any homework yet (${other.length})</summary><div class="scroll gridwrap"><table class="grid"><thead><tr><th class="sticky">Student</th>${other.map(it => `<th class="ex">${esc(it.label)}</th>`).join("")}</tr></thead><tbody>
     ${Ls.map(({ r, L }) => `<tr><td class="sticky">${esc(r.name)}</td>${other.map(it => cell(r, L, null, it)).join("")}</tr>`).join("")}
     <tr class="avg"><td class="sticky"><b>Class average</b></td>${other.map(avg).join("")}</tr></tbody></table></div></details>` : ""}`;
@@ -747,7 +757,10 @@ document.addEventListener("change", e => {
   if (el.dataset.edit) { const s = d.students.find(x => x.id === el.dataset.edit), v = clean(el.value); if (!s || (el.dataset.f === "first" && !v)) { render(); return } if (s[el.dataset.f] !== v) { const old = full(s); s[el.dataset.f] = v; saveClass(c); syncAccounts(c, { renamed: [[old, full(s)]] }) } }
 });
 document.addEventListener("toggle", e => { if (e.target.matches?.("details.task") && e.target.open) st.open = e.target.dataset.open }, true);
-document.addEventListener("toggle", e => { const d = e.target; if (!d.matches?.("details.t-older")) return; st.olderOpen = d.open; const h = d.querySelector(".t-older-hint"); if (h) h.textContent = d.open ? "Click to close" : "Click to see them all" }, true);
+document.addEventListener("toggle", e => { const d = e.target;   // Student results: remember which older homework is open, draw its grid when opened
+  if (d.matches?.("details.r-old")) { R.oldOpen = R.oldOpen || {}; if (!!R.oldOpen[d.dataset.rold] === d.open) return; R.oldOpen[d.dataset.rold] = d.open; if (d.open) render(); return }
+  if (d.matches?.("details.r-older")) { R.olderOpen = d.open; const h = d.querySelector(".t-older-hint"); if (h) h.textContent = d.open ? "Click to close" : "Click to see the results"; return }
+  if (!d.matches?.("details.t-older")) return; st.olderOpen = d.open; const h = d.querySelector(".t-older-hint"); if (h) h.textContent = d.open ? "Click to close" : "Click to see them all" }, true);
 document.addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target.id;
   if (f === "fSetup") { st.token = clean($("#tok").value); connect(); return }
