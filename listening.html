@@ -84,7 +84,6 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
   <section class="card">
     <h2>Choose your test</h2>
     <div class="tests" id="tests"></div>
-    <div style="margin-top:12px"><a class="btn" id="openTest" target="_blank" rel="noopener noreferrer">Open the test ↗</a></div>
     <div class="splitbar"><span id="splitMsg">The test is open on the right.</span><button type="button" id="splitAgain">Show the test again</button><button type="button" id="splitOff">Full width</button></div>
   </section>
 
@@ -138,8 +137,6 @@ const doneList = () => { try { return JSON.parse(store.get(doneKey) || '[]'); } 
 
 function drawTests(){
   const done = doneList();
-  $('openTest').href = TEST_URL(test);
-  $('openTest').textContent = 'Open Test ' + test + ' ↗';
   $('tests').innerHTML = TESTS.map(t => `<a href="${TEST_URL(t)}" target="_blank" rel="noopener noreferrer" data-t="${t}" class="${t === test ? 'on' : ''}">Test ${t} ↗${done.includes(t) ? ' <span class="done">✓</span>' : ''}</a>`).join('');
 }
 function load(){ try { return JSON.parse(store.get(draftKey(test)) || '{}'); } catch (e) { return {}; } }
@@ -184,7 +181,6 @@ function openSplit(t){
   return true;
 }
 $('tests').addEventListener('click', e => { const b = e.target.closest('a[data-t]'); if (!b) return; pickTest(+b.dataset.t); if (openSplit(+b.dataset.t)) e.preventDefault(); });
-$('openTest').addEventListener('click', e => { if (openSplit(test)) e.preventDefault(); });
 $('splitAgain').addEventListener('click', () => openSplit(test));
 $('splitOff').addEventListener('click', () => document.body.classList.remove('split'));
 $('sheet').addEventListener('input', e => { e.target.classList.remove('miss'); const q = e.target.closest('.q'); if (q) q.querySelectorAll('.miss').forEach(x => x.classList.remove('miss')); save(); });
