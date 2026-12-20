@@ -87,6 +87,27 @@ details.script p{margin:6px 0}
 .locked{color:var(--soft);font-size:14px;margin-top:10px}
 .src{font-size:13px;color:var(--soft)}
 @media (max-width:560px){.pics{grid-template-columns:1fr 1fr}}
+/* audio left, questions right (computers); one column on phones with the player kept at the top */
+.wrap{max-width:1200px}
+.pgrid{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:18px;align-items:start}
+.pleft{position:sticky;top:10px;background:var(--tint);border-radius:16px;padding:12px 14px}
+.pleft .player{margin:4px 0 8px}
+.pbtns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill.sm{padding:5px 10px;font-size:14px}
+.spd{font-size:14px;color:var(--soft)}.spd select{font:inherit;border-radius:8px}
+.qwrap{position:relative}
+.qbox{max-height:calc(100vh - 120px);min-height:280px;overflow-y:auto;overscroll-behavior:contain;border:2px solid var(--line);border-radius:14px;padding:4px 34px 4px 14px;scrollbar-width:none}
+.qbox::-webkit-scrollbar{display:none}
+.qrail{position:absolute;top:8px;bottom:8px;right:6px;width:16px;border-radius:10px;background:var(--tint);cursor:pointer;touch-action:none}
+.qthumb{position:absolute;left:2px;right:2px;top:0;min-height:40px;border-radius:8px;background:var(--blue);cursor:grab;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.qrail.drag .qthumb{cursor:grabbing;background:#1d3f91}
+@media (max-width:860px){
+  .pgrid{grid-template-columns:1fr}
+  .pleft{top:0;z-index:5;box-shadow:0 8px 10px -8px rgba(0,0,0,.25)}
+  .pleft .why{display:none}
+  .qbox{max-height:none;min-height:0;overflow:visible;border:0;padding:0}
+  .qrail{display:none}
+}
 </style>
 <script src="listening-data.js"></script>
 </head>
@@ -189,16 +210,48 @@ function drawSheet(){
       // gap fill: no key-information box (the words students write are the key information)
       qs = `<div class="notes">${notes}</div>` + p.nums.map(no => `<div class="q gapq" id="q${no}">${explainBox(no)}</div>`).join('');
     } else qs = p.items.map(it => itemHTML(p, it, d[it.no] || {})).join('');
+    // audio on the left (stays in view), questions on the right in their own scrolling box with a scroll bar
     return `<section class="card part" id="part${pi + 1}"><h2>${esc(p.title)} <small>${esc(p.qs)}</small></h2>
+      <div class="pgrid"><div class="pleft">
       <p class="instr">${p.instr}</p>
       <audio class="player" controls preload="none" src="${esc(p.audio)}" referrerpolicy="no-referrer"></audio>
-      ${qs}
+      <div class="pbtns"><button type="button" class="pill sm" data-skip="-5">⏪ 5 s</button><button type="button" class="pill sm" data-skip="5">5 s ⏩</button>
+        <label class="spd">Speed <select data-rate><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option></select></label></div>
+      <p class="why">Pause ⏸ at any question, go back 5 seconds and listen again.</p>
+      </div><div class="pright"><div class="qwrap"><div class="qbox">${qs}</div><div class="qrail" aria-hidden="true"><div class="qthumb"></div></div></div></div></div>
       <div class="scriptbox">${res ? `<details class="script"><summary>📜 Audioscript – ${esc(p.title)}</summary>${p.script}</details>` : `<p class="locked">🔒 The answers and audioscript open after you submit.</p>`}</div></section>`;
   }).join('');
   $('src').innerHTML = `Recordings, pictures and questions: <a href="${esc((DATA[test] || {}).url || '#')}" target="_blank" rel="noopener">englishpracticetest.net</a>`;
   $('msg').textContent = '';
   if (res) showMarks(res.marks, res.score);
+  setupBoxes();
 }
+// right-hand question boxes: own scroll bar (always visible – some browsers hide the normal one)
+const wide = () => window.innerWidth > 860;
+function setupBoxes(){
+  document.querySelectorAll('.qwrap').forEach(w => {
+    const box = w.querySelector('.qbox'), rail = w.querySelector('.qrail'), thumb = rail.querySelector('.qthumb');
+    const bar = () => {
+      const max = box.scrollHeight - box.clientHeight, H = rail.clientHeight;
+      rail.hidden = !wide() || max <= 1; if (rail.hidden) return;
+      const h = Math.max(40, H * box.clientHeight / box.scrollHeight);
+      thumb.style.height = h + 'px'; thumb.style.top = (H - h) * box.scrollTop / max + 'px';
+    };
+    box.addEventListener('scroll', bar, {passive: true});
+    rail.addEventListener('pointerdown', e => {
+      e.preventDefault(); const H = rail.clientHeight, h = thumb.offsetHeight, max = box.scrollHeight - box.clientHeight;
+      const r = rail.getBoundingClientRect(), onThumb = e.target === thumb, grab = onThumb ? e.clientY - thumb.getBoundingClientRect().top : h / 2;
+      const to = y => { box.scrollTop = (y - r.top - grab) / Math.max(1, H - h) * max; };
+      if (!onThumb) to(e.clientY);
+      rail.classList.add('drag'); rail.setPointerCapture && rail.setPointerCapture(e.pointerId);
+      const mv = ev => to(ev.clientY), up = () => { rail.classList.remove('drag'); rail.removeEventListener('pointermove', mv); rail.removeEventListener('pointerup', up); rail.removeEventListener('pointercancel', up); };
+      rail.addEventListener('pointermove', mv); rail.addEventListener('pointerup', up); rail.addEventListener('pointercancel', up);
+    });
+    w._bar = bar; bar();
+    if (window.ResizeObserver) new ResizeObserver(bar).observe(box);
+  });
+}
+window.addEventListener('resize', () => document.querySelectorAll('.qwrap').forEach(w => w._bar && w._bar()));
 // After Submit: ticks and crosses, the right answer and the explanation under every question, and the audioscripts.
 function showMarks(marks, score){
   allNos().forEach(no => {
@@ -217,6 +270,11 @@ function pickTest(t){ save(); test = t; history.replaceState(null, '', '#test-' 
 $('tests').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) pickTest(+b.dataset.t); });
 $('sheet').addEventListener('input', e => { e.target.classList.remove('miss'); const q = e.target.closest('.q'); if (q) q.querySelectorAll('.miss').forEach(x => x.classList.remove('miss')); save(); });
 $('sheet').addEventListener('change', save);
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('[data-skip]'); if (!b) return;
+  const a = b.closest('.pleft').querySelector('audio'); a.currentTime = Math.max(0, Math.min(a.duration || 1e9, a.currentTime + +b.dataset.skip));
+});
+$('sheet').addEventListener('change', e => { if (e.target.matches('[data-rate]')) e.target.closest('.pleft').querySelector('audio').playbackRate = +e.target.value; });
 // one recording at a time
 $('sheet').addEventListener('play', e => document.querySelectorAll('audio.player').forEach(a => { if (a !== e.target) a.pause(); }), true);
 $('clear').addEventListener('click', () => { if (!confirm('Clear all your answers for Test ' + test + '?')) return; store.del(draftKey(test)); store.del(resKey(test)); drawSheet(); });
@@ -231,7 +289,7 @@ $('send').addEventListener('click', async () => {
     if (noAns) { const g = $('g' + no); if (g) g.classList.add('miss'); else $('q' + no).querySelectorAll('.pics label,.abc label').forEach(l => l.classList.add('miss')); }
     if (noWhy && $('w' + no)) $('w' + no).classList.add('miss');
   });
-  if (missing) { $('msg').textContent = `${missing} question${missing > 1 ? 's need' : ' needs'} an answer (and the key information, except in gap fills).`; ($('g' + first) || $('q' + first)).scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+  if (missing) { $('msg').textContent = `${missing} question${missing > 1 ? 's need' : ' needs'} an answer (and the key information, except in gap fills).`; ($('g' + first) || $('q' + first)).scrollIntoView({behavior: 'smooth', block: 'nearest'}); return; }
 
   let score = 0; const marks = {};
   const answers = NOS.map(no => {
