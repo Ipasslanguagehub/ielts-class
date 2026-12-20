@@ -75,6 +75,7 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
 .notes p{margin:8px 0}
 .notes input.gap{display:inline-block;min-width:150px;width:170px;padding:4px 8px;margin:2px 4px}
 .notes .gn{font:700 14px Fredoka,sans-serif;color:var(--blue)}
+.q.gapq{border-top:0;padding:0}.q.gapq:not(.reviewed){display:none}
 .whyrow{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
 .whyrow .qn{padding-top:16px}
 .explain{display:none;margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--tint);font-size:15px}
@@ -104,7 +105,7 @@ details.script p{margin:6px 0}
     <ol>
       <li>Choose your test below (Tests 1–32). The recordings, pictures and questions are all on this page.</li>
       <li>Play each part and listen <b>twice</b>. Choose or write your answers.</li>
-      <li>For every question, write the <b>key information</b> you heard that tells you why you chose that answer.</li>
+      <li>For every multiple-choice question, write the <b>key information</b> you heard that tells you why you chose that answer. (Gap fills have no key information box – the words you write are the key information.)</li>
       <li>Press <b>Submit</b>. Then you see your score, the right answers with explanations, and the audioscript.</li>
     </ol>
     <p class="why" style="margin-top:10px">Your answers are kept on this page while you work.</p>
@@ -185,7 +186,8 @@ function drawSheet(){
     let qs;
     if (p.kind === 'gap') {
       const notes = p.notes.replace(/\{(\d+)\}/g, (m, n) => `<span class="gn">${n}</span><input class="gap" id="g${n}" autocomplete="off" value="${esc((d[n] || {}).ans || '')}"><span class="mark" id="m${n}"></span>`);
-      qs = `<div class="notes">${notes}</div>` + p.nums.map(no => `<div class="q" id="q${no}"><div class="whyrow"><span class="qn">${no}</span>${whyBox(no, d[no] || {})}</div>${explainBox(no)}</div>`).join('');
+      // gap fill: no key-information box (the words students write are the key information)
+      qs = `<div class="notes">${notes}</div>` + p.nums.map(no => `<div class="q gapq" id="q${no}">${explainBox(no)}</div>`).join('');
     } else qs = p.items.map(it => itemHTML(p, it, d[it.no] || {})).join('');
     return `<section class="card part" id="part${pi + 1}"><h2>${esc(p.title)} <small>${esc(p.qs)}</small></h2>
       <p class="instr">${p.instr}</p>
@@ -224,12 +226,12 @@ $('send').addEventListener('click', async () => {
   document.querySelectorAll('.miss').forEach(x => x.classList.remove('miss'));
   let first = null, missing = 0;
   NOS.forEach(no => {
-    const v = a[no], noAns = !String(v.ans).trim(), noWhy = !String(v.why).trim();
+    const v = a[no], noAns = !String(v.ans).trim(), noWhy = !!$('w' + no) && !String(v.why).trim();
     if (noAns || noWhy) { missing++; first = first || no; }
     if (noAns) { const g = $('g' + no); if (g) g.classList.add('miss'); else $('q' + no).querySelectorAll('.pics label,.abc label').forEach(l => l.classList.add('miss')); }
-    if (noWhy) $('w' + no).classList.add('miss');
+    if (noWhy && $('w' + no)) $('w' + no).classList.add('miss');
   });
-  if (missing) { $('msg').textContent = `${missing} question${missing > 1 ? 's need' : ' needs'} an answer and the key information.`; ($('g' + first) || $('q' + first)).scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+  if (missing) { $('msg').textContent = `${missing} question${missing > 1 ? 's need' : ' needs'} an answer (and the key information, except in gap fills).`; ($('g' + first) || $('q' + first)).scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
 
   let score = 0; const marks = {};
   const answers = NOS.map(no => {
@@ -237,7 +239,7 @@ $('send').addEventListener('click', async () => {
     const ok = c.split('|').some(z => nrm(z) === nrm(v.ans));
     marks[no] = ok; if (ok) score++;
     const part = partsOf(test).find(p => qnums(p).includes(no));
-    return {q: 'Question ' + no, s: `Q${no} (${part ? part.title : ''}): ${v.ans}${ok ? ' ✓' : ' ✗ (' + c.split('|')[0] + ')'}`, a: 'Key information: ' + v.why, ok, c};
+    return {q: 'Question ' + no, s: `Q${no} (${part ? part.title : ''}): ${v.ans}${ok ? ' ✓' : ' ✗ (' + c.split('|')[0] + ')'}`, a: part && part.kind === 'gap' ? 'Answer: ' + v.ans : 'Key information: ' + v.why, ok, c};
   });
   const body = {type: 'res_add', name: student.name, cls: student.cls, item: 'listen:b1-test' + test,
     label: `Listening B1 Test ${test}`, score, total: NOS.length, answers};
