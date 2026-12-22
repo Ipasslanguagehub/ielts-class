@@ -61,6 +61,16 @@ window.MIN_PAIRS = [
   let who = ''; try{ who = (JSON.parse(store.get('rs_student')||'null') || {}).user || ''; }catch(e){}
   const BEST = 'mp_best_v1' + (who ? '_' + who : '');   // each student's best scores (kept after logging out)
   let best = {}; try{ best = JSON.parse(store.get(BEST)||'{}'); }catch(e){}
+  // the last finished game of each set: {qs: [{o: [a, b], ans, pick}], score, t} – shown when the student comes back
+  const LAST = 'mp_last_v1' + (who ? '_' + who : '');
+  let last = {}; try{ last = JSON.parse(store.get(LAST)||'{}') || {}; }catch(e){}
+  function lastHTML(L){
+    const n = L.score, of = L.qs.length, day = new Date(L.t).toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+    return `<div class="pitem mp-game"><p style="margin:0;font:600 22px Fredoka,sans-serif">${n===of?'🏆':n>=of*.8?'🎉':n>=of/2?'👍':'🔁'} ${n} / ${of}</p>
+      <p class="note" style="margin:0">✅ Done on ${day}. Your answers are saved here.${best[cur.id]>n ? ` Best: ${best[cur.id]}/10.` : ''}</p>
+      <ol style="margin:0;padding-left:24px;text-align:left">${L.qs.map(q => `<li>${q.pick===q.ans ? '✅ '+esc(q.o[q.ans]) : '❌ You chose <b>'+esc(q.o[q.pick])+'</b> → <b>'+esc(q.o[q.ans])+'</b>'} <button type="button" data-say="${esc(q.o[q.ans])}" title="Listen">🔊</button></li>`).join('')}</ol>
+      <div><button class="btn" type="button" data-g="start">🔁 Redo from the beginning</button></div></div>`;
+  }
   function voice(){
     const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => /^en[-_]/i.test(v.lang));
     const q = v => (/natural|neural/i.test(v.name)?10:/online|enhanced|premium/i.test(v.name)?7:/google/i.test(v.name)?5:0) + (/en[-_]us/i.test(v.lang)?2:0);
@@ -91,11 +101,9 @@ window.MIN_PAIRS = [
     game = {qs: items.slice(0,10).map(it => ({...it, ans: Math.random()<.5?0:1})), i:0, score:0, picked:null};
   }
   function gameHTML(){
+    if(!game && last[cur.id]) return lastHTML(last[cur.id]);
     if(!game) return `<div class="pitem mp-game"><p style="margin:0">You will hear ${Math.min(10, cur.pairs.length + cur.sentences.length)} words or sentences. Choose the one you hear.</p><div><button class="btn" type="button" data-g="start">▶ Start</button>${best[cur.id]!=null?` <span class="note">Best: ${best[cur.id]}/10</span>`:''}</div></div>`;
-    if(game.i >= game.qs.length){
-      const n = game.score, of = game.qs.length;
-      return `<div class="pitem mp-game"><p style="margin:0;font:600 22px Fredoka,sans-serif">${n===of?'🏆':n>=of*.8?'🎉':n>=of/2?'👍':'🔁'} ${n} / ${of}</p><p class="note" style="margin:0">${n>=of*.8?'Great listening!':'Listen to the word pairs below, then try again.'}</p><div><button class="btn" type="button" data-g="start">Play again</button></div></div>`;
-    }
+    if(game.i >= game.qs.length) return lastHTML(last[cur.id]);
     const q = game.qs[game.i], done = game.picked!==null;
     return `<div class="pitem mp-game"><div class="prow"><span class="note">Question ${game.i+1} of ${game.qs.length} · Score ${game.score}</span><span class="pbtns"><button type="button" data-g="play" title="Listen again">🔊 Listen</button><button type="button" data-g="slow" title="Listen slowly">🐢</button></span></div>
       <div class="mp-opts">${q.opts.map((o,k)=>{ const cls = !done ? '' : k===q.ans ? ' right' : k===game.picked ? ' wrong' : '';
@@ -112,17 +120,19 @@ window.MIN_PAIRS = [
     if(b.dataset.g === 'start'){ newGame(); draw(); setTimeout(()=>playQ(), 300); return; }
     if(b.dataset.g === 'play'){ playQ(); return; }
     if(b.dataset.g === 'slow'){ playQ(.55); return; }
-    if(b.dataset.pick){ if(game.picked!==null) return; game.picked = +b.dataset.pick; if(game.picked===game.qs[game.i].ans) game.score++; draw(); return; }
+    if(b.dataset.pick){ if(game.picked!==null) return; game.picked = game.qs[game.i].pick = +b.dataset.pick; if(game.picked===game.qs[game.i].ans) game.score++; draw(); return; }
     if(b.dataset.g === 'next'){ game.i++; game.picked = null;
       if(game.i >= game.qs.length){ if(!(best[cur.id] >= game.score)){ best[cur.id] = game.score; store.set(BEST, JSON.stringify(best)); }
-        if(window.PronSend) PronSend('pairs:' + cur.id, `Minimal pairs ${label(cur)} (${cur.ka}, ${cur.kb})`, game.score, game.qs.length, true); }
+        const L = last[cur.id] = {qs: game.qs.map(q => ({o: q.opts, ans: q.ans, pick: q.pick})), score: game.score, t: new Date().toISOString()}; store.set(LAST, JSON.stringify(last));
+        if(window.PronSend) PronSend('pairs:' + cur.id, `Minimal pairs ${label(cur)} (${cur.ka}, ${cur.kb})`, game.score, game.qs.length, true, {qs: L.qs}); }
       draw(); if(game.i < game.qs.length) setTimeout(()=>playQ(), 250); return; }
   });
   // homework link: pronunciation.html#pairs/<set id>
   function fromHash(){ const m = location.hash.match(/^#pairs\/([\w-]+)/); const s = m && SETS.find(x => x.id === m[1]); if(s && s !== cur){ cur = s; game = null; draw(); } }
   fromHash(); addEventListener('hashchange', fromHash);
   // best scores from another device (the class sheet)
-  addEventListener('pairsbest', e => { let ch = false; (e.detail || []).forEach(x => { const id = String(x.item).slice(6); if(!(best[id] >= x.score)){ best[id] = x.score; ch = true; } });
-    if(ch){ store.set(BEST, JSON.stringify(best)); if(!game) draw(); } });
+  addEventListener('pairsbest', e => { let ch = false; (e.detail || []).forEach(x => { const id = String(x.item).slice(6); if(!(best[id] >= x.score)){ best[id] = x.score; ch = true; }
+      if(x.state && Array.isArray(x.state.qs) && (!last[id] || new Date(x.t) > new Date(last[id].t))){ last[id] = {qs: x.state.qs, score: x.score, t: x.t}; ch = true; } });
+    if(ch){ store.set(BEST, JSON.stringify(best)); store.set(LAST, JSON.stringify(last)); if(!game) draw(); } });
   draw();
 })();

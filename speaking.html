@@ -260,7 +260,8 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 .topics{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 clamp(18px,3vw,28px);padding:0;list-style:none}
 .topics h2{flex-basis:100%;font-size:19px;margin:0;font-weight:600}
 .phonerec{margin-top:6px}.phonerec .live{font-weight:700;color:#c8102e;margin:0}
-.topicdone{margin:-8px 0 18px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.topicdone{margin:-8px 0 18px}.topicdone .td-top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.topicdone summary{cursor:pointer;font-weight:700;padding:6px 0}.topicdone ol{margin:4px 0;padding-left:22px}.topicdone li{margin:0 0 12px}.topicdone .td-a{margin:2px 0 6px;white-space:pre-wrap}.topicdone audio{width:100%;max-width:420px}
 .chip{appearance:none;border:0;border-radius:999px;min-height:44px;padding:8px 18px;font:600 16px Fredoka,sans-serif;cursor:pointer;
  background:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08));color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 .chip .n{opacity:.6;margin-right:6px}
@@ -396,6 +397,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 <script src="https://ipasslanguagehub.github.io/Ieltsspeakingmsdung/wordsync.js"></script>
 <script src="speaking-data.js"></script>
 <script src="shrink.js"></script>
+<script src="recstore.js"></script>
 <script src="assign.js"></script>
 </head>
 <body>
@@ -450,7 +452,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
  </div>
  <nav class="parts" id="parts" aria-label="Choose a speaking part"></nav>
  <nav class="topics" id="topics" aria-label="Choose a topic"><h2>Choose a topic</h2></nav>
- <p class="note topicdone" id="topicDone" hidden></p>
+ <div class="note topicdone" id="topicDone" hidden></div>
  <div class="coltabs" id="colTabs" role="tablist" aria-label="Topic sections">
   <button type="button" role="tab" data-col="vocab" aria-controls="colVocab">📚 Learn the words</button>
   <button type="button" role="tab" data-col="ideas" aria-controls="colIdeas">💡 Explore the ideas</button>
@@ -648,22 +650,45 @@ function chooseTopic(id){
 // ---- Answers stay after logging out: ✅ on topics already answered (this device + the class sheet), and a choice to start a topic again ----
 function spDoneKey(){ try{ const s = JSON.parse(localStorage.getItem('rs_student')||'null'); return s ? 'ls_speak_done_' + (s.name+'|'+s.cls).toLowerCase() : ''; }catch(e){ return ''; } }
 function spDoneMap(){ try{ const k = spDoneKey(); return k ? JSON.parse(localStorage.getItem(k)||'{}') || {} : {}; }catch(e){ return {}; } }
+// Saved answers of each topic: {item: {question: {a: what the student said, t, secs}}}; questions are cut to 300 letters, like in the class sheet
+const qCut = q => String(q||'').slice(0, 300);
+function spKey(k){ const d = spDoneKey(); return d ? d.replace('ls_speak_done_', k) : ''; }
+function spRead(k){ try{ return JSON.parse(localStorage.getItem(spKey(k))||'{}') || {}; }catch(e){ return {}; } }
+function spWrite(k, v){ try{ if(spKey(k)) localStorage.setItem(spKey(k), JSON.stringify(v)); }catch(e){} }
+const spAns = () => spRead('ls_speak_ans_'), spRedo = () => spRead('ls_speak_redo_');   // spRedo: when the student last pressed Redo for a topic
+const spRecKey = (item, q) => (student ? student.user || student.name : '') + '|' + item + '|' + qCut(q);
 function showTopicDone(){
   const el = $('topicDone'); if(!el || !topic) return;
-  const n = (spDoneMap()['speak:p'+part+':'+topic.id] || []).length;
-  el.hidden = !n;
-  el.innerHTML = n ? '✅ You have answered <b>'+n+'</b> question'+(n>1?'s':'')+' in <b>'+esc(topic.name)+'</b>. Answers you said on this device are in <b>My answers</b>. <button type="button" class="btn ghost" id="topicAgain">🔁 Start this topic again</button>' : '';
-  const b = $('topicAgain'); if(b) b.onclick = () => { if(!confirm('Start '+topic.name+' again? The ✅ goes away. Your answers stay in My answers.')) return;
-    const D = spDoneMap(); delete D['speak:p'+part+':'+topic.id]; try{ localStorage.setItem(spDoneKey(), JSON.stringify(D)); }catch(e){} buildTopics();
-    document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', x.dataset.id===topic.id)); showTopicDone(); };
+  const item = 'speak:p'+part+':'+topic.id, qs = [...new Set((spDoneMap()[item] || []).map(qCut))], n = qs.length;
+  const wasOpen = el.dataset.item === item && !!el.querySelector('details[open]'); el.dataset.item = item;
+  el.hidden = !n; if(!n){ el.innerHTML = ''; return; }
+  const A = spAns()[item] || {}, since = new Date(spRedo()[item] || 0).getTime(), J = loadJournal();
+  const find = q => A[q] || (j => j && {a: j.a, t: j.t, secs: j.secs})(J.find(x => x.part === part && x.topic === topic.name && qCut(x.q) === q && x.t > since)) || {};
+  el.innerHTML = '<div class="td-top"><span>✅ You have answered <b>'+n+'</b> question'+(n>1?'s':'')+' in <b>'+esc(topic.name)+'</b>. Your answers are saved.</span> <button type="button" class="btn ghost" id="topicAgain">🔁 Redo from the beginning</button></div>'
+    + '<details'+(wasOpen?' open':'')+'><summary>👀 See my answers</summary><ol>' + qs.map((q, i) => { const x = find(q);
+      return '<li><b>'+esc(q.split('\n')[0])+'</b>'+(x.t ? ' <span class="note">· '+new Date(x.t).toLocaleDateString('en-GB', {day:'numeric', month:'short'})+(x.secs ? ' · '+x.secs+' s' : '')+'</span>' : '')
+        + '<p class="td-a">'+(x.a ? esc(x.a) : '<span class="note">Sent to your teacher.</span>')+'</p><div data-tdrec="'+i+'"></div></li>'; }).join('') + '</ol></details>';
+  $('topicAgain').onclick = () => { if(tick || rolling) return; if(!confirm('Redo '+topic.name+' from the beginning? The ✅ goes away and you can answer all the questions again. Your old answers stay in My answers.')) return;
+    const D = spDoneMap(), S = spAns(), R = spRedo(); delete D[item]; delete S[item]; R[item] = new Date().toISOString();
+    try{ localStorage.setItem(spDoneKey(), JSON.stringify(D)); }catch(e){} spWrite('ls_speak_ans_', S); spWrite('ls_speak_redo_', R);
+    buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', x.dataset.id===topic.id)); parseQs(); resetCard(); showTopicDone(); };
+  // recordings kept on this device are loaded when the list is opened
+  const det = el.querySelector('details'), load = () => { if(!det.open || det.dataset.on || !window.RecStore) return; det.dataset.on = 1;
+    qs.forEach(async (q, i) => { const r = await RecStore.get(spRecKey(item, q)), box = det.querySelector('[data-tdrec="'+i+'"]');
+      if(r && box && new Date(r.t).getTime() > since) box.innerHTML = '<audio controls preload="metadata" src="'+URL.createObjectURL(r.blob)+'"></audio>'; }); };
+  det.addEventListener('toggle', load); load();
 }
 // topics answered on another device (from the class sheet)
 async function pullSpeakDone(){
   try{ const s = JSON.parse(localStorage.getItem('rs_student')||'null'); if(!s || s.user === 'teacher' || !window.Assign) return;
     const j = await Assign.call({type:'asg_list', mine: true, name: s.name, cls: s.cls}); if(!j || !Array.isArray(j.mine)) return;
-    const D = spDoneMap(); let ch = false;
-    j.mine.forEach(x => { if(!/^speak:/.test(x.item) || !Array.isArray(x.state)) return; const set = new Set(D[x.item] || []); const n = set.size; x.state.forEach(q => set.add(q)); if(set.size > n){ D[x.item] = [...set]; ch = true; } });
-    if(ch){ localStorage.setItem(spDoneKey(), JSON.stringify(D)); buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', !!topic && x.dataset.id===topic.id)); showTopicDone(); }
+    const D = spDoneMap(), S = spAns(), R = spRedo(); let ch = false;
+    j.mine.forEach(x => { const it = String(x.item).split('~')[0], st = x.state, qs = Array.isArray(st) ? st : st && st.q; if(!/^speak:/.test(it) || !Array.isArray(qs)) return;
+      if(R[it] && new Date(x.t) <= new Date(R[it])) return;   // saved before the student pressed Redo
+      if(st.r && st.r > (R[it] || '')){ R[it] = st.r; delete D[it]; delete S[it]; ch = true; }   // redone on another device
+      const set = new Set((D[it] || []).map(qCut)), n = set.size; qs.forEach(q => set.add(qCut(q))); if(set.size > n){ D[it] = [...set]; ch = true; }
+      Object.entries(st.a || {}).forEach(([q, v]) => { const m = S[it] = S[it] || {}; if(!m[q] || v.t > m[q].t){ m[q] = v; ch = true; } }); });
+    if(ch){ localStorage.setItem(spDoneKey(), JSON.stringify(D)); spWrite('ls_speak_ans_', S); spWrite('ls_speak_redo_', R); buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', !!topic && x.dataset.id===topic.id)); showTopicDone(); }
   }catch(e){}
 }
 setTimeout(pullSpeakDone, 1500);
@@ -859,13 +884,15 @@ function finish(){
     a.logged = new Promise(res => setTimeout(() => {
       const said = $('ans').value.trim() || (a.phone ? '(spoken on a phone – recording sent to the teacher)' : ''); a.said = said;
       recordAnswer(current.q, said, a.speakSecs, secs);
-      hwCount({part, topic:topic.id, question:current.q || current.title || '', answer:said});
+      hwCount({part, topic:topic.id, question:current.q || current.title || '', answer:said, secs:a.speakSecs});
       journalAdd({id:a.id, part, topic:topic.name, group:current.topic||'', q:current.q, a:said, secs:a.speakSecs, limit:secs, t:Date.now()});
       sendLog({type:'attempt', id:a.id, name:student&&student.name, cls:student&&student.cls,
         topic:'P'+part+' '+topic.name, group:current.topic||'', question:current.q, listens, hint:hintUsed, outline:outlineUsed,
         thinkSecs:a.thinkSecs, speakSecs:a.speakSecs, limitSecs:secs,
         words: said ? said.split(/\s+/).length : 0, answer:said}).then(res);
     }, 1500));
+    // keep the recording on this device too, so the student can hear it again next time
+    recDone.then(async blob => { if(blob && window.RecStore){ await RecStore.put(spRecKey(a.item, a.qText), blob, a.speakSecs); if(topic && a.item === 'speak:p'+part+':'+topic.id) showTopicDone(); } });
     // after the answer row is in the sheet, send the recording so the teacher can listen to it
     if(part===2) recDone.then(blob => { if(attempt===a){ lastRec = blob ? {blob, secs:a.speakSecs} : null; renderAI(); } });
     a.logged.then(() => recDone).then(async blob => {
@@ -1094,9 +1121,12 @@ function hwCount(info){
   const item = 'speak:p'+info.part+':'+info.topic, cur = questions.find(q => (q.q||q.title) === info.question);
   const n = cur && window.SPEAK_QS ? SPEAK_QS(info.part, (P1_TOPICS.concat(P2_TOPICS).find(t => t.id === info.topic) || {}).text).indexOf(cur.title || cur.q) + 1 : 0;
   let D = {}; try{ D = JSON.parse(store.get(doneKey())||'{}'); }catch(e){}
-  const set = new Set(D[item] || []); set.add(info.question); D[item] = [...set]; store.set(doneKey(), JSON.stringify(D));
+  const set = new Set((D[item] || []).map(qCut)); set.add(qCut(info.question)); D[item] = [...set]; store.set(doneKey(), JSON.stringify(D));
+  const S = spAns(), m = S[item] = S[item] || {}; m[qCut(info.question)] = {a: String(info.answer).slice(0, 3000), t: Date.now(), secs: info.secs || 0}; spWrite('ls_speak_ans_', S);
+  // the sheet keeps up to 45,000 letters for one result: leave out the oldest answers if a topic is longer
+  const keep = {}; let size = 0; Object.entries(m).sort((x, y) => y[1].t - x[1].t).forEach(([q, v]) => { size += JSON.stringify([q, v]).length; if(size < 32000) keep[q] = v; });
   Assign.report(item, Math.min(set.size, questions.length), questions.length,
-    [{q: n || set.size, s: String(info.question).split('\n')[0], a: info.answer, ok: true, c: ''}], [...set].map(q => String(q).slice(0, 300)));
+    [{q: n || set.size, s: String(info.question).split('\n')[0], a: info.answer, ok: true, c: ''}], {q: [...set], a: keep, r: spRedo()[item] || ''});
   setTimeout(() => { buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', x.dataset.id===topic.id)); showTopicDone(); }, 0);
 }
 function hwActivityDone(){ return 0; }

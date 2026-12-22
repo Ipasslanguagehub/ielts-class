@@ -51,6 +51,9 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
 .mark.ok{color:var(--green)}.mark.no{color:var(--coral)}
 .submit{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #msg{font-weight:700}
+.donebar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:light-dark(#e3f6ea,#1f3a2b);border:2px solid var(--green);border-radius:16px;padding:10px 16px;margin:0 0 16px}
+.donebar .btn{padding:8px 16px;font-size:16px}
+.finished .pics label,.finished .abc label{cursor:default}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:12px;transition:transform .25s;z-index:9}
 #toast.show{transform:translateX(-50%) translateY(0)}
 /* questions */
@@ -129,7 +132,7 @@ details.script p{margin:6px 0}
       <li>For every multiple-choice question, write the <b>key information</b> you heard that tells you why you chose that answer. (Gap fills have no key information box – the words you write are the key information.)</li>
       <li>Press <b>Submit</b>. Then you see your score, the right answers with explanations, and the audioscript.</li>
     </ol>
-    <p class="why" style="margin-top:10px">Your answers are kept on this page while you work.</p>
+    <p class="why" style="margin-top:10px">Your answers are kept while you work. After you submit, your answers and score stay here, so you can look at them any time. Press <b>🔁 Redo from the beginning</b> to do the test again.</p>
   </section>
 
   <section class="card">
@@ -137,12 +140,13 @@ details.script p{margin:6px 0}
     <div class="tests" id="tests"></div>
   </section>
 
+  <div id="doneBar"></div>
   <div id="sheet"></div>
 
   <section class="card">
     <div class="submit">
       <button class="btn" id="send" type="button">Submit my answers</button>
-      <button class="btn ghost" id="clear" type="button">Start again</button>
+      <button class="btn ghost" id="clear" type="button">🔁 Redo from the beginning</button>
       <span id="msg"></span>
     </div>
     <p class="src" id="src"></p>
@@ -171,7 +175,8 @@ else {
 $('whoName').textContent = '👤 ' + student.name;
 const me = (student.name + '|' + student.cls).toLowerCase();
 const draftKey = t => 'rs_listen_' + me + '_' + t;
-const resKey = t => 'rs_listen_res_' + me + '_' + t;   // marks after Submit: {no: true|false}
+const resKey = t => 'rs_listen_res_' + me + '_' + t;   // after Submit: {marks: {no: true|false}, score, t}
+const redoKey = t => 'rs_listen_redo_' + me + '_' + t;   // when the student last pressed Redo (older saved work is not brought back)
 const doneKey = 'rs_listen_done_' + me;
 let test = +(location.hash.match(/test-(\d+)/) || [])[1] || 1;
 if (!TESTS.includes(test)) test = TESTS[0] || 1;
@@ -201,8 +206,18 @@ function itemHTML(p, it, v){
   else field = `<div class="abc${it.opts.length === 2 ? ' row' : ''}">${it.opts.map((o, i) => `<label><input type="radio" name="q${it.no}" value="${L[i]}"${v.ans === L[i] ? ' checked' : ''}><b>${L[i]}</b><span>${esc(o)}</span></label>`).join('')}</div>`;
   return `<div class="q" id="q${it.no}"><div class="qh"><span class="qn">${it.no}</span>${it.stem ? `<p class="stem">${esc(it.stem)}</p>` : ''}<span class="mark" id="m${it.no}"></span></div>${field}${whyBox(it.no, v)}${explainBox(it.no)}</div>`;
 }
+const loadRes = t => { try { return JSON.parse(store.get(resKey(t)) || 'null'); } catch (e) { return null; } };
+// a finished test: score, date and the Redo button on top; the answers below can be read but not changed
+function drawDone(){
+  const res = loadRes(test), day = res && res.t ? ' on ' + new Date(res.t).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : '';
+  $('doneBar').innerHTML = res ? `<div class="donebar"><span>✅ You finished <b>Test ${test}</b>${day}: <b>${res.score} / ${allNos().length}</b>. Your answers are saved below.</span><button type="button" class="btn ghost" data-redo="1">🔁 Redo from the beginning</button></div>` : '';
+  $('sheet').classList.toggle('finished', !!res);
+  $('sheet').querySelectorAll('.qbox input').forEach(x => { x.disabled = !!res; });
+  $('sheet').querySelectorAll('.qbox textarea').forEach(x => { x.readOnly = !!res; });
+  $('send').hidden = !!res;
+}
 function drawSheet(){
-  const d = load(), res = (() => { try { return JSON.parse(store.get(resKey(test)) || 'null'); } catch (e) { return null; } })();
+  const d = load(), res = loadRes(test);
   $('sheet').innerHTML = partsOf(test).map((p, pi) => {
     let qs;
     if (p.kind === 'gap') {
@@ -224,6 +239,7 @@ function drawSheet(){
   $('src').innerHTML = `Recordings, pictures and questions: <a href="${esc((DATA[test] || {}).url || '#')}" target="_blank" rel="noopener">englishpracticetest.net</a>`;
   $('msg').textContent = '';
   if (res) showMarks(res.marks, res.score);
+  drawDone();
   setupBoxes();
 }
 // right-hand question boxes: own scroll bar (always visible – some browsers hide the normal one)
@@ -277,7 +293,32 @@ $('sheet').addEventListener('click', e => {
 $('sheet').addEventListener('change', e => { if (e.target.matches('[data-rate]')) e.target.closest('.pleft').querySelector('audio').playbackRate = +e.target.value; });
 // one recording at a time
 $('sheet').addEventListener('play', e => document.querySelectorAll('audio.player').forEach(a => { if (a !== e.target) a.pause(); }), true);
-$('clear').addEventListener('click', () => { if (!confirm('Clear all your answers for Test ' + test + '?')) return; store.del(draftKey(test)); store.del(resKey(test)); drawSheet(); });
+function redo(){
+  if (!confirm('Redo Test ' + test + ' from the beginning? Your answers here will be cleared.')) return;
+  store.del(draftKey(test)); store.del(resKey(test)); store.set(redoKey(test), new Date().toISOString());
+  drawSheet(); $('sheet').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+$('clear').addEventListener('click', redo);
+$('doneBar').addEventListener('click', e => { if (e.target.closest('[data-redo]')) redo(); });
+// finished tests from the class sheet: the saved answers come back after logging out and on any device
+async function pullDone(){
+  if (student.user === 'teacher') return;
+  try {
+    const r = await fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type: 'asg_list', mine: true, name: student.name, cls: student.cls})});
+    const j = await r.json(); if (!j || !Array.isArray(j.mine)) return;
+    const done = doneList(); let redraw = false;
+    j.mine.forEach(x => {
+      const t = +(String(x.item).match(/^listen:b1-test(\d+)$/) || [])[1]; if (!t || !TESTS.includes(t)) return;
+      if (!done.includes(t)) done.push(t);
+      const s = x.state, res = loadRes(t); if (!s || !s.d || !s.marks) return;   // sent before answers were saved: only the ✓
+      if (new Date(x.t) <= new Date(store.get(redoKey(t)) || 0) || (res && new Date(x.t) <= new Date(res.t || 0))) return;
+      const same = res && JSON.stringify(res.marks) === JSON.stringify(s.marks);
+      store.set(draftKey(t), JSON.stringify(s.d)); store.set(resKey(t), JSON.stringify({marks: s.marks, score: x.score, t: x.t}));
+      if (t === test && !same) redraw = true;
+    });
+    store.set(doneKey, JSON.stringify(done)); drawTests(); if (redraw) drawSheet();
+  } catch (e) { }
+}
 
 $('send').addEventListener('click', async () => {
   const a = read(), NOS = allNos();
@@ -291,7 +332,7 @@ $('send').addEventListener('click', async () => {
   });
   if (missing) { $('msg').textContent = `${missing} question${missing > 1 ? 's need' : ' needs'} an answer (and the key information, except in gap fills).`; ($('g' + first) || $('q' + first)).scrollIntoView({behavior: 'smooth', block: 'nearest'}); return; }
 
-  let score = 0; const marks = {};
+  let score = 0; const marks = {}, sent = test;
   const answers = NOS.map(no => {
     const v = a[no], k = keyOf(test, no), c = k ? k.key : '';
     const ok = c.split('|').some(z => nrm(z) === nrm(v.ans));
@@ -300,15 +341,17 @@ $('send').addEventListener('click', async () => {
     return {q: 'Question ' + no, s: `Q${no} (${part ? part.title : ''}): ${v.ans}${ok ? ' ✓' : ' ✗ (' + c.split('|')[0] + ')'}`, a: part && part.kind === 'gap' ? 'Answer: ' + v.ans : 'Key information: ' + v.why, ok, c};
   });
   const body = {type: 'res_add', name: student.name, cls: student.cls, item: 'listen:b1-test' + test,
-    label: `Listening B1 Test ${test}`, score, total: NOS.length, answers};
+    label: `Listening B1 Test ${test}`, score, total: NOS.length, answers,
+    state: {d: Object.fromEntries(NOS.map(no => [no, {ans: String(a[no].ans).slice(0, 200), why: String(a[no].why).slice(0, 900)}])), marks}};
   $('send').disabled = true; $('msg').textContent = 'Sending…';
   try {
     const r = await fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json().catch(() => ({}));
     if (!j.ok) throw new Error(j.error || 'HTTP ' + r.status);
-    const done = doneList(); if (!done.includes(test)) { done.push(test); store.set(doneKey, JSON.stringify(done)); }
-    store.set(resKey(test), JSON.stringify({marks, score}));
-    drawTests(); showMarks(marks, score);
+    const done = doneList(); if (!done.includes(sent)) { done.push(sent); store.set(doneKey, JSON.stringify(done)); }
+    store.set(draftKey(sent), JSON.stringify(a)); store.set(resKey(sent), JSON.stringify({marks, score, t: new Date().toISOString()}));
+    drawTests(); if (sent !== test) return;   // the student opened another test while sending
+    showMarks(marks, score); drawDone();
     $('msg').textContent = `Sent ✓ Your score: ${score} / ${NOS.length}. Check the answers and the audioscript under each part.`;
     toast('Answers sent to your teacher ✓');
   } catch (e) {
@@ -316,7 +359,7 @@ $('send').addEventListener('click', async () => {
   } finally { $('send').disabled = false; }
 });
 
-drawTests(); drawSheet();
+drawTests(); drawSheet(); pullDone();
 }
 }
 </script>

@@ -201,6 +201,7 @@ async function recStart(i){
     const blob = new Blob(chunks, {type: mr.mimeType || 'audio/webm'}), url = URL.createObjectURL(blob), ext = /mp4|aac/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
     const name = 'Lesson-' + (cur.unit || '').replace(/\D/g, '') + '-speaking-' + (student.user || 'me') + '.' + ext;
     box.querySelector('.rec-out').innerHTML = playerHTML(url, secs) + `<div class="acts"><a class="btn ghost" href="${url}" download="${esc(name)}" style="text-decoration:none">⬇ Save my recording</a><span class="note rec-sent"></span></div>`;
+    if(secs >= 3 && window.RecStore) RecStore.put(recKey(i), blob, secs);
     if(secs >= 3) sendVoice(i, blob, Math.round(secs), box.querySelector('.rec-sent'));
     recBlobs[i] = {blob, secs}; const uv = document.querySelector(`[data-up="${i}"] .up-voice`);
     if(uv && secs >= VOICE_MIN) uv.innerHTML = upVoiceHTML(i); else if(uv) uv.innerHTML = `<p class="note" style="margin:0 0 6px">Your recording was ${Math.round(secs)} seconds. Speak for at least ${VOICE_MIN} seconds so the AI can upgrade what you said – or write your answer here.</p>`; };
@@ -235,21 +236,33 @@ function applyState(sec, st){
   sec.querySelectorAll('.mq').forEach((g, k) => g.querySelectorAll('input').forEach(c => { c.checked = c.value === String((st.m || [])[k] || ''); }));
 }
 const dayOf = t => { try{ return new Date(t).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}); }catch(e){ return ''; } };
+// w.open = when the student started changing or redoing a finished activity (their new answers are not marked until they press Check)
+const recKey = i => (student ? student.user : '') + '|' + itemOf(i) + '|1';
 function doneBar(i){
   const w = WORK[itemOf(i)]; if(!w || !w.done) return '';
-  const ex = cur.exercises[i], scored = ['gap','pick','dialogue','mcq','cloze'].includes(ex.type) && hasAns(w.s);
-  return `<div class="donebar" data-db="${i}"><span>✅ <b>Done</b> on ${esc(dayOf(w.t))}${w.total ? ` – ${ex.type === 'match' ? `${w.score} of ${w.total} right` : `${w.score} / ${w.total}`}` : ''}.${scored ? ' Your answers are below.' : ''}</span>
-    ${scored ? `<span class="acts" style="margin:0"><button type="button" class="btn ghost sm" data-keep="${i}">✏️ Keep my answers and change them</button><button type="button" class="btn ghost sm" data-redo="${i}">🔁 Start again</button></span>` : ''}</div>`;
+  const ex = cur.exercises[i], scored = ['gap','pick','dialogue','mcq','cloze'].includes(ex.type), has = scored && hasAns(w.s);
+  const score = w.total && ex.type !== 'speak' ? (ex.type === 'match' ? `${w.score} of ${w.total} right` : `${w.score} / ${w.total}`) : '';
+  if(scored && w.open) return `<div class="donebar" data-db="${i}"><span>🔁 You are doing this again. Last time (${esc(dayOf(w.t))}): <b>${score}</b>.</span></div>`;
+  return `<div class="donebar" data-db="${i}"><span>✅ <b>Done</b> on ${esc(dayOf(w.t))}${score ? ` – ${score}` : ''}.${has ? ' Your answers are below.' : ''}</span>
+    ${scored ? `<span class="acts" style="margin:0">${has ? `<button type="button" class="btn ghost sm" data-keep="${i}">✏️ Keep my answers and change them</button>` : ''}<button type="button" class="btn ghost sm" data-redo="${i}">🔁 Redo from the beginning</button></span>` : ''}</div>`;
 }
-// put saved answers back into one activity (finished ones show their marks again and ask: keep or start again?)
+// put saved answers back into one activity (finished ones show their marks again and ask: keep or redo?)
 function restore(i){
   const sec = secOf(i), w = WORK[itemOf(i)]; if(!sec || !w) return;
   sec.querySelector('.donebar')?.remove();
   if(w.s) applyState(sec, w.s);
   if(w.done){ const h = sec.querySelector('h3'); if(h) h.insertAdjacentHTML('afterend', doneBar(i));
-    if(w.s && hasAns(w.s) && sec.querySelector('[data-check]')) check(i, false, true); }
+    if(!w.open && w.s && hasAns(w.s) && sec.querySelector('[data-check]')) check(i, false, true); }
 }
-function restoreAll(){ cur.exercises.forEach((ex, i) => restore(i)); }
+// the last recording of a speaking activity (kept on this device)
+async function restoreRec(i){
+  const item = itemOf(i), box = document.querySelector(`[data-rec="${i}"]`); if(!box || !window.RecStore) return;
+  const r = await RecStore.get(recKey(i)); if(!r || !box.isConnected || !cur || itemOf(i) !== item || rec || box.querySelector('.rec-out').innerHTML) return;
+  box.querySelector('.rec-out').innerHTML = `<p class="note" style="margin:6px 0">🎧 Your last recording (${esc(dayOf(r.t))}). To redo it, press Record again.</p>` + playerHTML(URL.createObjectURL(r.blob), r.secs);
+  box.querySelector('[data-recgo]').textContent = '● Record again';
+  recBlobs[i] = {blob: r.blob, secs: r.secs}; const uv = document.querySelector(`[data-up="${i}"] .up-voice`); if(uv && r.secs >= VOICE_MIN) uv.innerHTML = upVoiceHTML(i);
+}
+function restoreAll(){ Object.keys(recBlobs).forEach(k => delete recBlobs[k]); cur.exercises.forEach((ex, i) => { restore(i); if(ex.record) restoreRec(i); }); }
 // answers from other devices (the class sheet): the newest copy wins
 async function pullWork(){
   if(noSend()) return;
@@ -257,7 +270,7 @@ async function pullWork(){
     const j = await r.json(); if(!j || !Array.isArray(j.mine)) return;
     const changed = [];
     j.mine.forEach(x => { if(!/^lesson:/.test(x.item)) return; const w = WORK[x.item];
-      if(!w || !w.done || new Date(x.t) > new Date(w.t || 0)){ WORK[x.item] = {s: x.state || (w && w.s) || null, score: x.score, total: x.total, t: x.t, done: 1}; changed.push(x.item); } });
+      if(!w || !w.done || new Date(x.t) > new Date(w.open || w.t || 0)){ WORK[x.item] = {s: x.state || (w && w.s) || null, score: x.score, total: x.total, t: x.t, done: 1}; changed.push(x.item); } });
     if(!changed.length) return; saveWork();
     if(cur) cur.exercises.forEach((ex, i) => { if(changed.includes(itemOf(i))){ const a = document.activeElement; if(!(a && secOf(i)?.contains(a))) restore(i); } });
     lessonList();
@@ -526,17 +539,18 @@ function check(i, show, silent){
     g.querySelectorAll('label').forEach(lb => { const c = lb.querySelector('input'); lb.className = c.value === ans && (c.checked || show) ? 'ok' : c.checked ? 'no' : ''; });
     if(show && sel && sel.value !== ans) sel.closest('label').className = 'no';
   });
-  if(!show && !silent){ const st = stateOf(sec); WORK[itemOf(i)] = {s: st, score: right, total, t: new Date().toISOString(), done: 1}; saveWork(); report(i, right, total, null, null, st);
+  if(!show && !silent){ clearTimeout(draftT); const st = stateOf(sec); WORK[itemOf(i)] = {s: st, score: right, total, t: new Date().toISOString(), done: 1}; saveWork(); report(i, right, total, null, null, st);
     sec.querySelector('.donebar')?.remove(); }
   $('sc' + i).textContent = show ? '' : (right === total ? `🎉 ${right} / ${total} – excellent!` : `${right} / ${total} correct`);
 }
 function reset(i){
+  clearTimeout(draftT);
   const sec = document.querySelector(`[data-ex="${i}"]`);
   sec.querySelectorAll('.gin, .msel').forEach(el => { el.value = ''; el.classList.remove('ok','no'); });
   sec.querySelectorAll('.pk input').forEach(c => { c.checked = false; c.nextElementSibling.className = ''; });
   sec.querySelectorAll('.mq input').forEach(c => { c.checked = false; c.closest('label').className = ''; });
   $('sc' + i).textContent = '';
-  const w = WORK[itemOf(i)]; if(w){ if(w.done) w.s = null; else delete WORK[itemOf(i)]; saveWork(); }
+  const w = WORK[itemOf(i)]; if(w){ if(w.done){ w.s = null; w.open = new Date().toISOString(); } else delete WORK[itemOf(i)]; saveWork(); }
   sec.querySelector('.donebar')?.remove();
 }
 
@@ -561,7 +575,7 @@ document.addEventListener('click', e => {
   if(b.dataset.saveall){ let n = 0; cur.words.forEach(([w, m, vi, , ex]) => { if(addWord(w, vi, m, ex)) n++; }); markSaved(); $('ownMsg').textContent = n ? `✓ ${n} word${n>1?'s':''} saved to My word bank.` : 'All key words are already in My word bank.'; return; }
   if(b.dataset.check){ check(+b.dataset.check, false); return; }
   if(b.dataset.keep){ const i = +b.dataset.keep, sec = secOf(i); sec.querySelector('.donebar')?.remove(); sec.querySelectorAll('.ok, .no').forEach(x => x.classList.remove('ok', 'no')); sec.querySelectorAll('.pk span, .mq label').forEach(x => x.className = x.classList.contains('lt') ? 'lt' : ''); $('sc' + i).textContent = ''; sec.querySelector('.gin:not([value=""]), .gin')?.focus(); return; }
-  if(b.dataset.redo){ reset(+b.dataset.redo); return; }
+  if(b.dataset.redo){ const i = +b.dataset.redo; if(!confirm('Redo this activity from the beginning? Your answers here will be cleared.')) return; reset(i); secOf(i).scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if(b.dataset.show){ check(+b.dataset.show, true); return; }
   if(b.dataset.reset){ reset(+b.dataset.reset); return; }
   if(b.dataset.play){ speakDialogue(cur.exercises[+b.dataset.play].script); return; }
@@ -580,7 +594,7 @@ let saveT;
 // unfinished answers are kept on this device as the student types
 let draftT;
 function draft(e){ const sec = e.target.closest && e.target.closest('[data-ex]'); if(!sec || !cur || !e.target.matches('.gin, .msel, .pk input, .mq input')) return;
-  clearTimeout(draftT); draftT = setTimeout(() => { const it = itemOf(+sec.dataset.ex), w = WORK[it] || {}; WORK[it] = {...w, s: stateOf(sec), t: w.done ? w.t : new Date().toISOString()}; saveWork(); }, 400); }
+  clearTimeout(draftT); draftT = setTimeout(() => { const it = itemOf(+sec.dataset.ex), w = WORK[it] || {}; WORK[it] = {...w, s: stateOf(sec), t: w.done ? w.t : new Date().toISOString(), ...(w.done ? {open: new Date().toISOString()} : {})}; saveWork(); }, 400); }
 document.addEventListener('change', draft);
 document.addEventListener('input', e => { draft(e); const t = e.target; if(t.matches('textarea.notes')){ clearTimeout(saveT); saveT = setTimeout(() => store.set(t.dataset.key, t.value), 400); }
   if(t.matches('.upin')){ const n = t.closest('.upbox').querySelector('.up-wc'); if(n) n.textContent = wc(t.value) + ' words'; } });

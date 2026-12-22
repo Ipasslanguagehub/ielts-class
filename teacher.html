@@ -271,7 +271,7 @@ document.addEventListener("toggle", e => { const d = e.target; if (!d.matches?.(
   const p = d.querySelector(".pick"); if (t && !p.innerHTML) p.innerHTML = pickerHTML(taskLinks(t).map(x => x.link), t.id); }, true);
 function pagesHTML() {
   const L = flatLessons();
-  return `<section class="card"><h2>Student pages</h2><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
+  return `<section class="card"><h2>Student pages</h2><p class="note">💾 Finished work stays: when students come back they see their answers and score, on any device (recordings: on the device they used). Every task has a <b>🔁 Redo from the beginning</b> button. Each try is sent to you, and a redo never turns finished homework back into “not done”.</p><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
   <div class="inline">${CLASSES.map(c => `<button data-tcls="${c}" class="${st.tcls === c ? "on pri" : ""}">${c}</button>`).join("")}</div>
   <div class="parts">${PAGES.map(([h, i, t, n]) => `<a class="part" href="${h}" target="_blank" rel="noopener" data-preview="1"><span class="ico">${i}</span><span><b>${t}</b><span class="note">${n}</span></span></a>`).join("")}</div></section>
   ${Object.entries(window.B1_LISTEN || {}).map(([n, T]) => `<details class="card"><summary><b>🎧 B1 Listening Test ${n} – answer key</b></summary><table><tbody>${T.parts.map(p => `<tr><td style="vertical-align:top;width:22%">${esc(p.title)} <span class="note">(${esc(p.qs.replace("Questions ", "Q"))})</span></td><td>${p.answers.map(a => `${a.no} ${esc(a.key.split("|").join(" / "))}`).join(" · ")}</td></tr>`).join("")}</tbody></table>
@@ -346,7 +346,9 @@ function taskItems(t) { const seen = new Set(), ls = taskLinks(t);   // with sev
   return ls.flatMap(x => linkItems(x.link)).filter(x => !seen.has(x.item) && seen.add(x.item)).map(({ pre, ...x }) => pre && ls.length > 1 ? { ...x, label: pre + x.label } : x); }
 function scoreOf(L, item) {   // L = latestBy(results of one student)
   if (/:\*$/.test(item)) { const pre = item.slice(0, -1), sp = L.filter(x => x.item.startsWith(pre)), w = pre === "pron:" ? " sound" : " topic"; return sp.length ? { score: sp.length, total: sp.length, txt: sp.length + w + (sp.length > 1 ? "s" : "") } : null; }
-  const x = L.find(r => r.item === item); return x ? { score: x.score, total: x.total, txt: `${x.score}/${x.total}`, tries: x.tries, t: x.t } : null;
+  let x = L.find(r => r.item === item);
+  if (x && /^(speak|pron):/.test(item)) x = { ...x, score: x.best.score, total: x.best.total };   // parts done so far: a redo starts again from 1, so show the most the student has done
+  return x ? { score: x.score, total: x.total, txt: `${x.score}/${x.total}`, tries: x.tries, t: x.t } : null;
 }
 const pctClass = x => !x ? "nd" : x.score / x.total >= .8 ? "hi" : x.score / x.total >= .5 ? "mid" : "lo";
 function taskColumns(c) {
