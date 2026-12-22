@@ -146,6 +146,37 @@
      "label": "Speaking Part 1 · Hometown"
     }
    ]
+  },
+  {
+   "id": "mxzch12j2u02l",
+   "title": "HW for 18.12.2026",
+   "due": "2026-12-25",
+   "dueTime": "18:00",
+   "note": "",
+   "created": "2026-12-23",
+   "items": [
+    {
+     "link": "listening.html#test-1",
+     "label": "Listening B1 Test 1"
+    },
+    {
+     "link": "pronunciation.html#sound/%C3%A6",
+     "label": "Pronunciation /æ/ (cat)"
+    },
+    {
+     "link": "pronunciation.html#sound/%C9%91%CB%90",
+     "label": "Pronunciation /ɑː/ (hot)"
+    },
+    {
+     "link": "pronunciation.html#pairs/ae-e",
+     "label": "Minimal pairs /æ/–/e/ (bad, bed)"
+    },
+    {
+     "link": "speaking.html#p1/gifts",
+     "label": "Speaking Part 1 · Giving gifts"
+    }
+   ],
+   "link": "listening.html#test-1"
   }
  ],
  "done": {}
