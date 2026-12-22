@@ -135,6 +135,7 @@ details.ans ol{margin:4px 0 6px;padding-left:22px;font-size:14.5px}
 .rc-ai{background:var(--paper);border-radius:10px;padding:8px 12px;font-size:14.5px}.rc-ai ul{margin:2px 0 6px;padding-left:18px}.rc-ai p{margin:6px 0 2px}
 .rc-col textarea{width:100%}
 .rc-listen{margin-top:8px}
+.qrec{margin:10px 0;padding:8px 12px;border-left:4px solid var(--rule)}.qrec.now{border-left-color:var(--blue);background:var(--paper)}.qrec .tp,.qrec [data-rplay]{margin-top:6px}.qrec p{margin:6px 0 0}
 .tp{border:1.5px solid var(--rule);border-radius:12px;padding:10px 12px;background:var(--paper)}
 .tp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tp-seek{flex:1 1 260px;min-width:200px;height:28px;accent-color:var(--blue)}
