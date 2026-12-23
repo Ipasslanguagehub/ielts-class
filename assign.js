@@ -26,6 +26,8 @@
   const FALLBACK = id => {
     const m = id.match(/^lesson2:(\w+)/); if(m) return {label: 'Lesson 2 · ' + m[1][0].toUpperCase() + m[1].slice(1), link: 'lesson2-technology.html#' + m[1]};
     const g = id.match(/^grammar:([\w-]+):(\d+)/); if(g) return {label: 'Grammar – Exercise ' + (+g[2]+1), link: `index.html#grammar/${g[1]}/${g[2]}`};
+    const cd = id.match(/^speak:p2:([\w-]+):c(\d+)$/); if(cd){ const t = (window.SPEAK_P2 || []).find(x => x.id === cd[1]);   // one cue card (3 parts: ideas, words, test)
+      return {label: 'Speaking Part 2 · ' + (t ? t.name : cd[1]) + ' · Cue card ' + cd[2] + ' (parts done)', link: `speaking.html#p2/${cd[1]}/${cd[2]}`}; }
     const sp = id.match(/^speak:p([12]):([\w-]+)/); if(sp) return {label: 'Speaking Part ' + sp[1] + ' · ' + sp[2].replace(/-p\d$/, '').replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()), link: `speaking.html#p${sp[1]}/${sp[2]}`};
     const li = id.match(/^listening:(.+)/); if(li) return {label: 'Listening · ' + li[1].replace(/practice(\d+)/, 'Practice $1'), link: 'index.html#listening/' + li[1]};
     const p = id.match(/^pron:(.+)/); if(p) return {label: 'Pronunciation /' + p[1] + '/', link: 'index.html#pron/' + encodeURIComponent(p[1])};

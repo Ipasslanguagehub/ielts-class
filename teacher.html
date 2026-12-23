@@ -45,6 +45,8 @@
 <script src="pron-data.js"></script>
 <script src="minpairs.js"></script>
 <script src="speaking-data.js"></script>
+<script src="speaking-samples.js"></script>
+<script src="speaking-cards.js"></script>
 <script src="testdesign.js"></script>
 <script>
 {
@@ -190,7 +192,7 @@ const PAGES = [["words.html", "⭐", "My word bank", "Words students save from l
   ["vocabulary.html", "📚", "Lessons", "Our class lessons with words to learn, exercises and listening. Speaking activities have ✨ Upgrade my answer (AI)."],
   ["listening.html", "🎧", "Listening", "B1 listening Tests 1–32, all on our page: recordings, pictures and questions (from englishpracticetest.net); students answer all 25 questions here (with the key information for multiple-choice questions; gap fills have no key information box), and submit. Results come to Students' work."],
   ["pronunciation.html", "🗣️", "Pronunciation", "Sounds, minimal pairs with Listen and choose, and videos."],
-  ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. 🔎 Search box for topics, questions, cue cards and key words. Part 2: cue-card list + AI feedback."]];
+  ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. 🔎 Search box for topics, questions, cue cards and key words. Part 2: every cue card is a lesson with 3 parts (explore the ideas, learn the words, practise the test) + AI feedback."]];
 function answerKey(ex) {
   if (ex.type === "gap") return ex.items.map((x, k) => `${k + 1} ${x[1].split("|")[0]}`).join(" · ");
   if (ex.type === "match") return "🎮 Word Rush (60-second game, marks itself; best score kept on each student's device). Meanings: " + ex.items.map((x, k) => `${k + 1} ${x[1]}`).join(" · ");
@@ -215,7 +217,8 @@ function pickables() {   // every single-link choice outside Lessons: [section, 
     ...["Vowels", "Diphthongs", "Consonants"].map(g => [`🗣️ Pronunciation – ${g}`, P.filter(x => x.group === g).map(x => [`pronunciation.html#sound/${encodeURIComponent(x.ipa)}`, `Pronunciation /${x.ipa}/ (${x.key})`, `/${x.ipa}/ ${x.key}`])]),
     ["👂 Minimal pairs", M.map(x => [`pronunciation.html#pairs/${x.id}`, `Minimal pairs ${pl(x)} (${x.ka}, ${x.kb})`, `${pl(x)} ${x.ka}·${x.kb}`])],
     ["🎤 Speaking Part 1", (window.SPEAK_P1 || []).map(x => [`speaking.html#p1/${x.id}`, `Speaking Part 1 · ${x.name}`, x.name])],
-    ["🎤 Speaking Part 2", (window.SPEAK_P2 || []).map(x => [`speaking.html#p2/${x.id}`, `Speaking Part 2 · ${x.name}`, x.name])],
+    ...(window.SPEAK_P2 || []).map(x => { const Q = SPEAK_QS(2, x.text);   // the whole topic, or single cue cards (3 parts each)
+      return [`🎤 Speaking Part 2 – ${x.name}`, [[`speaking.html#p2/${x.id}`, `Speaking Part 2 · ${x.name}`, `All ${x.name} cards`], ...Q.map((q, i) => [`speaking.html#p2/${x.id}/${i + 1}`, `Speaking Part 2 · Cue card: ${q}`, `P2 card ${i + 1}: ${q.replace(/^Describe /, "").replace(/\.$/, "")}`])]]; }),
     ["⭐ Other", [["words.html", "My word bank – learn saved words", "My word bank"], ["pronunciation.html", "Pronunciation – any sounds", "Pronunciation (any)"], ["speaking.html", "Speaking – any topic", "Speaking (any)"]]]];
 }
 // activities already given in a homework task (both classes), except the task being edited: base link → [{t, c, acts}], newest first
@@ -275,6 +278,13 @@ function pagesHTML() {
   return `<section class="card"><h2>Student pages</h2><p class="note">💾 Finished work stays: when students come back they see their answers and score, on any device (recordings: on the device they used). Every task has a <b>🔁 Redo from the beginning</b> button. Each try is sent to you, and a redo never turns finished homework back into “not done”.</p><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
   <div class="inline">${CLASSES.map(c => `<button data-tcls="${c}" class="${st.tcls === c ? "on pri" : ""}">${c}</button>`).join("")}</div>
   <div class="parts">${PAGES.map(([h, i, t, n]) => `<a class="part" href="${h}" target="_blank" rel="noopener" data-preview="1"><span class="ico">${i}</span><span><b>${t}</b><span class="note">${n}</span></span></a>`).join("")}</div></section>
+  ${(window.SPEAK_P2 || []).map(t => { const Q = SPEAK_QS(2, t.text); return `<details class="card"><summary><b>🎤 Speaking Part 2 · ${esc(t.name)} – ${Q.length} cue cards</b></summary><p class="note">Each card has 3 parts: 1 Explore the ideas (students write a plan; you see it in Student results), 2 Learn the words (done when Match and Complete are finished; Word Rush is extra), 3 Practise the test (recording + AI feedback).</p>
+    ${Q.map((q, i) => { const c = (window.CARD_LESSONS || {})[q.toLowerCase()], sm = (window.SAMPLES || {})[q.toLowerCase()];
+      return `<details><summary>${i + 1}. ${esc(q)}</summary><p><a href="speaking.html#p2/${t.id}/${i + 1}" target="_blank" rel="noopener" data-preview="1">Open this card ↗</a></p>
+      ${c ? `<p><b>Ideas:</b> ${c.ideas.map(x => esc(x[0])).join(" · ")}</p><table><tbody>${c.words.map(w => `<tr><td style="vertical-align:top;width:45%"><b>${esc(w[0])}</b> – ${esc(w[1])}</td><td>${esc(w[3])}</td></tr>`).join("")}</tbody></table>
+      ${c.gaps ? `<p><b>Complete the sentences – answers:</b> ${c.gaps.map((g, k) => `${k + 1} ${esc((g.match(/\{([^}]+)\}/) || [])[1])}`).join(" · ")}</p>` : ""}` : ""}
+      ${sm ? `<p><b>Complete the sample answer – answers:</b> ${sm.v.map(x => x[0]).sort((a, b) => sm.a.toLowerCase().indexOf(a.toLowerCase()) - sm.a.toLowerCase().indexOf(b.toLowerCase())).map((x, k) => `${k + 1} ${esc(x)}`).join(" · ")}</p><p style="white-space:pre-line"><b>Sample answer:</b>\n${esc(sm.a)}</p>` : ""}
+      ${c && c.study ? `<p><b>Study the model answer:</b></p><ul>${c.study.stages.map(x => `<li><b>${esc(x[0])}:</b> ${esc(x[2])}</li>`).join("")}${[["d", "Description"], ["u", "Uses"], ["f", "Feelings"]].map(([k, n]) => `<li><b>${n} expressions:</b> ${c.study.marks.filter(x => x[1] === k).map(x => esc(x[0])).join(", ")}</li>`).join("")}</ul>` : ""}</details>` }).join("")}</details>` }).join("")}
   ${Object.entries(window.B1_LISTEN || {}).map(([n, T]) => `<details class="card"><summary><b>🎧 B1 Listening Test ${n} – answer key</b></summary><table><tbody>${T.parts.map(p => `<tr><td style="vertical-align:top;width:22%">${esc(p.title)} <span class="note">(${esc(p.qs.replace("Questions ", "Q"))})</span></td><td>${p.answers.map(a => `${a.no} ${esc(a.key.split("|").join(" / "))}`).join(" · ")}</td></tr>`).join("")}</tbody></table>
   <p class="note"><a href="listening.html#test-${n}" target="_blank" rel="noopener" data-preview="1">Open this test ↗</a> · students see the answers, explanations and audioscript after they submit.</p></details>`).join("")}
   ${L.map(l => `<section class="card"><h2>${esc(l.unit)} · ${esc(l.title)} – answer key</h2><table><tbody>${l.exercises.map(ex => `<tr><td style="vertical-align:top;width:45%">${esc(ex.title)}${ex.audio ? ` <span class="note">(🔊 ${esc(ex.audio.split("/").pop())})</span>` : ""}</td><td>${esc(answerKey(ex))}</td></tr>`).join("")}</tbody></table>
@@ -301,6 +311,8 @@ async function loadResults(c) {
   } catch (e) { R.err = e.message; }
   R.busy = false; render();
 }
+// does this recording belong to this homework part? (Part 2 recordings are saved per topic, with the cue card number in v.q)
+const voiceFor = (v, item) => item.endsWith("*") ? v.item.startsWith(item.slice(0, -1)) : v.item === item || (/^speak:p2:/.test(v.item) && item === v.item + ":c" + v.q);
 const groupOf = item => /^lesson:/.test(item) ? "Lessons" : /^listen:/.test(item) ? "Listening" : /^speak:/.test(item) ? "Speaking" : /^(pron|pairs):/.test(item) ? "Pronunciation" : "Other";
 function studentRows(c) {
   const d = R.data[c], roster = sortStudents(st.data[c].students).map(s => ({ name: full(s), key: nm(full(s)), id: s.id }));
@@ -330,6 +342,8 @@ function linkItems(link) {   // the scored parts behind one homework link
   const v = link.match(/^vocabulary\.html#([\w-]+)(?:\/([\w-]+))?(?:\/hw=([\d,]+))?/);
   if (v) { const l = L.find(x => x.id === v[1]); if (!l) return []; const part = v[2] && !/^hw=/.test(v[2]) ? v[2] : "";
     return lessonItems(l, part, v[3] ? v[3].split(",").map(Number) : null).map(x => ({ ...x, pre: (l.unit || l.title) + " · " })); }
+  const cd = link.match(/^speaking\.html#p2\/([\w-]+)\/(\d+)/);   // one cue card: n of 3 parts done (ideas, words, test)
+  if (cd) { const t = (window.SPEAK_P2 || []).find(x => x.id === cd[1]); return [{ item: `speak:p2:${cd[1]}:c${cd[2]}`, label: `🎤 P2 · ${t ? t.name : cd[1]} · Card ${cd[2]} (3 parts)` }]; }
   const sp = link.match(/^speaking\.html#p([12])\/([\w-]+)/);
   if (sp) { const t = (window["SPEAK_P" + sp[1]] || []).find(x => x.id === sp[2]); return [{ item: `speak:p${sp[1]}:${sp[2]}`, label: `🎤 P${sp[1]} · ${t ? t.name : sp[2].replace(/-/g, " ")}` }]; }
   if (/^speaking\.html/.test(link)) return [{ item: "speak:*", label: "🎤 Speaking (any topic)" }];
@@ -346,7 +360,7 @@ function linkItems(link) {   // the scored parts behind one homework link
 function taskItems(t) { const seen = new Set(), ls = taskLinks(t);   // with several activities, lesson parts also show the lesson name
   return ls.flatMap(x => linkItems(x.link)).filter(x => !seen.has(x.item) && seen.add(x.item)).map(({ pre, ...x }) => pre && ls.length > 1 ? { ...x, label: pre + x.label } : x); }
 function scoreOf(L, item) {   // L = latestBy(results of one student)
-  if (/:\*$/.test(item)) { const pre = item.slice(0, -1), sp = L.filter(x => x.item.startsWith(pre)), w = pre === "pron:" ? " sound" : " topic"; return sp.length ? { score: sp.length, total: sp.length, txt: sp.length + w + (sp.length > 1 ? "s" : "") } : null; }
+  if (/:\*$/.test(item)) { const pre = item.slice(0, -1), sp = L.filter(x => x.item.startsWith(pre) && !/:c\d+$/.test(x.item)), w = pre === "pron:" ? " sound" : " topic"; return sp.length ? { score: sp.length, total: sp.length, txt: sp.length + w + (sp.length > 1 ? "s" : "") } : null; }
   let x = L.find(r => r.item === item);
   if (x && /^(speak|pron):/.test(item)) x = { ...x, score: x.best.score, total: x.best.total };   // parts done so far: a redo starts again from 1, so show the most the student has done
   return x ? { score: x.score, total: x.total, txt: `${x.score}/${x.total}`, tries: x.tries, t: x.t } : null;
@@ -365,7 +379,7 @@ function gridHTML(c, rows) {
   const Ls = rows.map(r => ({ r, L: latestBy(r.res) }));
   // 💬 Feedback column after each speaking part: has the teacher given feedback on this student's recordings yet?
   const isSpeak = it => /^speak:/.test(it.item) || (lessonEx(it.item) || {}).type === "speak";
-  const fbState = (r, t, it) => { const pre = it.item.replace(/\*$/, ""), V = r.voices.filter(v => it.item.endsWith("*") ? v.item.startsWith(pre) : v.item === it.item);
+  const fbState = (r, t, it) => { const V = r.voices.filter(v => voiceFor(v, it.item));
     if (!V.length) return null; const F = fbAll(c).filter(f => (f.kind === "student" || f.kind === "redo") && nm(f.name) === nm(r.name));
     const after = (f, v) => !f.t || !v.t || f.t >= v.t;   // feedback written after this recording (a new recording needs new feedback)
     const todo = V.filter(v => !F.some(f => (fbCovers(f, v) && after(f, v)) || f.about === t.title)); return { n: V.length, todo: todo.length, redo: F.some(f => f.kind === "redo" && V.some(v => fbCovers(f, v) && after(f, v))) }; };
@@ -384,7 +398,7 @@ function gridHTML(c, rows) {
   const newest = allCols.map((x, i) => [x, i]).sort((a, b) => (b[0].t.created || b[0].t.due || "").localeCompare(a[0].t.created || a[0].t.due || "") || b[1] - a[1]).map(x => x[0]);
   // Speaking is the most important part: students are grouped by it. 2 = every speaking part finished (best try), 1 = started, 0 = nothing yet
   const speakState = (r, L, items) => { const sh = items.map(it => { if (it.item.endsWith("*")) return scoreOf(L, it.item) ? 1 : 0;
-      const x = L.find(y => y.item === it.item); return x ? x.best.score / x.best.total : r.voices.some(v => v.item === it.item) ? .01 : 0 });
+      const x = L.find(y => y.item === it.item); return x ? x.best.score / x.best.total : r.voices.some(v => voiceFor(v, it.item)) ? .01 : 0 });
     return sh.every(x => x >= 1) ? 2 : sh.some(x => x > 0) ? 1 : 0 };
   const table = cols0 => {
   const cols = cols0.map(({ t, items }) => ({ t, items: [...items.filter(isSpeak), ...items.filter(it => !isSpeak(it))] })), speakItems = cols.flatMap(x => x.items.filter(isSpeak)), bySpeak = speakItems.length > 0;   // speaking columns first
@@ -563,7 +577,7 @@ function recCard(r, v) {
     ${v.set.map(x => { const old = aiOf(x); return `<div class="qrec" data-qrec="${esc(x.id)}"><div><b>${+x.q ? "Q" + esc(x.q) : "Answer"}</b> ${esc(x.text || "")} <span class="note">· ${fday(x.t)}</span></div>
       ${R.play[x.id] ? tpHTML(x.id) : `<button data-rplay="${esc(x.id)}">▶ Play this answer</button>`}${x.heard ? `<p class="note">Computer heard: “${esc(x.heard.slice(0, 400))}”</p>` : ""}
       ${old && !old.error && !old.set ? `<details><summary class="note">Earlier AI feedback for this question</summary><div class="rc-ai">${aiHTML(x)}</div></details>` : ""}</div>` }).join("")}${redoHTML(r, v)}` : "";
-  return `<div class="reccard" data-rc="${esc(v.id)}" data-item="${esc(v.item)}"><div class="rc-head"><b>${esc(recLabel(v))}</b> <span class="note">· ${v.set ? v.set.length + " recording" + (v.set.length > 1 ? "s" : "") + ", newest " : ""}${fday(v.t)}</span><div class="note">${esc(v.text || "")}</div></div>
+  return `<div class="reccard" data-rc="${esc(v.id)}" data-item="${esc(v.item)}" data-q="${esc(v.q || "")}"><div class="rc-head"><b>${esc(recLabel(v))}</b> <span class="note">· ${v.set ? v.set.length + " recording" + (v.set.length > 1 ? "s" : "") + ", newest " : ""}${fday(v.t)}</span><div class="note">${esc(v.text || "")}</div></div>
   <div class="rc-listen">${v.set ? listen : `${R.play[v.id] ? tpHTML(v.id) : `<button class="pri" data-rplay="${esc(v.id)}">▶ Load and play the recording</button>`}${v.heard ? `<p class="note">Computer heard: “${esc(v.heard.slice(0, 400))}”</p>` : ""}${redoHTML(r, v)}`}</div>
   <div class="rc-grid">
   <div class="rc-col rc-ai"><h4>✨ AI feedback${v.set ? " for the whole part" : ""}</h4><div class="rc-aibody">${aiHTML(v)}</div></div>
@@ -629,7 +643,7 @@ document.addEventListener("change", e => { if (!e.target.classList.contains("tp-
 // ---- 🔁 Take it again: ask one student to record an answer again (shown on their home page with a "Record again" button) ----
 // Saved as feedback of kind "redo"; its "level" field holds the page link where they record.
 function recLink(v) {
-  const sp = String(v.item).match(/^speak:p([12]):([\w-]+)/); if (sp) return `speaking.html#p${sp[1]}/${sp[2]}`;
+  const sp = String(v.item).match(/^speak:p([12]):([\w-]+)/); if (sp) return `speaking.html#p${sp[1]}/${sp[2]}${sp[1] === "2" && +v.q ? "/" + v.q : ""}`;
   const m = String(v.item).match(/^lesson:(.+):(\d+)$/); if (!m) return "index.html";
   for (const l of window.VOCAB_LESSONS || []) { if (l.parts) { const p = l.parts.find(p => l.id + "-" + p.id === m[1]); if (p) return `vocabulary.html#${l.id}/${p.id}/hw=${m[2]}`; } else if (l.id === m[1]) return `vocabulary.html#${l.id}/hw=${m[2]}`; }
   return "index.html";
@@ -757,7 +771,7 @@ document.addEventListener("click", async e => {
   if (b.dataset.rload) { delete R.data[st.tcls]; R.err = ""; loadResults(st.tcls); return }
   if (b.dataset.tpassreset) { R.tpass = ""; store.del("t-pass"); R.err = ""; R.data = {}; render(); return }
   if (b.dataset.rrec) { R.who = b.dataset.rwho; render();   // ✍️ To do: straight to the recordings of that speaking part
-    const el = document.querySelector(`#rdetail [data-item="${CSS.escape(b.dataset.rrec)}"]`) || $("#rrecs"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return }
+    const el = document.querySelector(`#rdetail [data-item="${CSS.escape(b.dataset.rrec.replace(/:c\d+$/, ""))}"]${/:c\d+$/.test(b.dataset.rrec) ? `[data-q="${b.dataset.rrec.split(":c")[1]}"]` : ""}`) || $("#rrecs"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); return }
   if (b.dataset.rwho) { R.who = R.who === b.dataset.rwho ? "" : b.dataset.rwho; render(); const dd = document.getElementById("rdetail"); if (dd) dd.scrollIntoView({ behavior: "smooth", block: "start" }); return }
   if (b.dataset.rplay) { b.textContent = "Loading…"; b.disabled = true;
     try { const au = await loadVoice(b.dataset.rplay); if (au) au.play().catch(() => { }) }

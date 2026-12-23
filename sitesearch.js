@@ -1,5 +1,5 @@
 // 🔎 Search the whole site: Lessons (titles, parts, words, activities), Pronunciation (sounds, words, phrases, sentences,
-// minimal pairs), Speaking (topics, Part 1 questions, Part 2 cue cards, topic words, sample-answer phrases) and My word bank.
+// minimal pairs), Speaking (topics, Part 1 questions, Part 2 cue cards and their words, topic words, sample-answer phrases) and My word bank.
 // Used on every page (and the teacher page). A round 🔎 button (bottom left, or press "/") opens the search.
 // Results link to the page; "?find=<text>" makes the page scroll to that text and flash it.
 // Pages that have their own search box (speaking.html) set window.SITESEARCH_NO_BUTTON = true and call SiteSearch.search().
@@ -11,6 +11,7 @@
     speak: ['speaking-data.js', () => window.SPEAK_P1],
     samples: ['speaking-samples.js', () => window.SAMPLES],
     reviews: ['speaking-reviews.js', () => window.REVIEWS],
+    cards: ['speaking-cards.js', () => window.CARD_LESSONS],
   };
   const isTeacherPage = /teacher\.html$/.test(location.pathname);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -63,6 +64,8 @@
       qs.forEach((q, i) => add('Speaking', p === 2 ? '🃏 Cue card' : '❓ Question', q, tl, url('speaking.html', h, q), blocks[i] || ''));
       const r = window.REVIEWS && REVIEWS[p + ':' + t.id];
       ((r && r.vocab) || []).forEach(([w, vi, syn, ex]) => add('Speaking', '📚 Word', w + (vi ? ' – ' + vi : ''), tl + (syn ? ' · Synonyms: ' + syn.replace(/\*/g, '') : ''), url('speaking.html', h, w), ex));
+      if(p === 2) qs.forEach((q, i) => { const c = window.CARD_LESSONS && CARD_LESSONS[q.trim().toLowerCase()];
+        ((c && c.words) || []).forEach(([w, vi, syn, ex]) => add('Speaking', '📚 Word', w + ' – ' + vi, tl + ' · Cue card ' + (i + 1) + (syn ? ' · Synonyms: ' + syn : ''), url('speaking.html', h + '/' + (i + 1), w), ex)); });
       qs.forEach(q => { const sm = window.SAMPLES && SAMPLES[q.trim().toLowerCase()]; if(!sm) return;
         sm.v.forEach(([ph, vi]) => add('Speaking', '💡 Sample phrase', ph + (vi ? ' – ' + vi : ''), tl + ' · ' + q, url('speaking.html', h, q))); });
     }));

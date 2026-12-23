@@ -1,4 +1,4 @@
-// Review sessions for Speaking Part 1 and Part 2 (copied from Roll & Speak reviews/p1, p2, vocab)
+// Review sessions for Speaking Part 1 (copied from Roll & Speak reviews/p1, vocab). Part 2 has one lesson for each cue card: speaking-cards.js
 window.REVIEWS = {};
 (function(){
 function R(part, id, data){ window.REVIEWS[part + ":" + id] = data; }
@@ -535,95 +535,6 @@ R(1, 'gifts', {
   s7: [["What matters most is ...", "What matters most is the thought behind a gift, not how much it costs."], ["It turned out to be ...", "It turned out to be the most useful present I got all year, even though I wasn't keen on it at first."]],
   links: [P1_LINKS[0], P1_LINKS[1]],
 });
-// Part 2 review sessions: how to tell a 2-minute story for each type of cue card.
-
-const P2_LINKS = [
-  ["IELTS (official): How to use the 1-minute preparation time in Part 2", "https://ielts.org/news-and-insights/how-to-use-the-preparation-time-in-ielts-speaking-part-2", "Read"],
-  ["British Council Vietnam: How to extend your Part 2 answer", "https://www.britishcouncil.vn/en/adults/tips/extend-ielts-speaking-part-2-answer", "Read"],
-  ["takeielts (British Council): Part 2 sample tasks", "https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-practice-tests/speaking/part-2", "Practise"],
-];
-const P2_S6 = [["I'd like to talk about ...", "I'd like to talk about my aunt, who overcame a poor childhood to become a doctor at the provincial hospital."], ["Past simple for the story", "We first met in 2019, when I joined the school's volunteer club, and we hit it off straight away."]];
-const P2_S7 = [["What I remember most is ...", "What I remember most is how kind she was, especially when I was going through a rough patch."], ["Looking back, I realise that ...", "Looking back, I realise that the trip changed me – it made me far more independent and confident."]];
-
-R(2, 'people', {
-  intro: "People cards: a person who influenced you, a teacher, a friend, a famous person, an older person. Plan: who → how you know them → what they're like / did → why they matter.",
-  ideas: [["Before you speak (1 minute)", "Choose someone you really know – it's easier to give details.", "Write 3–4 key words for each bullet, not sentences."], ["Make it come alive", "One short story or memory about the person.", "Describe personality with examples, not just adjectives."], ["Finish strongly", "The 'explain why' point is the most important – spend 30 seconds on it.", "Link to how they changed you."]],
-  facts: [],
-  v6: [["kind", "tốt bụng", "She's kind to everyone."], ["hard-working", "chăm chỉ", "My father is very hard-working."], ["patient", "kiên nhẫn", "He was a patient teacher."], ["admire", "ngưỡng mộ", "I really admire her."], ["help me with", "giúp tôi việc", "She helped me with my English."]],
-  v7: [["look up to", "kính trọng", "I've always looked up to my grandfather."], ["a great influence on", "ảnh hưởng lớn đến", "She has been a great influence on me."], ["down-to-earth", "giản dị, thực tế", "Despite his fame, he's very down-to-earth."], ["believe in myself", "tin vào bản thân", "He made me believe in myself."], ["a role model", "tấm gương", "She's a true role model."]],
-  s6: P2_S6,
-  s7: [["The reason why I admire ... is that ...", "The reason why I admire her is that she never gives up, however tough things get."], P2_S7[0]],
-  links: P2_LINKS,
-});
-
-R(2, 'places', {
-  intro: "Place cards: a place to relax, a city, a park, a place you want to visit, a building. Plan: where → what it looks like → what you do there → why it's special.",
-  ideas: [["Paint a picture", "Use the senses: what you see, hear and smell.", "Give size, colours and one special detail."], ["Add an experience", "Tell about one visit: when, with whom, what happened.", "Use past tenses for the story, present for description."], ["Why it matters", "Feelings: calm, excited, nostalgic.", "Compare it with other places."]],
-  facts: [["International tourism reached a record 1.52 billion trips in 2025 – a useful fact if your place is a tourist spot.", "UN Tourism (Jan 2026)", "https://www.untourism.int/news/international-tourist-arrivals-up-4-in-2025-reflecting-strong-travel-demand-around-the-world"]],
-  v6: [["beautiful", "đẹp", "The view is beautiful."], ["crowded", "đông đúc", "It gets crowded at weekends."], ["peaceful", "yên bình", "It's a peaceful place."], ["famous for", "nổi tiếng với", "It's famous for its old houses."], ["visit", "tham quan", "I visited it last summer."]],
-  v7: [["breathtaking", "đẹp ngoạn mục", "The view from the top was breathtaking."], ["a hidden gem", "viên ngọc ẩn", "This café is a hidden gem."], ["bustling", "nhộn nhịp", "The market is bustling in the morning."], ["off the beaten track", "ít người biết đến", "It's a little off the beaten track."], ["clear my head", "làm đầu óc thoải mái", "I go there to clear my head."]],
-  s6: P2_S6,
-  s7: [["It's the kind of place where ...", "It's the kind of place where you completely lose track of time and forget about your worries."], P2_S7[1]],
-  links: [P2_LINKS[0], P2_LINKS[1], ["UN Tourism: International arrivals in 2025", "https://www.untourism.int/news/international-tourist-arrivals-up-4-in-2025-reflecting-strong-travel-demand-around-the-world", "Read"]],
-});
-
-R(2, 'objects', {
-  intro: "Object cards: something important to you, a gift, useful technology, a book, something you bought. Plan: what it is → how you got it → how you use it → why it matters.",
-  ideas: [["Describe it clearly", "Size, colour, material, brand.", "How old it is."], ["The story behind it", "Who gave it / where you bought it.", "A special moment connected to it."], ["Why it's important", "Practical reasons: useful, saves time.", "Emotional reasons: memories, a person."]],
-  facts: [],
-  v6: [["useful", "hữu ích", "My laptop is very useful."], ["gift", "món quà", "It was a birthday gift."], ["expensive", "đắt", "It wasn't expensive."], ["use it every day", "dùng hằng ngày", "I use it every day."], ["important to me", "quan trọng với tôi", "It's very important to me."]],
-  v7: [["sentimental value", "giá trị tinh thần", "It has great sentimental value."], ["a real bargain", "món hời", "It was a real bargain."], ["I couldn't live without it", "tôi không thể sống thiếu nó", "I couldn't live without my laptop."], ["brand new", "mới tinh", "It still looks brand new."], ["remind me of", "gợi tôi nhớ đến", "It reminds me of my grandmother."]],
-  s6: P2_S6,
-  s7: [["It's not ... that matters, but ...", "It's not the price that matters, but the memories attached to it, which is why I'd never part with it."], P2_S7[0]],
-  links: P2_LINKS,
-});
-
-R(2, 'experiences', {
-  intro: "Experience cards: helping someone, a happy childhood event, learning something new, a journey, a busy time, a live sports event. Tell it as a story: set the scene → what happened → how it ended → how you felt.",
-  ideas: [["Story shape", "Beginning: when, where, who.", "Middle: the problem or main event. End: result and feelings."], ["Use story language", "Past simple and past continuous: 'I was waiting when…'", "Time linkers: at first, then, suddenly, in the end."], ["Reflect", "What you learned.", "Would you do it again?"]],
-  facts: [],
-  v6: [["at first", "lúc đầu", "At first, I was nervous."], ["suddenly", "đột nhiên", "Suddenly, it started to rain."], ["in the end", "cuối cùng", "In the end, everything was fine."], ["happy / proud", "vui / tự hào", "I felt really proud."], ["remember", "nhớ", "I still remember that day."]],
-  v7: [["It turned out that ...", "hóa ra là ...", "It turned out that she was lost."], ["a sense of achievement", "cảm giác thành tựu", "I felt a real sense of achievement."], ["out of my comfort zone", "ra khỏi vùng an toàn", "It pushed me out of my comfort zone."], ["a memorable experience", "trải nghiệm đáng nhớ", "It was a memorable experience."], ["learn the hard way", "học từ thất bại", "I learned the hard way to plan ahead."]],
-  s6: [["I was + -ing when ...", "I was waiting for the bus when I noticed an elderly woman looking completely bewildered."], P2_S6[1]],
-  s7: [["Had I known ..., I would have ...", "Had I known it would pour down, I would have brought a raincoat instead of getting soaked to the skin."], P2_S7[1]],
-  links: P2_LINKS,
-});
-
-R(2, 'activities', {
-  intro: "Activity cards: a hobby, a sport, a skill to learn, staying healthy, an outdoor activity. Plan: what → when/how you started → how often/with whom → why you enjoy it.",
-  ideas: [["Explain the activity", "Assume the examiner doesn't know it.", "Equipment, place, how it works."], ["Your journey", "How you started.", "How you have improved; a challenge you faced."], ["Benefits", "Health, friends, stress relief.", "Future goals."]],
-  facts: [["31% of adults and 80% of adolescents don't meet WHO activity recommendations – a strong point when talking about sport or health.", "WHO, Physical activity fact sheet (2024)", "https://www.who.int/news-room/fact-sheets/detail/physical-activity"]],
-  v6: [["take part in", "tham gia", "I take part in a running club."], ["practise", "luyện tập", "I practise three times a week."], ["improve", "cải thiện", "My skills have improved a lot."], ["enjoy", "thích thú", "I really enjoy it."], ["healthy", "khỏe mạnh", "It keeps me healthy."]],
-  v7: [["take up", "bắt đầu (sở thích)", "I took up badminton two years ago."], ["get the hang of it", "quen tay, nắm được cách", "It took me months to get the hang of it."], ["release stress", "giải tỏa căng thẳng", "Running helps me release stress."], ["a steep learning curve", "quá trình học khó khăn", "Coding has a steep learning curve."], ["keep me motivated", "giữ động lực cho tôi", "My friends keep me motivated."]],
-  s6: [["I've been + -ing for ...", "I've been playing the guitar for three years, and I'm finally confident enough to perform in front of my class."], P2_S6[0]],
-  s7: [["The more I ..., the more I ...", "The more I practise, the more I enjoy it, because I can actually see myself making progress."], P2_S7[1]],
-  links: [P2_LINKS[0], P2_LINKS[1], ["WHO: Physical activity – key facts", "https://www.who.int/news-room/fact-sheets/detail/physical-activity", "Read"]],
-});
-
-R(2, 'media', {
-  intro: "Media cards: a film, a website or app, a song, good news, a programme or video you learned from. Plan: what it is → when/where → what it's about → why you like it / what you learned.",
-  ideas: [["Summarise briefly", "Don't retell the whole story – 2–3 sentences are enough.", "Focus on the main idea."], ["Your reaction", "How it made you feel.", "A favourite moment or feature."], ["Why it matters", "What you learned or how it changed your habits.", "Would you recommend it?"]],
-  facts: [["Social video is now a major news source: 65% of people in 48 markets used it for news in 2025, up from 52% in 2020.", "Reuters Institute, Digital News Report 2025", "https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2025/dnr-executive-summary"]],
-  v6: [["film / movie", "phim", "I watched the film at the cinema."], ["character", "nhân vật", "The main character is very brave."], ["funny / sad", "vui / buồn", "The ending was sad."], ["app", "ứng dụng", "I use the app every day."], ["recommend", "giới thiệu", "I'd recommend it to everyone."]],
-  v7: [["It's set in ...", "lấy bối cảnh ở ...", "It's set in Hanoi in the 1990s."], ["the plot", "cốt truyện", "The plot is simple but moving."], ["moving / touching", "cảm động", "The ending was really moving."], ["user-friendly", "dễ sử dụng", "The app is very user-friendly."], ["it struck a chord with me", "nó chạm đến tôi", "The song struck a chord with me."]],
-  s6: P2_S6,
-  s7: [["What I liked most about it was ...", "What I liked most about it was the soundtrack, which perfectly captured the mood of every scene."], P2_S7[1]],
-  links: [P2_LINKS[0], P2_LINKS[1], ["Reuters Institute: Digital News Report 2025", "https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2025/dnr-executive-summary", "Read"]],
-});
-R(2, 'education', {
-  intro: "Education cards: your favourite subject, a lesson you remember, something useful you learned at school, a school trip, a subject for the future. Plan: what it is → who / when → what you do or learn → why it matters to you.",
-  ideas: [["Be specific", "Name the subject, the teacher, the grade.", "Give one real example: a game, a project, a trip."], ["Tell a short story", "One lesson or one day you remember.", "Use the past simple: we went, she showed us, I learned…"], ["Explain why", "Useful now (school, daily life) and useful later (university, job).", "How it changed you: more confident, more interested."]],
-  facts: [],
-  v6: [["favourite subject", "môn học yêu thích", "My favourite subject is English."], ["teacher", "giáo viên", "Our teacher is very friendly."], ["useful", "hữu ích", "First aid is very useful."], ["learn about", "học về", "We learn about other countries."], ["school trip", "chuyến đi của trường", "We went on a school trip to Hanoi."]],
-  v7: [["opens a lot of doors", "mở ra nhiều cơ hội", "English opens a lot of doors."], ["make mistakes", "mắc lỗi", "She lets us make mistakes and learn from them."], ["hands-on", "thực hành trực tiếp", "The lesson was very hands-on."], ["broaden my horizons", "mở rộng tầm nhìn", "The trip broadened my horizons."], ["job opportunities", "cơ hội việc làm", "It gives you good job opportunities."]],
-  s6: P2_S6,
-  s7: [["The reason why ... is that ...", "The reason why English is my favourite subject is that the lessons are never boring."], P2_S7[1]],
-  links: P2_LINKS,
-});
-// Topic vocabulary for each review. V(key, [[word, Vietnamese, synonyms ('' if none), example, lowerFrequency 0/1]])
-// '*' (lowerFrequency = 1) marks words that are less common in everyday speech but natural and useful in IELTS.
-// Examples are written like parts of real spoken answers; harder words get 2–3 sentences to show the context.
-
 // ---------- Part 1 ----------
 // Examples follow a Grade 11 student in a small town in northern Vietnam.
 V('1:work-study', [
@@ -776,80 +687,6 @@ V('1:cellphones', [
   ["a reward", "phần thưởng", "a prize", "My parents bought me a new phone as a reward for passing the Grade 10 entrance exam, which is why it means so much more to me than just a gadget.", 0],
   ["screen time", "thời gian dùng màn hình", "", "My screen time adds up to about four hours a day, yet only one of those hours is spent studying; the rest disappears into music and short videos.", 0],
   ["cut down on", "cắt giảm", "reduce", "I'm trying to cut down on my screen time before bed, because the blue light makes it much harder for me to fall asleep.", 0],
-]);
-
-// ---------- Part 2 ----------
-V('2:people', [
-  ["look up to", "kính trọng, ngưỡng mộ", "admire, respect", "I've always looked up to my grandfather; he taught for forty years, and even now his former students turn up at Tet to thank him.", 0],
-  ["have a big influence on", "ảnh hưởng lớn đến", "", "My Literature teacher in Grade 10 had a big influence on me – before her class I dreaded writing essays, but she made it so engaging that I now actually look forward to it.", 0],
-  ["role model", "tấm gương", "", "My aunt has been a wonderful role model for me: despite growing up in a poor village, she worked tirelessly and eventually became a doctor.", 0],
-  ["down-to-earth", "giản dị, gần gũi", "humble, modest", "Despite his fame, he's remarkably down-to-earth – in interviews he talks about his family and never flaunts his wealth.", 0],
-  ["hard-working", "chăm chỉ", "diligent*", "My father is the most hard-working person I know; he's up at five every morning to open the shop and never once complains, however exhausted he is.", 0],
-  ["patient", "kiên nhẫn", "", "What sticks in my mind is how patient she was – she would explain the same point five times over until every single student had grasped it.", 0],
-  ["supportive", "luôn ủng hộ, hỗ trợ", "encouraging", "My parents have always been incredibly supportive; when I did badly in my first mock IELTS test, they encouraged me to try again rather than give up.", 0],
-  ["believe in myself", "tin vào bản thân", "have confidence in myself", "The most valuable thing he taught me was to believe in myself, because before that I was far too shy to speak up in front of the class.", 0],
-]);
-V('2:places', [
-  ["breathtaking", "đẹp ngoạn mục", "stunning, spectacular", "We reached the summit just before sunrise, and the view over the misty valley was absolutely breathtaking – a sight I'll never forget.", 0],
-  ["crowded", "đông đúc", "packed", "The old quarter is charming, but it gets unbearably crowded at weekends, so I'd recommend going early on a weekday morning instead.", 0],
-  ["peaceful", "yên bình", "calm, quiet", "It's a peaceful spot where I can sit by the lake with a book and forget about my worries for a while.", 0],
-  ["bustling", "nhộn nhịp", "busy, lively", "From six o'clock, the night market is bustling with life: music blares, the smell of grilled food fills the air, and people haggle at every stall.", 0],
-  ["a hidden gem", "viên ngọc ẩn (nơi tuyệt đẹp ít người biết)", "", "The café I'd like to describe is a hidden gem – tucked away at the end of a tiny alley, it's easy to walk straight past without noticing it.", 0],
-  ["off the beaten track", "ít người biết đến, xa khu du lịch", "", "I'm drawn to places a bit off the beaten track; last year we stayed in a small fishing village with no hotels at all, and it felt wonderfully authentic.", 1],
-  ["scenery", "phong cảnh", "landscape, view", "The scenery in Ha Giang is spectacular, with terraced rice fields clinging to the mountainsides and roads winding through the valleys.", 0],
-  ["clear my head", "làm đầu óc thoải mái", "", "Whenever exam stress gets on top of me, I go there to clear my head, and after an hour by the river I invariably feel much calmer.", 0],
-]);
-V('2:objects', [
-  ["sentimental value", "giá trị tinh thần", "", "The watch itself isn't worth much, but it holds great sentimental value, as it belonged to my grandfather and he gave it to me shortly before he passed away.", 0],
-  ["brand new", "mới tinh", "", "I've had this bike for two years, but because I take such good care of it, it still looks almost brand new.", 0],
-  ["second-hand", "đồ cũ", "used", "I bought a second-hand laptop from my cousin; it cost a fraction of the price of a new one and still runs perfectly smoothly.", 0],
-  ["handy", "tiện lợi", "useful, practical", "Being so compact and light, it's really handy for travelling – I can slip it into my backpack and use it pretty much anywhere.", 0],
-  ["remind me of", "gợi tôi nhớ đến", "", "This bracelet will always remind me of my grandmother; every time I glance at it, I picture her warm smile and hear her stories.", 0],
-  ["can't live without", "không thể sống thiếu", "", "I genuinely can't live without my laptop, since I rely on it for assignments, online lessons and even video calls with my cousins.", 0],
-  ["a gift", "món quà", "a present", "It was a gift from my best friend for my sixteenth birthday, and she'd tucked a handwritten note inside the box, which made it even more special.", 0],
-  ["worth every penny", "đáng từng đồng", "", "The headphones were fairly pricey, but they've been worth every penny – I use them every day, and the sound quality is superb.", 0],
-]);
-V('2:experiences', [
-  ["at first", "lúc đầu", "initially*", "At first, I was a nervous wreck, because I'd never spoken in front of so many people, but after a couple of minutes I began to relax.", 0],
-  ["suddenly", "đột nhiên", "all of a sudden", "We were strolling back to the guesthouse when suddenly the heavens opened, and we had to dash into a tiny café to shelter from the rain.", 0],
-  ["in the end", "cuối cùng", "eventually, finally", "We got lost twice and the coach broke down, but in the end everything worked out, and we arrived with minutes to spare.", 0],
-  ["it turned out that", "hóa ra là", "", "I assumed the old woman was waiting for a bus, but it turned out that she was lost – she'd come from the countryside and couldn't find her granddaughter's house.", 0],
-  ["a sense of achievement", "cảm giác thành tựu", "", "When I finally crossed the finish line, I felt a tremendous sense of achievement, since six months earlier I couldn't even run five kilometres.", 0],
-  ["out of my comfort zone", "ra khỏi vùng an toàn", "", "Joining the debate club took me out of my comfort zone; being naturally shy, I found arguing in front of an audience terrifying, but it did wonders for my confidence.", 0],
-  ["memorable", "đáng nhớ", "unforgettable", "It was one of the most memorable days of my life, largely because my whole family was together for the first time in years.", 0],
-  ["learn the hard way", "học được bài học qua trải nghiệm khó khăn", "", "I learned the hard way to check the forecast before a trip: we went hiking without raincoats, got drenched, and I was laid up with a cold for a week.", 0],
-]);
-V('2:activities', [
-  ["take up", "bắt đầu (một hoạt động)", "start", "I took up badminton two years ago because my friends played every weekend, and these days I'm on the court three times a week.", 0],
-  ["get the hang of it", "quen tay, nắm được cách làm", "", "Swimming was a real struggle at first – I kept swallowing water – but after about a month I finally got the hang of it.", 0],
-  ["keep fit", "giữ dáng, khỏe mạnh", "stay in shape", "I go swimming twice a week to keep fit, and since I started, I've had far more energy and I sleep much more soundly.", 0],
-  ["relieve stress", "giảm căng thẳng", "unwind", "Running really helps me relieve stress; whenever I'm anxious about exams, a thirty-minute jog clears my mind like nothing else.", 0],
-  ["make progress", "tiến bộ", "improve", "I've made a lot of progress since last year: I used to manage only simple tunes, whereas now I can tackle fairly demanding pieces.", 0],
-  ["challenging", "đầy thử thách", "difficult, demanding", "Rock climbing is challenging, both physically and mentally, but that's precisely what makes it so addictive.", 0],
-  ["keep me motivated", "giữ động lực cho tôi", "", "Training on my own was dull, so I joined a running group, and having friends to train with really keeps me motivated, even on miserable rainy days.", 0],
-  ["a steep learning curve", "giai đoạn học khó khăn ban đầu", "", "Coding has a steep learning curve – for the first few weeks I understood next to nothing, but once the basics clicked, it became far easier and genuinely enjoyable.", 1],
-]);
-V('2:media', [
-  ["the plot", "cốt truyện", "the storyline", "The plot is fairly straightforward – a young girl moves to a new city and struggles to fit in – but the way the story unfolds is incredibly moving.", 0],
-  ["it's set in", "lấy bối cảnh ở", "it takes place in", "The film is set in Hanoi in the 1990s, so it offers a fascinating glimpse of the city before the skyscrapers sprang up.", 0],
-  ["the main character", "nhân vật chính", "the protagonist*", "The main character is a young teacher who takes a job in a remote mountain village and gradually transforms her students' lives.", 0],
-  ["moving", "cảm động", "touching", "The ending was so moving that practically everyone in the cinema was in tears, me included.", 0],
-  ["hilarious", "cực kỳ buồn cười", "very funny", "Some scenes are absolutely hilarious – my brother and I were laughing so hard that we had to pause the film to catch our breath.", 0],
-  ["user-friendly", "dễ sử dụng", "easy to use", "What I appreciate most about the app is that it's extremely user-friendly; even my grandmother figured it out within a few minutes.", 0],
-  ["highly recommend", "rất muốn giới thiệu", "", "I'd highly recommend it to anyone learning English, because the lessons are short, entertaining and completely free of charge.", 0],
-  ["it really stuck with me", "nó đọng lại trong tôi", "", "I watched it years ago, but its message really stuck with me: success means very little if you have no one to share it with.", 0],
-]);
-V('2:education', [
-  ["my favourite subject", "môn học yêu thích của tôi", "the subject I like best", "My favourite subject is English, because the lessons are never boring and I can use it every day.", 0],
-  ["full of energy", "tràn đầy năng lượng", "energetic", "Our teacher is young and full of energy, so nobody falls asleep in her class.", 0],
-  ["make mistakes", "mắc lỗi", "get things wrong", "She always tells us it's OK to make mistakes, because that's how we learn.", 0],
-  ["work in pairs", "làm việc theo cặp", "work with a partner", "We often work in pairs to practise conversations before we speak in front of the class.", 0],
-  ["give a presentation", "thuyết trình", "present", "Last month I had to give a presentation about Tet, and I was really nervous at first.", 0],
-  ["take notes", "ghi chép", "write notes", "In most lessons we just listen and take notes, so this lesson felt really different.", 0],
-  ["first aid", "sơ cứu", "", "We learned basic first aid from a nurse, and it was useful when my brother cut his knee.", 0],
-  ["a school trip", "chuyến đi của trường", "a class trip", "We went on a school trip to a museum in Hanoi, and we sang songs on the coach all the way.", 0],
-  ["job opportunities", "cơ hội việc làm", "career options", "Business English can give you good job opportunities, because more foreign companies are coming to Vietnam.", 0],
-  ["broaden my horizons", "mở rộng tầm nhìn", "open my mind*", "The trip really broadened my horizons – I learned about ethnic groups I had never heard of.", 1],
 ]);
 
 // ---------- Part 3 ----------

@@ -327,9 +327,28 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 .p2c{appearance:none;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 16px;cursor:pointer;display:grid;gap:4px}
 .p2c:hover{border-color:var(--coral)}.p2c[aria-pressed="true"]{border-color:var(--coral);box-shadow:inset 0 0 0 2px var(--coral)}
 .p2c b{font-size:18px;line-height:1.3}.p2c .pts{font-size:14.5px;opacity:.75;line-height:1.35}.p2c .tagc{font-size:13px;font-weight:700;color:var(--coral)}
-.p2help{margin-top:12px;padding:12px 16px;border-radius:16px;background:light-dark(#eef6ff,#1c2a3a);border:1.5px solid light-dark(#bcd7f5,#34506e)}
-.p2help h4{margin:0 0 6px;font-size:17px}.p2help ul{margin:0 0 10px;padding-left:20px}.p2help li{margin:3px 0}
-.p2w{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;margin:4px 0}.p2w .vi{opacity:.7;font-size:14.5px}
+.p2list{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.p2c{align-content:start;background:var(--card);box-shadow:0 5px 0 rgba(0,0,0,.1)}.steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+@media(max-width:1099px){.p2head .steps{display:none}}
+.steps span{font-size:13.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:light-dark(#f3eee0,#3a3760);color:var(--soft)}.steps span.ok{background:light-dark(#dff3e6,#1e3b2a);color:light-dark(#1d6b3c,#9fe0b7)}
+.p2head{background:var(--card);border-radius:24px;padding:16px 20px;margin:0 0 18px;display:grid;gap:8px;box-shadow:0 8px 0 rgba(0,0,0,.1);scroll-margin-top:8px}
+.p2head h2{margin:0;font-size:clamp(22px,2.4vw,30px);line-height:1.2}.p2head .pts{margin:0;color:var(--soft)}.p2head .tagc{font-weight:700;color:var(--coral)}
+.p2nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.p2nav .sp{flex:1}
+.colnum.ok{background:#2f9e5b}
+.pick4{display:grid;gap:8px}.pick4 button{appearance:none;text-align:left;font:inherit;color:var(--ink);background:none;border:2px solid var(--line);border-radius:16px;padding:9px 14px;cursor:pointer;min-height:44px}
+.pick4 button b{display:block;font-size:17px}.pick4 button span{font-size:15px;color:var(--soft)}.pick4 button[aria-pressed=true]{border-color:var(--coral);box-shadow:inset 0 0 0 1px var(--coral);background:light-dark(#fff1ee,#3d2836)}
+.pick4 button:focus-visible,.mk:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.chipw{border-radius:999px;padding:6px 14px;background:light-dark(#fff3cf,#3a3560);font-weight:600}
+.warm{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.rv .plan{width:100%;min-height:64px;margin:0}
+.study summary{cursor:pointer;font:600 18px Fredoka,sans-serif;min-height:44px;display:flex;align-items:center}
+.study{background:var(--card);border-radius:20px;padding:6px 18px;margin-bottom:16px}.study[open]{padding-bottom:18px}
+.study h4{margin:16px 0 6px;font-size:18px}.study .stg{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 8px;display:grid;gap:6px}.study .stg textarea{min-height:52px;width:100%}
+.study .modeltext{white-space:pre-line;margin:8px 0}.mk{appearance:none;font:inherit;color:inherit;background:none;border:0;border-bottom:2px dotted var(--soft);padding:0 1px;cursor:pointer;text-align:left;border-radius:3px;display:inline}
+.mk.d{background:light-dark(#dbe7ff,#28407a);border-bottom-color:#2b59c3}.mk.u{background:light-dark(#d9f2e1,#1f4a31);border-bottom-color:#2f9e5b}.mk.f{background:light-dark(#ffe0dc,#5c2b33);border-bottom-color:var(--coral)}
+.chip .mk{color:light-dark(#1d1b2e,#f6f3ff);padding:0 6px;pointer-events:none}.mk.bad{outline:2px dashed var(--coral)}.study table{width:100%;border-collapse:collapse}.study td{border-top:1px solid var(--line);padding:6px 8px 6px 0;vertical-align:top}
+.filltext{white-space:pre-line}
+.p2help{margin-top:6px}
 .btn.sm{min-height:34px;padding:4px 12px;font-size:15px;border-radius:12px}
 .aibox{margin-top:14px;padding:14px 16px;border-radius:16px;background:light-dark(#f4efff,#2a2340);border:1.5px solid light-dark(#cdbcf5,#54457e)}
 .aibox h4{margin:0 0 8px;font-size:18px}.aibox .up-ans{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--card)}
@@ -411,7 +430,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
    <button class="who" id="who" type="button"><span class="av" id="whoAv">?</span><span id="whoTxt">Log in</span></button>
   </div>
  </div>
- <p class="sub">Choose Part 1 or Part 2 and a topic. Learn the words, explore the ideas, then tap the dice and answer out loud. Your teacher sees your answers.</p>
+ <p class="sub">Part 1: learn the words, explore the ideas, then tap the dice and answer out loud. Part 2: choose a cue card, explore the ideas, learn the words, then practise the test. Your teacher sees your answers.</p>
 </div></header>
 <dialog class="bank" id="bank" aria-labelledby="bankTitle">
  <div class="bank-in">
@@ -438,12 +457,6 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
   <div id="journalBody"></div>
  </div>
 </dialog>
-<dialog class="bank" id="reviewDlg" aria-labelledby="reviewTitle">
- <div class="bank-in">
-  <div class="bank-head"><h2 id="reviewTitle">Review</h2><button class="btn ghost" id="reviewClose" type="button">Close</button></div>
-  <div id="reviewBody" class="rv"></div>
- </div>
-</dialog>
 <main class="band"><div class="wrap wide">
  <div class="sp-search" role="search">
   <span class="ico" aria-hidden="true">🔎</span>
@@ -453,6 +466,8 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
  <nav class="parts" id="parts" aria-label="Choose a speaking part"></nav>
  <nav class="topics" id="topics" aria-label="Choose a topic"><h2>Choose a topic</h2></nav>
  <div class="note topicdone" id="topicDone" hidden></div>
+ <div class="p2list" id="p2list" role="group" aria-label="Cue cards" hidden></div>
+ <section class="p2head" id="p2head" aria-label="Cue card" hidden></section>
  <div class="coltabs" id="colTabs" role="tablist" aria-label="Topic sections">
   <button type="button" role="tab" data-col="vocab" aria-controls="colVocab">📚 Learn the words</button>
   <button type="button" role="tab" data-col="ideas" aria-controls="colIdeas">💡 Explore the ideas</button>
@@ -475,6 +490,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
   </section>
   <section class="col col-dice" id="colDice" data-col="dice" role="tabpanel" aria-labelledby="colDiceH">
    <h2 class="colh" id="colDiceH"><span class="colnum">3</span>Roll the dice</h2>
+   <div id="studyBox" hidden></div>
    <section class="stage">
     <div class="table">
      <div class="shadow"></div>
@@ -490,8 +506,6 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
      </button>
      <span class="hint" id="hint">Tap the dice!</span>
     </div>
-    <div class="p2list" id="p2list" role="group" aria-label="Cue cards" hidden></div>
-  
     <div class="card empty" id="card" aria-live="polite">
      <div class="meta"><span id="count">Question –</span><span id="left"></span></div>
      <div class="q" id="q">Your question will appear here.</div>
@@ -578,6 +592,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 <script>window.SITESEARCH_NO_BUTTON = true;</script>
 <script src="sitesearch.js"></script>
 <script src="speaking-reviews.js"></script>
+<script src="speaking-cards.js"></script>
 <script>
 {
 const P1_TOPICS = window.SPEAK_P1, P2_TOPICS = window.SPEAK_P2;
@@ -620,7 +635,7 @@ function choosePart(n, topicId){
   $('fmtNote').textContent = part===2
     ? 'Saved in this browser. Format: a line starting "Describe…", then one line per point starting with "-", then a line starting "and explain…". Leave a blank line between cards.'
     : 'Saved in this browser. Each topic has its own list. One question per line. Sample questions are filled in until you paste your own.';
-  buildTopics(); setP2Mode();
+  buildTopics(); openNo = 0;
   const list = PARTS[part].topics;
   chooseTopic(topicId && list.some(t=>t.id===topicId) ? topicId : (store.get(topicKey()) || list[0].id));
 }
@@ -639,7 +654,8 @@ function buildTopics(){
 function chooseTopic(id){
   if(tick || rolling) return;
   const list = PARTS[part].topics;
-  topic = list.find(t=>t.id===id) || list[0];
+  topic = list.find(t=>t.id===id) || list[0]; openNo = 0; current = '';
+  if(location.hash) setHash();
   store.set(topicKey(), topic.id);
   document.querySelectorAll('#topics .chip').forEach(b=>b.setAttribute('aria-pressed', b.dataset.id===topic.id));
   $('tname').textContent = topic.name;
@@ -661,7 +677,7 @@ function showTopicDone(){
   const el = $('topicDone'); if(!el || !topic) return;
   const item = 'speak:p'+part+':'+topic.id, qs = [...new Set((spDoneMap()[item] || []).map(qCut))], n = qs.length;
   const wasOpen = el.dataset.item === item && !!el.querySelector('details[open]'); el.dataset.item = item;
-  el.hidden = !n; if(!n){ el.innerHTML = ''; return; }
+  el.hidden = !n || (part===2 && openNo > 0); if(!n){ el.innerHTML = ''; return; }
   const A = spAns()[item] || {}, since = new Date(spRedo()[item] || 0).getTime(), J = loadJournal();
   const find = q => A[q] || (j => j && {a: j.a, t: j.t, secs: j.secs})(J.find(x => x.part === part && x.topic === topic.name && qCut(x.q) === q && x.t > since)) || {};
   el.innerHTML = '<div class="td-top"><span>✅ You have answered <b>'+n+'</b> question'+(n>1?'s':'')+' in <b>'+esc(topic.name)+'</b>. Your answers are saved.</span> <button type="button" class="btn ghost" id="topicAgain">🔁 Redo from the beginning</button></div>'
@@ -670,7 +686,7 @@ function showTopicDone(){
         + '<p class="td-a">'+(x.a ? esc(x.a) : '<span class="note">Sent to your teacher.</span>')+'</p><div data-tdrec="'+i+'"></div></li>'; }).join('') + '</ol></details>';
   $('topicAgain').onclick = () => { if(tick || rolling) return; if(!confirm('Redo '+topic.name+' from the beginning? The ✅ goes away and you can answer all the questions again. Your old answers stay in My answers.')) return;
     const D = spDoneMap(), S = spAns(), R = spRedo(); delete D[item]; delete S[item]; R[item] = new Date().toISOString();
-    try{ localStorage.setItem(spDoneKey(), JSON.stringify(D)); }catch(e){} spWrite('ls_speak_ans_', S); spWrite('ls_speak_redo_', R);
+    try{ localStorage.setItem(spDoneKey(), JSON.stringify(D)); }catch(e){} spWrite('ls_speak_ans_', S); spWrite('ls_speak_redo_', R); if(part===2) redoCards();
     buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', x.dataset.id===topic.id)); parseQs(); resetCard(); showTopicDone(); };
   // recordings kept on this device are loaded when the list is opened
   const det = el.querySelector('details'), load = () => { if(!det.open || det.dataset.on || !window.RecStore) return; det.dataset.on = 1;
@@ -688,6 +704,7 @@ async function pullSpeakDone(){
       if(st.r && st.r > (R[it] || '')){ R[it] = st.r; delete D[it]; delete S[it]; ch = true; }   // redone on another device
       const set = new Set((D[it] || []).map(qCut)), n = set.size; qs.forEach(q => set.add(qCut(q))); if(set.size > n){ D[it] = [...set]; ch = true; }
       Object.entries(st.a || {}).forEach(([q, v]) => { const m = S[it] = S[it] || {}; if(!m[q] || v.t > m[q].t){ m[q] = v; ch = true; } }); });
+    pullCards(j.mine);
     if(ch){ localStorage.setItem(spDoneKey(), JSON.stringify(D)); spWrite('ls_speak_ans_', S); spWrite('ls_speak_redo_', R); buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', !!topic && x.dataset.id===topic.id)); showTopicDone(); }
   }catch(e){}
 }
@@ -697,18 +714,20 @@ function resetCard(){
   const c=$('card'); c.classList.add('empty');
   $('count').textContent = PARTS[part].name+' · '+topic.name; $('q').className='q'; $('q').textContent = part===2 ? 'Choose a cue card above.' : 'Tap the dice to get a question about '+topic.name.toLowerCase()+'.';
   $('p2help').hidden = true; $('aiBox').hidden = true; c.hidden = part===2;
-  document.querySelectorAll('#p2list .p2c').forEach(b => b.setAttribute('aria-pressed', 'false'));
   $('notesBox').hidden = true; phase = 'ready';
   $('timerRow').hidden = true; $('answerBox').hidden = true; $('afterRow').hidden = true; $('resultWrap').hidden = true; $('sampleWrap').hidden = true;
   showOutline(false);
   $('hint').textContent = 'Tap the dice!';
 }
-window.addEventListener('hashchange', () => { const h = location.hash.match(/^#p([12])\/([\w-]+)/); if(h) choosePart(+h[1], h[2]); });
+const readHash = () => location.hash.match(/^#p([12])\/([\w-]+)(?:\/(\d+))?/);   // #p1/<topic>, #p2/<topic> or #p2/<topic>/<cue card number>
+window.addEventListener('hashchange', () => { const h = readHash(); if(!h || tick || rolling) return;
+  if(+h[1] !== part || h[2] !== topic.id || !h[3]) choosePart(+h[1], h[2]); if(h[3]) openCard(+h[3]); });
 function loadQs(){
   buildParts();
   const u = new URLSearchParams(location.search);
-  const h = location.hash.match(/^#p([12])\/([\w-]+)/);   // links from homework: speaking.html#p1/<topic>
+  const h = readHash();   // links from homework
   choosePart(h ? +h[1] : +u.get('part') || +store.get('ls_part') || 1, h ? h[2] : u.get('topic'));
+  if(h && h[3]) openCard(+h[3]);
   // homework loads a moment later: then keep only the questions the teacher chose (if the student hasn't started yet)
   if(window.Assign) Assign.ready().then(() => { if(Assign.chosen('speak:p'+part+':'+topic.id) && $('card').classList.contains('empty') && !tick){ parseQs(); resetCard(); } });
 }
@@ -790,7 +809,7 @@ function showQuestion(keepQ){
   $('timerRow').hidden = false; $('start').hidden = false; $('start').disabled = false; $('stop').hidden = true;
   $('listenQ').hidden = !canSpeak();
   phase = 'ready';
-  if(!keepQ){ listens = 0; revealed = part===2 || !canSpeak(); hintUsed = false; outlineUsed = false; $('notes').value = ''; }
+  if(!keepQ){ listens = 0; revealed = part===2 || !canSpeak(); hintUsed = false; outlineUsed = false; $('notes').value = part===2 ? planNotes() : ''; }
   showOutline(!!keepQ && $('outlineBtn').getAttribute('aria-pressed')==='true'); $('outlineBtn').hidden = false;
   attempt = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,8), tShown: Date.now(), tStart: 0, logged: null};
   showQText();
@@ -877,7 +896,7 @@ function finish(){
   const recDone = stopRec();
   if(attempt && attempt.tStart && !attempt.logged){
     const a = attempt, end = Date.now();
-    a.phone = phoneMode(); a.item = 'speak:p'+part+':'+topic.id; a.qText = current.q || current.title || ''; a.qn = questions.indexOf(current) + 1;
+    a.phone = phoneMode(); a.item = 'speak:p'+part+':'+topic.id; a.qText = current.q || current.title || ''; a.qn = part===2 ? cardNo(current) : questions.indexOf(current) + 1;
     a.speakSecs = Math.round((end - a.tStart)/1000);
     a.thinkSecs = Math.round((a.tStart - a.tShown)/1000);
     // wait a moment so the last spoken words reach the box
@@ -1077,7 +1096,7 @@ $('hintQ').onclick = () => { revealed = true; hintUsed = true; showQText(); };
 $('saveQ').onclick = () => { store.set(qKey(topic),$('qlist').value); store.set('ls_secs_p'+part,$('secs').value); parseQs(); $('saved').textContent = 'Saved: '+questions.length+' questions.'; };
 $('resetQ').onclick = () => { $('qlist').value = topic.text; parseQs(); $('saved').textContent = 'Sample questions loaded. Press Save to keep them.'; };
 $('secs').onchange = () => { secs = +$('secs').value; if(!tick){ left=secs; setRing(); } };
-document.addEventListener('keydown', e => { if(e.code==='Space' && e.target===document.body){ e.preventDefault(); roll(); } });
+document.addEventListener('keydown', e => { if(e.code==='Space' && part===1 && e.target===document.body){ e.preventDefault(); roll(); } });
 // ---- Student: logs in on the lessons homepage (username + password). Not logged in → go there first. ----
 const CLASS_CODE = '082026';
 function goLogin(){ location.replace('index.html'); }
@@ -1127,9 +1146,10 @@ function hwCount(info){
   const keep = {}; let size = 0; Object.entries(m).sort((x, y) => y[1].t - x[1].t).forEach(([q, v]) => { size += JSON.stringify([q, v]).length; if(size < 32000) keep[q] = v; });
   Assign.report(item, Math.min(set.size, questions.length), questions.length,
     [{q: n || set.size, s: String(info.question).split('\n')[0], a: info.answer, ok: true, c: ''}], {q: [...set], a: keep, r: spRedo()[item] || ''});
+  if(info.part===2 && cur) cardSave('speak:p2:'+info.topic+':c'+cardNo(cur), {x:1}, true);
   setTimeout(() => { buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', x.dataset.id===topic.id)); showTopicDone(); }, 0);
 }
-function hwActivityDone(){ return 0; }
+function hwActivityDone(kind){ if(part===2 && openNo) cardAct(kind); return 0; }
 
 // ---- Record the spoken answer (for the teacher page) ----
 // Voice-to-text and recording share the microphone. That works in Chrome/Edge on computers.
@@ -1492,57 +1512,174 @@ function fillPron(root){
 // ================= Part 2: a list of every cue card (no dice) =================
 // Click a card → suggested ideas & words (from the sample) → sample answer → record (1 min to prepare, 2 min to speak) → ✨ AI feedback.
 let lastRec = null;   // the last Part 2 recording {blob, secs}, for the AI
-function setP2Mode(){
-  const p2 = part===2, tb = document.querySelector('#colDice .table');
-  if(tb) tb.hidden = p2;
-  $('p2list').hidden = !p2;
-  $('colDiceH').innerHTML = '<span class="colnum">3</span>' + (p2 ? 'Choose a cue card' : 'Roll the dice');
-  const tab = document.querySelector('#colTabs button[data-col="dice"]'); if(tab) tab.textContent = p2 ? '🃏 Cue cards' : '🎲 Roll the dice';
+// ===== Part 2: every cue card is a small lesson: 1 Explore the ideas · 2 Learn the words · 3 Practise the test (speaking-cards.js) =====
+let openNo = 0;   // number of the open cue card (1, 2, …); 0 = the list of cue cards
+const lessonFor = c => (window.CARD_LESSONS || {})[String(c && c.title || '').trim().toLowerCase()] || null;
+// the place of a card in the full topic, also when the teacher chose only some cards
+const cardNo = c => SPEAK_QS(2, topic.text).indexOf(c.title) + 1 || questions.indexOf(c) + 1;
+const cardItem = n => 'speak:p2:' + topic.id + ':c' + (n || openNo);
+function setHash(push){ const h = '#p' + part + '/' + topic.id + (openNo ? '/' + openNo : ''); if(location.hash !== h) history[push ? 'pushState' : 'replaceState'](null, '', h); }
+// Saved work of each card: {i,w,x: 1 when Ideas / Words / Test is done, m,g: Match / Word Rush done, fd: finished "Complete" exercises,
+// idea, plan: [notes for each line of the card], st: [notes on the model answer], mk: marked expressions, r: time of the last redo, u: last change}
+const cardAll = () => spRead('ls_speak_cards_');
+const cardRec = item => cardAll()[item || cardItem()] || {};
+function cardFlags(item, card){ const r = cardRec(item);
+  // cards answered before these lessons existed count as "Test done"
+  const old = !r.r && card && (spDoneMap()[item.replace(/:c\d+$/, '')] || []).map(qCut).includes(qCut(card.q));
+  return {i: !!r.i, w: !!r.w, x: !!(r.x || old)}; }
+function cardSave(item, patch, send){
+  const C = cardAll(); C[item] = {...C[item], ...patch, u: Date.now()}; spWrite('ls_speak_cards_', C);
+  if(send){
+    const n = +item.split(':c')[1], card = questions.find(c => cardNo(c) === n), f = cardFlags(item, card), s = (f.i?1:0) + (f.w?1:0) + (f.x?1:0), r = C[item];
+    if(s && card && window.Assign) Assign.report(item, s, 3, [{q:'Parts', s:card.title, a:[f.i && 'Explore the ideas', f.w && 'Learn the words', f.x && 'Practise the test'].filter(Boolean).join(' + '), ok:true, c:''}]
+      .concat(r.idea ? [{q:'Idea', s:'Chosen idea', a:r.idea, ok:true, c:''}] : [], cardLines(card).map((l, k) => ({q:'Plan', s:l, a:(r.plan || [])[k] || '', ok:true, c:''})).filter(x => x.a)), {card: r});
+  }
+  if(openNo) cardTicks();
 }
+// from the class sheet: the newest saved work of each card wins
+function pullCards(mine){
+  const C = cardAll(); let ch = false;
+  mine.forEach(x => { const c = /^speak:p2:[\w-]+:c\d+$/.test(x.item) && x.state && x.state.card; if(c && (c.u || 0) > ((C[x.item] || {}).u || 0)){ C[x.item] = c; ch = true; } });
+  if(!ch) return; spWrite('ls_speak_cards_', C);
+  if(part!==2) return;
+  if(!openNo) renderP2List(); else if(!tick && phase==='ready' && !document.activeElement.closest('#ideasBody,#studyBox,#notesBox')) openLesson();
+}
+const cardLines = c => c.bullets.concat(c.explain ? [c.explain] : []);
+function planNotes(){ if(!openNo || !current) return ''; const r = cardRec(), L = cardLines(current);
+  return (r.plan || []).map((t, k) => (t || '').trim() ? L[k] + ': ' + t.trim() : '').filter(Boolean).join('\n'); }
+const redoCards = () => { const C = cardAll(); SPEAK_QS(2, topic.text).forEach((q, i) => { const it = cardItem(i + 1); C[it] = {r: Date.now(), u: Date.now()}; }); spWrite('ls_speak_cards_', C); };
+
+const STEPS = [['ideas', 'i', '💡', 'Explore the ideas'], ['vocab', 'w', '📚', 'Learn the words'], ['dice', 'x', '🎤', 'Practise the test']];
+function setP2Mode(){
+  const p2 = part===2, open = p2 && openNo > 0, tb = document.querySelector('#colDice .table'), cols = $('cols3'), tabs = $('colTabs');
+  if(tb) tb.hidden = p2;
+  $('p2list').hidden = !p2 || open; $('p2head').hidden = !open; $('topics').hidden = open; cols.hidden = tabs.hidden = p2 && !open;
+  if(open) $('topicDone').hidden = true;
+  if(!p2){ $('studyBox').hidden = true; $('studyBox').innerHTML = ''; }
+  // Part 1: words, ideas, dice · Part 2: ideas, words, test
+  const order = p2 ? ['ideas', 'vocab', 'dice'] : ['vocab', 'ideas', 'dice'];
+  order.forEach((c, k) => {
+    const sec = cols.querySelector('.col[data-col="' + c + '"]'), tab = tabs.querySelector('[data-col="' + c + '"]');
+    if(cols.children[k] !== sec) cols.insertBefore(sec, cols.children[k] || null);
+    if(tabs.children[k] !== tab) tabs.insertBefore(tab, tabs.children[k] || null);
+    const x = STEPS.find(z => z[0] === c), name = !p2 && c==='dice' ? 'Roll the dice' : x[3];
+    sec.querySelector('.colh').innerHTML = '<span class="colnum">' + (k+1) + '</span>' + name;
+    tab.textContent = (!p2 && c==='dice' ? '🎲' : x[2]) + ' ' + name;
+  });
+  if(open) cardTicks();
+}
+// ✓ on the parts and activities that are done
+function cardTicks(){
+  if(!current || !current.title) return;
+  const f = cardFlags(cardItem(), current), r = cardRec();
+  STEPS.forEach(([c, k, ic, name], n) => { const num = document.querySelector('#cols3 .col[data-col="' + c + '"] .colnum'), tab = document.querySelector('#colTabs [data-col="' + c + '"]');
+    num.textContent = f[k] ? '✓' : n + 1; num.classList.toggle('ok', f[k]); tab.textContent = (f[k] ? '✅' : ic) + ' ' + name; });
+  const st = $('p2steps'); if(st) st.innerHTML = stepsHTML(f);
+  const rd = $('p2redo'); if(rd) rd.hidden = !(f.i || f.w || f.x || (r.plan || []).some(Boolean));
+  document.querySelectorAll('.acttabs .chip').forEach(b => { b.dataset.t = b.dataset.t || b.textContent; const ok = {match: r.m, game: r.g, fill: r.f}[b.dataset.act]; b.textContent = b.dataset.t + (ok ? ' ✓' : ''); });
+}
+const stepsHTML = f => STEPS.map(([c, k, ic, name]) => '<span class="' + (f[k] ? 'ok' : '') + '">' + (f[k] ? '✓' : ic) + ' ' + name + '</span>').join('');
 function renderP2List(){
   const box = $('p2list'); if(part!==2){ box.innerHTML = ''; return; }
-  const done = new Set(spDoneMap()['speak:p2:'+topic.id] || []);
-  box.innerHTML = (hwQs ? '<p class="note" style="margin:0">📌 Your teacher chose these cue cards for your homework.</p>' : '<p class="note" style="margin:0">Choose a cue card. You will see ideas, useful words and a sample answer, then record your own answer.</p>')
-    + questions.map((c, i) => `<button type="button" class="p2c" data-i="${i}" aria-pressed="${current===c}">
-      <span class="tagc">Cue card ${i+1}${done.has(c.title) || done.has(c.q) ? ' · ✅ done' : ''}${sampleFor(c) ? '' : ''}</span>
-      <b>${esc(c.title)}</b><span class="pts">${c.bullets.map(esc).join(' · ')}${c.explain ? ' · ' + esc(c.explain) : ''}</span></button>`).join('');
+  box.innerHTML = '<p class="note" style="margin:0;grid-column:1/-1">' + (hwQs ? '📌 Your teacher chose these cue cards for your homework. ' : '') + 'Choose a cue card. Each card is a small lesson: explore the ideas, learn the words, then practise the test.</p>'
+    + questions.map((c, i) => { const n = cardNo(c);
+      return `<button type="button" class="p2c" data-i="${i}"><span class="tagc">Cue card ${n}</span><b>${esc(c.title)}</b><span class="pts">${cardLines(c).map(esc).join(' · ')}</span><span class="steps">${stepsHTML(cardFlags(cardItem(n), c))}</span></button>`; }).join('');
   box.querySelectorAll('.p2c').forEach(b => b.onclick = () => pickCard(+b.dataset.i));
-  if(!questions.includes(current)) $('card').hidden = true;
 }
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 function pickCard(i){
   if(tick){ $('status').textContent = 'Finish this answer first (press I\'m finished).'; return; }
   if(!student){ goLogin(); return; }
-  current = questions[i]; if(!current) return; asked++;
-  showQuestion();
-  document.querySelectorAll('#p2list .p2c').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i===i));
-  $('card').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+  if(!questions[i]) return;
+  current = questions[i]; asked++; openNo = cardNo(current); setHash(true);
+  showCol('ideas'); openLesson();
+  $('p2head').scrollIntoView({behavior: calm(), block:'start'});
+}
+function openCard(n){   // from a link: also when the card is not one of the homework cards
+  const t = SPEAK_QS(2, topic.text)[n - 1]; if(part!==2 || !t || openNo === n) return;
+  const i = questions.findIndex(c => c.title === t); if(i >= 0) pickCard(i);
+}
+function openLesson(){
+  const n = questions.indexOf(current), prev = questions[n-1], next = questions[n+1];
+  $('p2head').innerHTML = `<div class="p2nav"><button type="button" class="btn ghost sm" id="p2back">‹ All cue cards</button><span class="tagc">${esc(topic.name)} · Cue card ${openNo}</span><span class="sp"></span>
+      <button type="button" class="btn ghost sm" id="p2redo" hidden>🔁 Redo from the beginning</button>${prev ? '<button type="button" class="btn ghost sm" id="p2prev">‹ Previous card</button>' : ''}${next ? '<button type="button" class="btn ghost sm" id="p2next">Next card ›</button>' : ''}</div>
+    <h2>${esc(current.title)}</h2><p class="pts">You should say: ${cardLines(current).map(esc).join(' · ')}</p><div class="steps" id="p2steps"></div>`;
+  $('p2back').onclick = goP2List;
+  if(prev) $('p2prev').onclick = () => pickCard(n-1);
+  if(next) $('p2next').onclick = () => pickCard(n+1);
+  $('p2redo').onclick = () => { if(tick) return; if(!confirm('Redo this cue card from the beginning? Your plan and the ✓ go away. Your old answers stay in My answers.')) return;
+    const C = cardAll(); C[cardItem()] = {r: Date.now(), u: Date.now()}; spWrite('ls_speak_cards_', C); showCol('ideas'); openLesson(); };
+  actNow = 'words'; renderTopicCols(); showQuestion(); renderStudy();
 }
 function goP2List(){
-  if(tick) return;
-  showCol('dice'); $('p2list').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
-  const b = $('p2list').querySelector('.p2c'); if(b) b.focus({preventScroll:true});
+  if(tick){ $('status').textContent = 'Finish this answer first (press I\'m finished).'; return; }
+  stopClip(); stopRush(); if(window.speechSynthesis) speechSynthesis.cancel(); hidePop();
+  openNo = 0; current = ''; setHash(); renderP2List(); resetCard(); setP2Mode(); showTopicDone();
+  $('topics').scrollIntoView({behavior: calm(), block:'start'});
 }
+// ---- Part 2, 1: Explore the ideas – choose an idea, then key words for every line of the card (saved; they become the notes in the test) ----
+function renderCardIdeas(){
+  const box = $('ideasBody'), c = lessonFor(current), r = cardRec(), L = cardLines(current), S = (window.CARD_STRUCTS || {})[topic.id] || [];
+  const say = t => `<p class="say"><span class="tag">💬 You could say</span> “${esc(t)}” <button class="btn ghost sm sayit" type="button" data-say="${esc(t)}" title="Listen" aria-label="Listen">🔊</button></p>`;
+  const band = (list, cls, h) => list.length ? `<div class="band ${cls}"><h4>${h}</h4>${list.map(([p, e]) => `<p class="st"><code>${esc(p)}</code><br>“${esc(e)}”</p>`).join('')}</div>` : '';
+  const pickBtn = (t, sub) => `<button type="button" data-idea="${esc(t)}" aria-pressed="${r.idea === t}"><b>${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</button>`;
+  box.innerHTML = `
+    ${c && c.warm ? `<section><h3>👫 Warm-up: discuss with a partner</h3><div class="warm">${c.warm.items.map(x => `<span class="chipw">${esc(x)}</span>`).join(' ')}</div><ul class="ipts">${c.warm.qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul></section>` : ''}
+    ${c ? `<section><h3>💡 What could you talk about?</h3><p class="act-intro" style="margin:0 0 8px">Choose one idea, or use your own.</p><div class="pick4">${c.ideas.map(([t, sub]) => pickBtn(t, sub)).join('')}</div></section>` : ''}
+    <section><h3>📝 Plan your answer</h3><p class="act-intro" style="margin:0 0 8px">Write key words, not sentences. Your plan is saved and becomes your notes in part 3.</p>
+      <div style="display:grid;gap:10px">${L.map((l, k) => { const p = c && c.points[k];
+        return `<div class="idea"><b>${k+1}. ${esc(l.charAt(0).toUpperCase() + l.slice(1))}</b>${p ? `<ul class="ipts">${p.pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${say(p.say)}` : ''}
+          <textarea class="plan" data-k="${k}" maxlength="400" aria-label="My key words: ${esc(l)}" placeholder="My key words…">${esc((r.plan || [])[k] || '')}</textarea></div>`; }).join('')}</div></section>
+    ${S.length ? `<section><h3>🧱 Sentence structures</h3><div class="two">${band(S.slice(0, 2), 'b6', 'Simple')}${band(S.slice(2), 'b7', 'More advanced')}</div></section>` : ''}
+    <div class="row read-done"><button class="btn coral" type="button" id="ideasDone">✅ My plan is ready</button></div><p class="status" id="ideasMsg" role="status"></p>`;
+  box.querySelectorAll('.sayit').forEach(b => b.onclick = () => speak(b.dataset.say, b));
+  box.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true';
+    box.querySelectorAll('[data-idea]').forEach(x => x.setAttribute('aria-pressed', on && x === b)); cardSave(cardItem(), {idea: on ? b.dataset.idea : ''}); });
+  const boxes = [...box.querySelectorAll('.plan')];
+  boxes.forEach(t => t.oninput = () => { cardSave(cardItem(), {plan: boxes.map(x => x.value)});
+    if(phase==='ready'){ $('notes').value = planNotes(); $('notesBox').hidden = !$('notes').value; } });
+  $('ideasDone').onclick = () => { const empty = boxes.find(x => !x.value.trim());
+    if(empty){ $('ideasMsg').textContent = 'Write at least one key word for every line of the card first.'; empty.focus(); return; }
+    cardSave(cardItem(), {i: 1}, true); $('ideasMsg').innerHTML = '✅ Saved. <button class="btn sm" type="button" id="toWords">Next: 📚 Learn the words</button>'; $('toWords').onclick = () => showCol('vocab', true); };
+}
+// ---- Part 2, 2: Learn the words – done when Match and Complete are finished (Word Rush is extra) ----
+function cardAct(kind){ const p = {match:{m:1}, game:{g:1}, fill:{f:1}}[kind]; if(p) saveAct(p); }
+function saveAct(p){ const r = {...cardRec(), ...p}, was = !!r.w; if(r.m && r.f) p.w = 1; cardSave(cardItem(), p, !!p.w && !was); }
+function cardFilled(i, n){ const fd = [...new Set([...(cardRec().fd || []), i])]; saveAct(fd.length >= n ? {fd, f:1} : {fd}); }
+function fillItems(){   // sentences from the handout (if the card has them), then the sample answer
+  const c = lessonFor(current), out = [];
+  if(c && c.gaps){ const v = []; out.push({q:{title:'Complete the sentences.'}, sm:{a: c.gaps.map((g, i) => (i+1) + '. ' + g.replace(/\{([^}]+)\}/, (m, x) => { v.push([x, '']); return x; })).join('\n'), v}}); }
+  out.push({q:{title:'Complete the sample answer.'}, sm:sampleFor(current)});
+  return out;
+}
+// ---- Part 2, 3: Practise the test ----
 function renderP2Help(){
-  const box = $('p2help');
-  if(part!==2 || !current){ box.hidden = true; box.innerHTML = ''; return; }
-  const sm = sampleFor(current), ol = (outlineFor(current) || {}).steps || [], words = sm ? sm.v : [];
-  const saved = w => !!findWord(w);
-  box.hidden = false;
-  box.innerHTML = `<h4>💡 Suggested ideas</h4>
-    ${ol.length ? '<ul>' + ol.map(x => { const k = x.indexOf(':'); return '<li>' + (k > 0 ? '<b>' + esc(x.slice(0,k)) + ':</b>' + esc(x.slice(k+1)) : esc(x)) + '</li>'; }).join('') + '</ul>'
-      : '<ul>' + current.bullets.map(b => '<li><b>' + esc(b) + ':</b> …</li>').join('') + '</ul>'}
-    ${words.length ? `<h4>📚 Useful words</h4>${words.map(([w, vi]) => `<div class="p2w"><span><b>${esc(w)}</b> <span class="vi">${esc(vi)}</span></span><button type="button" class="btn ghost sm" data-p2say="${esc(w)}">🔊</button><button type="button" class="btn ghost sm" data-p2save="${esc(w)}" data-vi="${esc(vi)}">${saved(w) ? '★ Saved' : '+ Save'}</button></div>`).join('')}` : ''}
-    <div class="row" style="margin-top:10px">${sm ? '<button type="button" class="btn coral sm" id="p2sample">💡 Sample answer</button>' : ''}${reviewFor() ? '<button type="button" class="btn ghost sm" id="p2review">📖 More ideas for these cards</button>' : ''}</div>
-    <p class="note" style="margin:8px 0 0">When you are ready, press <b>Start preparing</b>: 1 minute to make notes, then speak for up to 2 minutes. The AI gives you feedback at the end.</p>`;
-  box.querySelectorAll('[data-p2say]').forEach(b => b.onclick = () => speak(b.dataset.p2say, b));
-  box.querySelectorAll('[data-p2save]').forEach(b => b.onclick = () => {
-    const w = b.dataset.p2save;
-    if(saved(w)) removeWord(findWord(w).id);
-    else addWord({word:w, vi:b.dataset.vi||'', example: sm ? findExample(sm.a, w) : '', topic: PARTS[part].name+' · '+topic.name});
-    b.textContent = saved(w) ? '★ Saved' : '+ Save';
-  });
-  const sb = $('p2sample'); if(sb) sb.onclick = () => { showSample(); $('sampleWrap').scrollIntoView({behavior:'smooth', block:'start'}); };
-  const rb = $('p2review'); if(rb) rb.onclick = openReview;
+  const box = $('p2help'); box.hidden = part!==2 || !current; if(box.hidden){ box.innerHTML = ''; return; }
+  box.innerHTML = `<p class="note" style="margin:0 0 8px">Just like the real test: <b>1 minute</b> to prepare, then speak for up to <b>2 minutes</b>. Your plan is in the notes. You get AI feedback at the end.</p>
+    ${sampleFor(current) ? '<button type="button" class="btn ghost sm" id="p2sample">💡 Sample answer</button>' : ''}`;
+  const sb = $('p2sample'); if(sb) sb.onclick = showSample;
+}
+// 🔍 Study the model answer (cards with a class handout): stages, expressions, tenses
+const MARKS = {d:'Description', u:'Uses', f:'Feelings'};
+function renderStudy(){
+  const box = $('studyBox'), c = lessonFor(current), s = c && c.study, sm = sampleFor(current); box.hidden = !s || !sm; if(box.hidden){ box.innerHTML = ''; return; }
+  const r = cardRec(), mk = {...r.mk}; let html = '', at = 0, pen = 'd';
+  s.marks.forEach(([p], k) => { const i = sm.a.indexOf(p, at); if(i < 0) return; html += esc(sm.a.slice(at, i)) + `<button type="button" class="mk ${mk[k] || ''}" data-m="${k}">${esc(p)}</button>`; at = i + p.length; }); html += esc(sm.a.slice(at));
+  box.innerHTML = `<details class="study"><summary>🔍 Study the model answer</summary>
+    <h4>1. Find the answers in the model talk</h4>${s.stages.map(([a, q], k) => `<div class="stg"><span><b>${esc(a)}</b> · ${esc(q)}</span><textarea data-st="${k}" maxlength="400" aria-label="${esc(a + ': ' + q)}" placeholder="Your answer…">${esc((r.st || [])[k] || '')}</textarea><p class="note" data-sa="${k}" style="margin:0" hidden></p></div>`).join('')}
+    <button type="button" class="btn ghost sm" id="stShow">Show answers</button>
+    <h4>2. Mark the expressions</h4><p class="note" style="margin:0 0 8px">Choose a colour, then tap the dotted expressions.</p>
+    <div class="row" role="group" aria-label="Colour">${Object.entries(MARKS).map(([k, n]) => `<button type="button" class="chip" data-pen="${k}" aria-pressed="${k === pen}"><span class="mk ${k}">${n}</span></button>`).join('')}</div>
+    <p class="modeltext">${html}</p><div class="row"><button type="button" class="btn sm" id="mkCheck">Check</button><button type="button" class="btn ghost sm" id="mkClear">Clear</button></div><p class="status" id="mkMsg" role="status"></p>
+    <h4>3. Tenses to use</h4><table><tbody>${s.tenses.map(([t, e]) => `<tr><td><b>${esc(t)}</b></td><td>${esc(e)}</td></tr>`).join('')}</tbody></table></details>`;
+  const ta = [...box.querySelectorAll('[data-st]')], ms = [...box.querySelectorAll('[data-m]')];
+  ta.forEach(t => t.oninput = () => cardSave(cardItem(), {st: ta.map(x => x.value)}));
+  $('stShow').onclick = () => s.stages.forEach(([, , a], k) => { const e = box.querySelector('[data-sa="' + k + '"]'); e.hidden = false; e.innerHTML = '✅ ' + esc(a); });
+  box.querySelectorAll('[data-pen]').forEach(b => b.onclick = () => { pen = b.dataset.pen; box.querySelectorAll('[data-pen]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  ms.forEach(b => b.onclick = () => { const k = b.dataset.m; if(mk[k] === pen) delete mk[k]; else mk[k] = pen; b.className = 'mk ' + (mk[k] || ''); cardSave(cardItem(), {mk}); });
+  $('mkCheck').onclick = () => { let ok = 0, left = 0; ms.forEach(b => { const k = b.dataset.m, good = mk[k] === s.marks[k][1]; if(good) ok++; else if(!mk[k]) left++; b.classList.toggle('bad', !!mk[k] && !good); });
+    $('mkMsg').textContent = ok === ms.length ? '🎉 All correct!' : ok + ' of ' + ms.length + ' correct.' + (left ? ' ' + left + ' not marked yet.' : '') + (ok + left < ms.length ? ' Try the ones with a dashed line again.' : ''); };
+  $('mkClear').onclick = () => { Object.keys(mk).forEach(k => delete mk[k]); ms.forEach(b => b.className = 'mk'); $('mkMsg').textContent = ''; cardSave(cardItem(), {mk}); };
 }
 // ---- ✨ AI feedback on a Part 2 answer (same "Upgrade my answer" as in Lessons: Flash-Lite through the class Worker) ----
 const UP_MAX = 11, UP_MIN = 15, VOICE_MIN = 30;   // shared daily limit with Lessons (free key: about 500 AI requests a day for the whole class)
@@ -1625,6 +1762,7 @@ function buildSearch(){
       const q = lines[0].replace(/^\d+[.)]\s*/, ''); out.push({kind:'q', p, id:t.id, q, k:'🃏 Cue card', t:q, s:lines.slice(1).join(' · '), hay:lines.slice(1).join(' '), sub:true}); });
     const r = window.REVIEWS && REVIEWS[p + ':' + t.id];
     ((r && r.vocab) || []).forEach(([w, vi, syn, ex]) => out.push({kind:'word', p, id:t.id, w, k:'📚 Word', t:w + (vi ? ' – ' + vi : ''), s:tl + (syn ? ' · Synonyms: ' + syn.replace(/\*/g,'') : ''), hay:[w, vi, syn].join(' ')}));
+    if(p===2) qs.forEach((q, i) => { const c = lessonFor({title:q}); ((c && c.words) || []).forEach(([w, vi, syn]) => out.push({kind:'word', p, id:t.id, w, q, k:'📚 Word', t:w + ' – ' + vi, s:tl + ' · Cue card ' + (i + 1) + (syn ? ' · Synonyms: ' + syn : ''), hay:[w, vi, syn].join(' ')})); });
     qs.forEach(q => { const sm = window.SAMPLES && SAMPLES[q.trim().toLowerCase()]; if(!sm) return;
       sm.v.forEach(([ph, vi]) => out.push({kind:'q', p, id:t.id, q, k:'💡 Phrase in a sample answer', t:ph + (vi ? ' – ' + vi : ''), s:tl + ' · ' + q, hay:ph + ' ' + vi, sample:true})); });
   }));
@@ -1670,8 +1808,8 @@ let spRun = 0;
 window.SITESEARCH_FOCUS = () => { $('spSearch').focus(); $('spSearch').select(); };
 window.SITESEARCH_FIND = f => {
   if(!spIndex) spIndex = buildSearch();
-  const h = location.hash.match(/^#p([12])\/([\w-]+)/), ff = fold(f);
-  const x = spIndex.find(y => (!h || (y.p === +h[1] && y.id === h[2])) && ((y.kind === 'q' && !y.sample && !y.sub && fold(y.q) === ff) || (y.kind === 'word' && fold(y.w) === ff)));
+  const h = readHash(), ff = fold(f);
+  const x = spIndex.find(y => (!h || (y.p === +h[1] && y.id === h[2] && (!h[3] || y.kind !== 'word' || SPEAK_QS(2, topic.text)[h[3]-1] === y.q))) && ((y.kind === 'q' && !y.sample && !y.sub && fold(y.q) === ff) || (y.kind === 'word' && fold(y.w) === ff)));
   if(!x) return false;
   setTimeout(() => goHit(x), 300); return true;
 };
@@ -1683,6 +1821,7 @@ function goHit(x){
   choosePart(x.p, x.id);
   const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
   if(x.kind === 'word'){
+    if(x.p === 2){ const i = questions.findIndex(c => c.title === x.q); if(i < 0) return; pickCard(i); }
     showCol('vocab'); setAct('words');
     const li = [...document.querySelectorAll('#actBody .vw')].find(el => (el.querySelector('.vw-top b') || {}).textContent === x.w);
     (li || $('colVocab')).scrollIntoView({behavior:smooth, block:'center'}); if(li){ li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash'); }
@@ -1693,7 +1832,7 @@ function goHit(x){
     if(!student){ goLogin(); return; }
     const i = questions.findIndex(c => (x.p===2 ? c.title : c.q) === x.q);
     if(i < 0){ $('colDice').scrollIntoView({behavior:smooth, block:'start'}); return; }
-    if(x.p === 2){ pickCard(i); }
+    if(x.p === 2){ pickCard(i); if(x.sample) showCol('dice'); }
     else { current = questions[i]; pool = pool.filter(c => c !== current); asked++; showQuestion(); $('card').scrollIntoView({behavior:smooth, block:'start'}); }
     if(x.sample) setTimeout(() => { showSample(); }, 300);
     return;
@@ -1715,61 +1854,15 @@ $('spRes').addEventListener('keydown', e => {
   else if(e.key === 'Escape'){ $('spRes').hidden = true; $('spSearch').focus(); }
 });
 document.addEventListener('click', e => { if(!e.target.closest('.sp-search')) $('spRes').hidden = true; });
-function reviewFor(){ return window.REVIEWS && topic ? window.REVIEWS[part + ':' + topic.id] : null; }
-function openReview(){
-  const r = reviewFor(); if(!r) return;
-  const label = PARTS[part].name + ' · ' + topic.name + (part===2 ? ' (cue cards)' : '');
-  $('reviewTitle').textContent = '📖 Review: ' + label;
-  const sides = part===3 ? ['One view', 'Another view'] : part===2 ? ['How to do it', 'Tip'] : ['Talk about', 'Add'];
-  const saved = w => !!findWord(w);
-  const btn = w => `<button class="save" type="button" data-w="${esc(w)}" aria-pressed="${saved(w)}">${saved(w)?'★ Saved':'+ Save'}</button>`;
-  // Topic vocabulary: one list, synonyms, an example for every item, * = less common word.
-  const star = t => esc(t).replace(/\*/g,'<sup class="lowf" title="less common">*</sup>');
-  const synHTML = s => s.split(/\s*,\s*/).filter(Boolean).map(x => { const clean = x.replace(/\*/g,''); return pw(clean) + (x.includes('*') ? '<sup class="lowf" title="less common">*</sup>' : ''); }).join(', ');
-  const vocabList = (r.vocab||[]).map(([w,vi,syn,ex,low]) => `<li class="vw">
-      <div class="vw-top"><span><b>${pw(w)}</b>${low ? '<sup class="lowf" title="less common">*</sup>' : ''} ${ipaSpan(w)}</span>${btn(w)}</div>
-      <div class="vw-vi">${esc(vi)}</div>
-      ${syn ? `<div class="vw-syn"><span class="lbl2">Synonyms:</span> ${synHTML(syn)}</div>` : ''}
-      <div class="vw-ex">“${esc(ex)}”</div></li>`).join('');
-  const structs = (list, cls, badge) => `<div class="band ${cls}"><h4>${cls==='b6'?'Simple':'More advanced'}</h4>${
-    list.map(([pat,ex])=>`<p class="st"><code>${esc(pat)}</code><br>“${esc(ex)}”</p>`).join('')}</div>`;
-  $('reviewBody').innerHTML = `
-    <p class="lead">${esc(r.intro)}</p>
-    <section><h3>💡 ${part===3 ? 'Key ideas – see both sides' : part===2 ? 'How to plan your 2 minutes' : 'What to talk about'}</h3>
-      <div style="display:grid;gap:10px">${r.ideas.map((it,i)=> Array.isArray(it) ? (([q,a,b])=>`<div class="idea"><b>${esc(q)}</b><div class="two">
-        <p class="side a"><span class="tag">${sides[0]}</span>${esc(a)}</p><p class="side b"><span class="tag">${sides[1]}</span>${esc(b)}</p></div></div>`)(it)
-        : `<div class="idea"><b>${i+1}. ${esc(it.q)}</b><ul class="ipts">${it.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>${it.say ? `<p class="say"><span class="tag">💬 You could say</span> “${esc(it.say)}” <button class="btn ghost sm sayit" type="button" data-say="${esc(it.say)}" title="Listen">🔊</button></p>` : ''}</div>`).join('')}</div>
-    </section>
-    ${(r.facts||[]).length ? `<section><h3>📊 Up-to-date facts you can use</h3>${r.facts.map(([t,src,url])=>`<p class="fact">${esc(t)}<br><small>Source: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(src)}</a></small></p>`).join('')}</section>` : ''}
-    <section><h3>📚 Topic vocabulary</h3>
-      <p class="note" style="margin:0 0 10px">Click a word to hear it · <sup class="lowf">*</sup> = less common word (great for a higher band) · + Save adds it to My words</p>
-      <ul class="vwl">${vocabList}</ul>
-    </section>
-    <section><h3>🧱 Sentence structures</h3><div class="two">${structs(r.s6,'b6','badge6')}${structs(r.s7,'b7','badge7')}</div></section>
-    <section><h3>🔗 Read, watch or listen to learn more</h3><ul class="links">${r.links.map(([t,u,k])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a> <span class="note">· ${esc(k)}</span></li>`).join('')}</ul></section>
-    <div class="row"><button class="btn coral" type="button" id="reviewGo">${part===2 ? '🃏 I\'m ready – choose a cue card' : '🎲 I\'m ready – roll the dice'}</button></div>`;
-  const all = (r.vocab||[]).map(([w,vi,syn,ex]) => [w, vi, ex, syn]);
-  const refreshRv = () => $('reviewBody').querySelectorAll('.save').forEach(s => { const on = saved(s.dataset.w); s.setAttribute('aria-pressed', on); s.textContent = s.classList.contains('mini') ? (on?'★':'+') : (on ? '★ Saved' : '+ Save'); });
-  $('reviewBody').querySelectorAll('.save').forEach(b => b.onclick = () => {
-    const w = b.dataset.w, base = b.dataset.of, item = all.find(x=>x[0]===(base||w)) || [];
-    if(saved(w)) removeWord(findWord(w).id);
-    else addWord({word:w, vi:item[1]||'', example:item[2]||'', note: item[3] ? 'Synonyms: '+item[3].replace(/\*/g,'') : '', topic:label+' (review)'});
-    refreshRv();
-  });
-  $('reviewBody').querySelectorAll('.sayit').forEach(b => b.onclick = () => speak(b.dataset.say, b));
-  fillPron($('reviewBody'));
-  $('reviewGo').onclick = () => { $('reviewDlg').close(); if(!tick && !rolling) roll(); };
-  $('reviewDlg').showModal();
-  $('reviewBody').scrollTop = 0; $('reviewDlg').scrollTop = 0;
-}
-$('reviewClose').onclick = () => $('reviewDlg').close();
+// Words and ideas on the page now: Part 1 = the topic, Part 2 = the open cue card
+function reviewFor(){ if(part===2){ const c = openNo && lessonFor(current); return c ? {vocab: c.words} : null; } return window.REVIEWS && topic ? window.REVIEWS['1:' + topic.id] : null; }
 
 // ================= Topic page: 1 Vocabulary & activities · 2 Review ideas · 3 Roll the dice =================
 // On wide screens the 3 columns sit side by side; on phones and iPads they are 3 tabs.
 let colNow = store.get('ls_col') || 'vocab', actNow = 'words';
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const shuffle = a => { a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const topicLabel = () => PARTS[part].name + ' · ' + topic.name;
+const topicLabel = () => PARTS[part].name + ' · ' + topic.name + (part===2 && openNo ? ' · Cue card ' + openNo : '');
 function showCol(c, scroll){
   colNow = c; store.set('ls_col', c);
   document.querySelectorAll('#colTabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.col === c));
@@ -1787,6 +1880,7 @@ function setAct(a){
   ({words:renderWords, match:startMatch, game:renderRushStart, fill:startFill}[a] || renderWords)();
 }
 function renderTopicCols(){
+  stopRush(); setP2Mode(); if(part===2 && !openNo) return;   // Part 2: the list of cue cards first
   showCol(colNow);
   setAct(actNow);
   renderIdeas();
@@ -1799,15 +1893,18 @@ function renderWords(){
   const saved = w => !!findWord(w);
   const btn = w => `<button class="save" type="button" data-w="${esc(w)}" aria-pressed="${saved(w)}">${saved(w)?'★ Saved':'+ Save'}</button>`;
   const synHTML = t => t.split(/\s*,\s*/).filter(Boolean).map(x => pw(x.replace(/\*/g,'')) + (x.includes('*') ? '<sup class="lowf" title="less common">*</sup>' : '')).join(', ');
-  box.innerHTML = `<p class="act-intro">Learn these ${r.vocab.length} words first, then try the activities. Click a word to hear it · <sup class="lowf">*</sup> = less common (great for a higher band).</p>
+  // Part 2: also the phrases of the sample answer, with the sentence they are used in
+  const sm = part===2 && sampleFor(current), phrases = sm ? sm.v.filter(([w]) => !r.vocab.some(x => norm(x[0]) === norm(w))).map(([w, vi]) => [w, vi, '', findExample(sm.a.replace(/\n+/g, ' '), w)]) : [];
+  box.innerHTML = `<p class="act-intro">Learn these ${r.vocab.length} words first, then try the activities. Click a word to hear it${part===2 ? '. This part gets a ✓ when you finish <b>Match</b> and <b>Complete</b>.' : ' · <sup class="lowf">*</sup> = less common (great for a higher band).'}</p>
     <ul class="vwl" style="grid-template-columns:minmax(0,1fr)">${r.vocab.map(([w,vi,syn,ex,low]) => `<li class="vw">
       <div class="vw-top"><span><b>${pw(w)}</b>${low ? '<sup class="lowf" title="less common">*</sup>' : ''} ${ipaSpan(w)}</span>${btn(w)}</div>
       <div class="vw-vi">${esc(vi)}</div>
       ${syn ? `<div class="vw-syn"><span class="lbl2">Synonyms:</span> ${synHTML(syn)}</div>` : ''}
       <div class="vw-ex">“${esc(ex)}”</div></li>`).join('')}</ul>
+    ${phrases.length ? `<h3 style="margin:18px 0 8px">💬 Phrases from the sample answer</h3><ul class="vwl" style="grid-template-columns:minmax(0,1fr)">${phrases.map(([w,vi,,ex]) => `<li class="vw"><div class="vw-top"><span><b>${pw(w)}</b> ${ipaSpan(w)}</span>${btn(w)}</div><div class="vw-vi">${esc(vi)}</div>${ex ? `<div class="vw-ex">“${esc(ex)}”</div>` : ''}</li>`).join('')}</ul>` : ''}
     <div class="row"><button class="btn" type="button" data-go="match">🧩 Practise: match the meanings</button></div>`;
   box.querySelectorAll('.save').forEach(b => b.onclick = () => {
-    const w = b.dataset.w, it = r.vocab.find(x => x[0] === w) || [];
+    const w = b.dataset.w, it = r.vocab.concat(phrases).find(x => x[0] === w) || [];
     if(saved(w)) removeWord(findWord(w).id);
     else addWord({word:w, vi:it[1]||'', example:it[3]||'', note: it[2] ? 'Synonyms: '+it[2].replace(/\*/g,'') : '', topic:topicLabel()+' (vocabulary)'});
     const on = saved(w); b.setAttribute('aria-pressed', on); b.textContent = on ? '★ Saved' : '+ Save';
@@ -1898,7 +1995,7 @@ function matchRoundDone(){
 // ---- 🎮 Activity 2: Word Rush (60-second game) ----
 let rush = null;
 const RUSH_SECS = 60;
-const bestKey = () => 'ls_rush_best_' + part + '_' + topic.id;
+const bestKey = () => 'ls_rush_best_' + part + '_' + topic.id + (part===2 ? '_c' + openNo : '');
 function stopRush(){ if(rush && rush.timer){ clearInterval(rush.timer); rush.timer = null; } }
 function renderRushStart(){
   const r = reviewFor(), box = $('actBody');
@@ -1962,9 +2059,9 @@ function endRush(){
 let fill = null;
 function startFill(){
   const box = $('actBody');
-  const items = questions.map(q => ({q, sm:sampleFor(q)})).filter(x => x.sm && x.sm.v.length);
+  const items = (part===2 ? fillItems() : questions.map(q => ({q, sm:sampleFor(q)}))).filter(x => x.sm && x.sm.v.length);
   if(!items.length){ box.innerHTML = '<p class="act-intro">There are no sample answers for these questions yet.</p>'; return; }
-  fill = {items: shuffle(items), i:0, done:0, firstRight:0, gapsTotal:0};
+  fill = {items: part===2 ? items : shuffle(items), i:0, done:0, firstRight:0, gapsTotal:0};
   renderFill();
 }
 function renderFill(){
@@ -1981,13 +2078,21 @@ function renderFill(){
   html += esc(text.slice(at));
   const qText = it.q.title || it.q.q || '';
   box.innerHTML = `<p class="act-intro">Put the words into the gaps – drag them, or tap a word and then a gap. Tap a filled gap to take the word out.</p>
-    <div class="act-top"><span>Answer ${f.i+1} of ${f.items.length}</span><span>✅ ${f.done} completed</span></div>
+    <div class="act-top"><span>${part===2 ? 'Exercise' : 'Answer'} ${f.i+1} of ${f.items.length}</span><span>✅ ${f.done} completed</span></div>
     <p class="fillq">❓ ${esc(qText.split('\n')[0])}</p>
     <div class="bankchips" id="fBank" aria-label="Words to use">${shuffle(ranges.map(r => r[2])).map(p => `<button class="mchip" type="button" aria-pressed="false" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>
     <p class="filltext" id="fText">${html}</p>
-    <div class="row"><button class="btn" type="button" id="fCheck">Check</button><button class="btn ghost" type="button" id="fShow">Show answers</button><button class="btn ghost" type="button" id="fNext">Next answer ›</button></div>
+    <div class="row"><button class="btn" type="button" id="fCheck">Check</button><button class="btn ghost" type="button" id="fShow">Show answers</button><button class="btn ghost" type="button" id="fNext" ${f.items.length > 1 ? '' : 'hidden'}>${part===2 ? 'Next exercise' : 'Next answer'} ›</button></div>
     <p class="status" id="fMsg" role="status"></p>`;
   f.checked = false; f.gaps = ranges.length;
+  if(part===2 && (cardRec().fd || []).includes(f.i)){   // finished before: the full answer is still here
+    box.querySelectorAll('.gap').forEach(g => { g.textContent = g.dataset.ans; g.classList.remove('empty'); g.classList.add('ok'); g.removeAttribute('data-drop'); });
+    $('fBank').innerHTML = '<span class="note">✅ You completed this one.</span>'; $('fCheck').hidden = $('fShow').hidden = true;
+    $('fMsg').innerHTML = '<button class="btn ghost sm" type="button" id="fRedo">🔁 Do it again</button>';
+    $('fRedo').onclick = () => { cardSave(cardItem(), {fd: (cardRec().fd || []).filter(x => x !== f.i)}); renderFill(); };
+    $('fNext').onclick = () => { f.i = (f.i + 1) % f.items.length; renderFill(); };
+    return;
+  }
   const bank = $('fBank');
   const putBack = gap => { if(!gap.dataset.filled) return;
     const c = document.createElement('button'); c.className = 'mchip'; c.type = 'button'; c.setAttribute('aria-pressed','false'); c.dataset.p = gap.dataset.filled; c.textContent = gap.dataset.filled;
@@ -2020,22 +2125,23 @@ function renderFill(){
 }
 function fillAnswerDone(){
   const f = fill; f.done++;
-  hwActivityDone('fill', f.firstRight, f.gapsTotal);
+  if(part===2) cardFilled(f.i, f.items.length); else hwActivityDone('fill', f.firstRight, f.gapsTotal);
   const text = f.items[f.i].sm.a;
   $('fMsg').innerHTML = `🎉 All correct! <button class="btn ghost sm" type="button" id="fHear">🔊 Listen</button>`;
   $('fHear').onclick = () => speak(text, $('fHear'));
-  $('fBank').innerHTML = '<span class="note">Great – press “Next answer” for another one, or roll the dice and use these words yourself.</span>';
+  $('fBank').innerHTML = '<span class="note">' + (part===2 ? 'Great! Now use these words in your own answer: 3 Practise the test.' : 'Great – press “Next answer” for another one, or roll the dice and use these words yourself.') + '</span>';
 }
 
 // ---- 💡 Column 2: explore the ideas ----
 function renderIdeas(){
+  if(part===2){ renderCardIdeas(); return; }
   const r = reviewFor(), box = $('ideasBody');
   if(!r){ box.innerHTML = '<p class="act-intro">There are no review ideas for this topic yet.</p>'; return; }
-  const sides = part===3 ? ['One view', 'Another view'] : part===2 ? ['How to do it', 'Tip'] : ['Talk about', 'Add'];
+  const sides = part===3 ? ['One view', 'Another view'] : ['Talk about', 'Add'];
   const structs = (list, cls) => `<div class="band ${cls}"><h4>${cls==='b6'?'Simple':'More advanced'}</h4>${list.map(([pat,ex]) => `<p class="st"><code>${esc(pat)}</code><br>“${esc(ex)}”</p>`).join('')}</div>`;
   box.innerHTML = `
     <p class="lead">${esc(r.intro)}</p>
-    <section><h3>💡 ${part===3 ? 'Key ideas – see both sides' : part===2 ? 'How to plan your 2 minutes' : 'What to talk about'}</h3>
+    <section><h3>💡 ${part===3 ? 'Key ideas – see both sides' : 'What to talk about'}</h3>
       <div style="display:grid;gap:10px">${r.ideas.map((it,i) => Array.isArray(it) ? (([q,a,b]) => `<div class="idea"><b>${esc(q)}</b><div class="two">
         <p class="side a"><span class="tag">${sides[0]}</span>${esc(a)}</p><p class="side b"><span class="tag">${sides[1]}</span>${esc(b)}</p></div></div>`)(it)
         : `<div class="idea"><b>${i+1}. ${esc(it.q)}</b><ul class="ipts">${it.pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${it.say ? `<p class="say"><span class="tag">💬 You could say</span> “${esc(it.say)}” <button class="btn ghost sm sayit" type="button" data-say="${esc(it.say)}" title="Listen">🔊</button></p>` : ''}</div>`).join('')}</div>

@@ -166,7 +166,13 @@ Describe a gift that you recently gave to others.
 - when it happened
 - who you gave it to
 - what gift you gave to the person
-and explain why you gave this gift to others.`},
+and explain why you gave this gift to others.
+
+Describe a gift you have received recently.
+- what the gift was
+- who gave it to you
+- when and why you received it
+and explain how you felt about receiving this gift.`},
 {id:'experiences', name:'Experiences', text:`Describe a time when you helped someone.
 - who you helped
 - when and where it happened
