@@ -30,6 +30,10 @@ p.sub{margin:0 0 20px;opacity:.85}
 .tests button{border:2px solid var(--blue);background:transparent;color:var(--blue);border-radius:12px;padding:8px 16px;font:600 17px Fredoka,sans-serif;cursor:pointer}
 .tests button.on{background:var(--blue);color:#fff}
 .tests button .done{font-size:13px}
+.tfold{border:2px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:10px}
+.tfold summary{cursor:pointer;font:600 19px Fredoka,sans-serif;color:var(--blue)}
+.tfold summary small{font:600 14px Nunito,sans-serif;color:var(--soft);margin-left:6px}
+.ctx{margin:0 0 4px;color:var(--soft);font-size:15px}
 .part h2 small{font:600 15px Nunito,sans-serif;color:var(--soft);margin-left:6px}
 .q{border-top:1.5px solid var(--line);padding:14px 0}
 .q:first-of-type{border-top:0}
@@ -113,11 +117,12 @@ details.script p{margin:6px 0}
 }
 </style>
 <script src="listening-data.js"></script>
+<script src="ket.js"></script>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div><h1>🎧 Listening</h1><p class="sub">IELTS L19 · L20 · B1 practice tests</p></div>
+    <div><h1>🎧 Listening</h1><p class="sub">IELTS L19 · L20 · KET (A2) and B1 practice tests</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="pill" href="index.html">🏠 Home</a>
       <span class="pill" id="whoName">👤</span>
@@ -127,9 +132,9 @@ details.script p{margin:6px 0}
   <section class="card">
     <h2>How to do the test</h2>
     <ol>
-      <li>Choose your test below (Tests 1–32). The recordings, pictures and questions are all on this page.</li>
+      <li>Choose your test below: B1 Tests 1–32 or the New KET Listening tests 1–44 (A2). The recordings, pictures and questions are all on this page.</li>
       <li>Play each part and listen <b>twice</b>. Choose or write your answers.</li>
-      <li>For every multiple-choice question, write the <b>key information</b> you heard that tells you why you chose that answer. (Gap fills have no key information box – the words you write are the key information.)</li>
+      <li>For every question where you choose an answer, write the <b>key information</b> you heard that tells you why you chose that answer. (Gap fills have no key information box – the words you write are the key information.)</li>
       <li>Press <b>Submit</b>. Then you see your score, the right answers with explanations, and the audioscript.</li>
     </ol>
     <p class="why" style="margin-top:10px">Your answers are kept while you work. After you submit, your answers and score stay here, so you can look at them any time. Press <b>🔁 Redo from the beginning</b> to do the test again.</p>
@@ -137,7 +142,7 @@ details.script p{margin:6px 0}
 
   <section class="card">
     <h2>Choose your test</h2>
-    <div class="tests" id="tests"></div>
+    <div id="tests"></div>
   </section>
 
   <div id="doneBar"></div>
@@ -155,8 +160,14 @@ details.script p{margin:6px 0}
 <div id="toast"></div>
 <script>
 {
-const DATA = window.B1_LISTEN || {};
-const TESTS = Object.keys(DATA).map(Number);
+// test ids: "1"…"32" = B1 tests (listening-data.js), "ket-1"…"ket-44" = New KET Listening tests (ket.js; each one loads when it is opened)
+const DATA = {...(window.B1_LISTEN || {})};
+const B1 = Object.keys(DATA), KETS = window.KET ? KET.ids.map(n => 'ket-' + n) : [], TESTS = [...B1, ...KETS];
+const isKet = t => String(t).startsWith('ket-'), numOf = t => String(t).replace('ket-', '');
+const nameOf = t => (isKet(t) ? 'KET Test ' : 'Test ') + numOf(t);
+const itemOf = t => isKet(t) ? 'listen:ket-test' + numOf(t) : 'listen:b1-test' + t;
+const hashOf = t => isKet(t) ? '#' + t : '#test-' + t;
+const LET = 'ABCDEFGH'.split('');
 const partsOf = t => (DATA[t] || {parts: []}).parts;
 const qnums = p => p.kind === 'gap' ? p.nums : p.items.map(i => i.no);
 const keyOf = (t, no) => { for (const p of partsOf(t)) for (const a of p.answers) if (a.no === no) return a; return null; };
@@ -166,6 +177,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const nrm = s => String(s || '').toLowerCase().replace(/[.,!?'"’]/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+// KET gap fills are often times and prices: 4:20 = 4.20, £4 = 4, 10 am = 10am
+const tight = s => nrm(s).replace(/[\s:£$€]/g, '');
+const isRight = (t, key, ans) => key.split('|').some(z => nrm(z) === nrm(ans) || (isKet(t) && !!tight(ans) && tight(z) === tight(ans)));
 let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); };
 
 let student = null;
@@ -178,17 +192,21 @@ const draftKey = t => 'rs_listen_' + me + '_' + t;
 const resKey = t => 'rs_listen_res_' + me + '_' + t;   // after Submit: {marks: {no: true|false}, score, t}
 const redoKey = t => 'rs_listen_redo_' + me + '_' + t;   // when the student last pressed Redo (older saved work is not brought back)
 const doneKey = 'rs_listen_done_' + me;
-let test = +(location.hash.match(/test-(\d+)/) || [])[1] || 1;
-if (!TESTS.includes(test)) test = TESTS[0] || 1;
-const doneList = () => { try { return JSON.parse(store.get(doneKey) || '[]'); } catch (e) { return []; } };
+const fromHash = () => { const m = location.hash.match(/^#(ket|test)-(\d+)/), t = m ? (m[1] === 'ket' ? 'ket-' : '') + +m[2] : ''; return TESTS.includes(t) ? t : ''; };
+let test = fromHash() || TESTS[0];
+const doneList = () => { try { return JSON.parse(store.get(doneKey) || '[]').map(String); } catch (e) { return []; } };
 const allNos = () => partsOf(test).flatMap(qnums);
 
 function drawTests(){
   const done = doneList();
-  $('tests').innerHTML = TESTS.map(t => `<button type="button" data-t="${t}" class="${t === test ? 'on' : ''}">Test ${t}${done.includes(t) ? ' <span class="done">✓</span>' : ''}</button>`).join('');
+  const was = [...$('tests').querySelectorAll('details')].map(d => d.open);   // keep folders the student opened
+  $('tests').innerHTML = [['B1 listening tests', B1], [(window.KET || {}).folder || '', KETS]].filter(x => x[1].length).map(([name, list], i) => {
+    const n = list.filter(t => done.includes(t)).length;
+    return `<details class="tfold"${was[i] || list.includes(test) ? ' open' : ''}><summary>📁 ${esc(name)} <small>${list.length} tests${list === KETS ? ' · A2 Key (KET)' : ''}${n ? ` · ${n} done ✓` : ''}</small></summary><div class="tests">${list.map(t => `<button type="button" data-t="${t}" class="${t === test ? 'on' : ''}">${nameOf(t)}${done.includes(t) ? ' <span class="done">✓</span>' : ''}</button>`).join('')}</div></details>`;
+  }).join('');
 }
 function load(){ try { return JSON.parse(store.get(draftKey(test)) || '{}'); } catch (e) { return {}; } }
-function save(){ store.set(draftKey(test), JSON.stringify(read())); }
+function save(){ if (DATA[test]) store.set(draftKey(test), JSON.stringify(read())); }
 function read(){
   const a = {};
   allNos().forEach(no => {
@@ -200,23 +218,32 @@ function read(){
 const whyBox = (no, v) => `<textarea id="w${no}" placeholder="Key information: what did you hear that shows the answer?">${esc(v.why || '')}</textarea>`;
 const explainBox = no => `<div class="explain" id="x${no}"></div>`;
 function itemHTML(p, it, v){
-  const L = ['A','B','C'];
   let field;
-  if (p.kind === 'pic') field = `<div class="pics">${it.pics.map((src, i) => `<label><input type="radio" name="q${it.no}" value="${L[i]}"${v.ans === L[i] ? ' checked' : ''}><img src="${esc(src)}" alt="Picture ${L[i]}" loading="lazy" referrerpolicy="no-referrer"><b>${L[i]}</b></label>`).join('')}</div>`;
-  else field = `<div class="abc${it.opts.length === 2 ? ' row' : ''}">${it.opts.map((o, i) => `<label><input type="radio" name="q${it.no}" value="${L[i]}"${v.ans === L[i] ? ' checked' : ''}><b>${L[i]}</b><span>${esc(o)}</span></label>`).join('')}</div>`;
-  return `<div class="q" id="q${it.no}"><div class="qh"><span class="qn">${it.no}</span>${it.stem ? `<p class="stem">${esc(it.stem)}</p>` : ''}<span class="mark" id="m${it.no}"></span></div>${field}${whyBox(it.no, v)}${explainBox(it.no)}</div>`;
+  if (p.kind === 'pic') field = `<div class="pics">${it.pics.map((src, i) => `<label><input type="radio" name="q${it.no}" value="${LET[i]}"${v.ans === LET[i] ? ' checked' : ''}><img src="${esc(src)}" alt="Picture ${LET[i]}" loading="lazy" referrerpolicy="no-referrer"><b>${LET[i]}</b></label>`).join('')}</div>`;
+  else field = `<div class="abc${it.opts.length === 2 || p.kind === 'match' ? ' row' : ''}">${it.opts.map((o, i) => `<label><input type="radio" name="q${it.no}" value="${LET[i]}"${v.ans === LET[i] ? ' checked' : ''}><b>${LET[i]}</b><span>${esc(o)}</span></label>`).join('')}</div>`;
+  return `<div class="q" id="q${it.no}">${it.context ? `<p class="ctx">${esc(it.context)}</p>` : ''}<div class="qh"><span class="qn">${it.no}</span>${it.stem ? `<p class="stem">${esc(it.stem)}</p>` : ''}<span class="mark" id="m${it.no}"></span></div>${field}${whyBox(it.no, v)}${explainBox(it.no)}</div>`;
 }
 const loadRes = t => { try { return JSON.parse(store.get(resKey(t)) || 'null'); } catch (e) { return null; } };
 // a finished test: score, date and the Redo button on top; the answers below can be read but not changed
 function drawDone(){
   const res = loadRes(test), day = res && res.t ? ' on ' + new Date(res.t).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : '';
-  $('doneBar').innerHTML = res ? `<div class="donebar"><span>✅ You finished <b>Test ${test}</b>${day}: <b>${res.score} / ${allNos().length}</b>. Your answers are saved below.</span><button type="button" class="btn ghost" data-redo="1">🔁 Redo from the beginning</button></div>` : '';
+  $('doneBar').innerHTML = res ? `<div class="donebar"><span>✅ You finished <b>${nameOf(test)}</b>${day}: <b>${res.score} / ${allNos().length}</b>. Your answers are saved below.</span><button type="button" class="btn ghost" data-redo="1">🔁 Redo from the beginning</button></div>` : '';
   $('sheet').classList.toggle('finished', !!res);
   $('sheet').querySelectorAll('.qbox input').forEach(x => { x.disabled = !!res; });
   $('sheet').querySelectorAll('.qbox textarea').forEach(x => { x.readOnly = !!res; });
-  $('send').hidden = !!res;
+  $('send').hidden = !!res || !DATA[test];
+}
+// KET tests come from their own file: load it first, then draw
+async function loadKet(){
+  const t = test;
+  $('doneBar').innerHTML = ''; $('src').innerHTML = ''; $('msg').textContent = ''; $('send').hidden = true;
+  $('sheet').innerHTML = '<section class="card"><p class="locked" style="margin:0">Loading the test…</p></section>';
+  try { DATA[t] = await KET.load(+numOf(t)); }
+  catch (e) { if (t === test) $('sheet').innerHTML = `<section class="card"><p style="margin:0 0 10px">⚠ The test could not be loaded (${esc(e.message)}). Check the internet and try again.</p><button type="button" class="btn" data-reload="1">Try again</button></section>`; return; }
+  if (t === test) drawSheet();   // not if the student opened another test meanwhile
 }
 function drawSheet(){
+  if (!DATA[test]) { if (isKet(test)) loadKet(); return; }
   const d = load(), res = loadRes(test);
   $('sheet').innerHTML = partsOf(test).map((p, pi) => {
     let qs;
@@ -272,21 +299,23 @@ window.addEventListener('resize', () => document.querySelectorAll('.qwrap').forE
 function showMarks(marks, score){
   allNos().forEach(no => {
     const k = keyOf(test, no); if (!k) return;
-    const ok = marks[no], m = $('m' + no), first = k.key.split('|')[0];
+    const ok = marks[no], m = $('m' + no), first = k.key.split('|')[0], show = k.key.split('|').join(' / ') + (k.text ? ' – ' + k.text : '');
     m.textContent = ok ? '✓' : '✗ ' + first; m.className = 'mark ' + (ok ? 'ok' : 'no');
     const g = $('g' + no); if (g) g.classList.add(ok ? 'right' : 'wrong');
-    const x = $('x' + no); x.innerHTML = `<b>${no}. ${esc(k.key.split('|').join(' / '))}</b> – ${esc(k.why)}`;
+    const x = $('x' + no); x.innerHTML = `<b>${no}. ${esc(show)}</b> – ${esc(k.why)}`;
     $('q' + no).classList.add('reviewed');
   });
   partsOf(test).forEach((p, pi) => { const box = document.querySelector(`#part${pi + 1} .scriptbox`); if (box && !box.querySelector('details')) box.innerHTML = `<details class="script"><summary>📜 Audioscript – ${esc(p.title)}</summary>${p.script}</details>`; });
   if (score != null) $('msg').textContent = `Your score: ${score} / ${allNos().length}`;
 }
-function pickTest(t){ save(); test = t; history.replaceState(null, '', '#test-' + t); drawTests(); drawSheet(); window.scrollTo({top: $('sheet').offsetTop - 10, behavior: 'smooth'}); }
+function pickTest(t){ save(); test = t; history.replaceState(null, '', hashOf(t)); drawTests(); drawSheet(); window.scrollTo({top: $('sheet').offsetTop - 10, behavior: 'smooth'}); }
 
-$('tests').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) pickTest(+b.dataset.t); });
+$('tests').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) pickTest(b.dataset.t); });
+window.addEventListener('hashchange', () => { const t = fromHash(); if (t && t !== test) pickTest(t); });
 $('sheet').addEventListener('input', e => { e.target.classList.remove('miss'); const q = e.target.closest('.q'); if (q) q.querySelectorAll('.miss').forEach(x => x.classList.remove('miss')); save(); });
 $('sheet').addEventListener('change', save);
 $('sheet').addEventListener('click', e => {
+  if (e.target.closest('[data-reload]')) { drawSheet(); return; }
   const b = e.target.closest('[data-skip]'); if (!b) return;
   const a = b.closest('.pleft').querySelector('audio'); a.currentTime = Math.max(0, Math.min(a.duration || 1e9, a.currentTime + +b.dataset.skip));
 });
@@ -294,7 +323,7 @@ $('sheet').addEventListener('change', e => { if (e.target.matches('[data-rate]')
 // one recording at a time
 $('sheet').addEventListener('play', e => document.querySelectorAll('audio.player').forEach(a => { if (a !== e.target) a.pause(); }), true);
 function redo(){
-  if (!confirm('Redo Test ' + test + ' from the beginning? Your answers here will be cleared.')) return;
+  if (!confirm('Redo ' + nameOf(test) + ' from the beginning? Your answers here will be cleared.')) return;
   store.del(draftKey(test)); store.del(resKey(test)); store.set(redoKey(test), new Date().toISOString());
   drawSheet(); $('sheet').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
@@ -308,7 +337,7 @@ async function pullDone(){
     const j = await r.json(); if (!j || !Array.isArray(j.mine)) return;
     const done = doneList(); let redraw = false;
     j.mine.forEach(x => {
-      const t = +(String(x.item).match(/^listen:b1-test(\d+)$/) || [])[1]; if (!t || !TESTS.includes(t)) return;
+      const m = String(x.item).match(/^listen:(b1|ket)-test(\d+)$/), t = m ? (m[1] === 'ket' ? 'ket-' : '') + m[2] : ''; if (!TESTS.includes(t)) return;
       if (!done.includes(t)) done.push(t);
       const s = x.state, res = loadRes(t); if (!s || !s.d || !s.marks) return;   // sent before answers were saved: only the ✓
       if (new Date(x.t) <= new Date(store.get(redoKey(t)) || 0) || (res && new Date(x.t) <= new Date(res.t || 0))) return;
@@ -335,13 +364,13 @@ $('send').addEventListener('click', async () => {
   let score = 0; const marks = {}, sent = test;
   const answers = NOS.map(no => {
     const v = a[no], k = keyOf(test, no), c = k ? k.key : '';
-    const ok = c.split('|').some(z => nrm(z) === nrm(v.ans));
+    const ok = isRight(test, c, v.ans);
     marks[no] = ok; if (ok) score++;
     const part = partsOf(test).find(p => qnums(p).includes(no));
     return {q: 'Question ' + no, s: `Q${no} (${part ? part.title : ''}): ${v.ans}${ok ? ' ✓' : ' ✗ (' + c.split('|')[0] + ')'}`, a: part && part.kind === 'gap' ? 'Answer: ' + v.ans : 'Key information: ' + v.why, ok, c};
   });
-  const body = {type: 'res_add', name: student.name, cls: student.cls, item: 'listen:b1-test' + test,
-    label: `Listening B1 Test ${test}`, score, total: NOS.length, answers,
+  const body = {type: 'res_add', name: student.name, cls: student.cls, item: itemOf(test),
+    label: `Listening ${isKet(test) ? 'KET' : 'B1'} Test ${numOf(test)}`, score, total: NOS.length, answers,
     state: {d: Object.fromEntries(NOS.map(no => [no, {ans: String(a[no].ans).slice(0, 200), why: String(a[no].why).slice(0, 900)}])), marks}};
   $('send').disabled = true; $('msg').textContent = 'Sending…';
   try {

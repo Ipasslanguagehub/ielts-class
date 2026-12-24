@@ -1,5 +1,5 @@
 // 🔎 Search the whole site: Lessons (titles, parts, words, activities), Pronunciation (sounds, words, phrases, sentences,
-// minimal pairs), Speaking (topics, Part 1 questions, Part 2 cue cards and their words, topic words, sample-answer phrases) and My word bank.
+// minimal pairs), Listening (test names), Speaking (topics, Part 1 questions, Part 2 cue cards and their words, topic words, sample-answer phrases) and My word bank.
 // Used on every page (and the teacher page). A round 🔎 button (bottom left, or press "/") opens the search.
 // Results link to the page; "?find=<text>" makes the page scroll to that text and flash it.
 // Pages that have their own search box (speaking.html) set window.SITESEARCH_NO_BUTTON = true and call SiteSearch.search().
@@ -43,6 +43,9 @@
       (l.parts || []).forEach(p => { add('Lessons', '📘 Lesson part', lt + ' · ' + p.name, 'Lessons', url('vocabulary.html', l.id + '/' + p.id));
         one(p.words, p.exercises, l.id + '/' + p.id, lt + ' · ' + p.name); });
     });
+    // Listening (test names; the tests themselves load on their page)
+    for(let n = 1; n <= 32; n++) add('Listening', '🎧 Test', 'B1 Listening Test ' + n, 'Listening', url('listening.html', 'test-' + n));
+    for(let n = 1; n <= 44; n++) add('Listening', '🎧 Test', 'KET Listening Test ' + n, 'Listening · New KET Listening tests', url('listening.html', 'ket-' + n), 'A2 Key');
     // Pronunciation
     (window.PRON_SOUNDS || []).forEach(x => {
       const st = '/' + x.ipa + '/ as in ' + x.key, h = 'sound/' + x.ipa;
@@ -78,7 +81,7 @@
     let bank = []; try{ bank = JSON.parse(localStorage.getItem('rs_vocab_' + (st.name + '|' + st.cls).toLowerCase()) || '[]'); }catch(e){}
     return bank.map(w => ({sec:'My words', k:'⭐ My word', t: w.word + (w.vi ? ' – ' + w.vi : ''), s: 'My word bank' + (w.topic ? ' · ' + w.topic : ''), url: url('words.html', '', w.word), f: fold([w.word, w.vi, w.note, w.example].join(' ')), ft: fold(w.word)}));
   }
-  const ORDER = {'⭐ My word':0, '🎤 Topic':1, '📘 Lesson':1, '📘 Lesson part':1, '🔊 Sound':2, '👂 Minimal pairs':2, '📚 Word':3, '❓ Question':4, '🃏 Cue card':4, '✍️ Activity':5, '🔊 Word':5, '👂 Word pair':6, '💡 Sample phrase':7, '🔊 Phrase':8};
+  const ORDER = {'⭐ My word':0, '🎤 Topic':1, '📘 Lesson':1, '📘 Lesson part':1, '🎧 Test':1, '🔊 Sound':2, '👂 Minimal pairs':2, '📚 Word':3, '❓ Question':4, '🃏 Cue card':4, '✍️ Activity':5, '🔊 Word':5, '👂 Word pair':6, '💡 Sample phrase':7, '🔊 Phrase':8};
   async function search(q, max){
     await load();
     const terms = fold(q).trim().split(/\s+/).filter(Boolean); if(!terms.length) return {terms, hits: []};
