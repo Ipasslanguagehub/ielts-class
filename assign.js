@@ -4,7 +4,10 @@
 (function(){
   const URL_ = ((window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl) || 'https://ielts-l19-l20.dothithanhdung.workers.dev').replace(/\/+$/, '') + '/class';
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const student = () => { try{ const s = JSON.parse(localStorage.getItem('rs_student')||'null'); return s && s.name && s.cls && s.user !== 'teacher' ? s : null; }catch(e){ return null; } };   // the teacher's preview sends nothing
+  // The student who was logged in when this page opened. Never read again later: on a shared device another student may have logged in
+  // on another tab, and the work on this page would go under the wrong name.
+  const ME = (() => { try{ const s = JSON.parse(localStorage.getItem('rs_student')||'null'); return s && s.name && s.cls && s.user !== 'teacher' ? s : null; }catch(e){ return null; } })();   // the teacher's preview sends nothing
+  const student = () => ME;
   const CACHE = 'asg_cache_v1';
 
   // ---------- catalogue of everything that can be assigned ----------

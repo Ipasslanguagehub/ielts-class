@@ -418,6 +418,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 <script src="shrink.js"></script>
 <script src="recstore.js"></script>
 <script src="assign.js"></script>
+<script src="whoami.js"></script>
 </head>
 <body>
 <header class="band"><div class="wrap">
@@ -510,6 +511,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
      <div class="meta"><span id="count">Question –</span><span id="left"></span></div>
      <div class="q" id="q">Your question will appear here.</div>
      <div class="p2help" id="p2help" hidden></div>
+     <p class="note" data-recwho style="margin:0"></p>
      <div class="row" id="timerRow" hidden>
       <div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="44"/><circle class="fg" id="fg" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><span class="num" id="num">60</span></div>
       <div style="display:grid;gap:8px;flex:1 1 200px">
@@ -664,7 +666,7 @@ function chooseTopic(id){
   parseQs(); resetCard(); renderTopicCols(); showTopicDone();
 }
 // ---- Answers stay after logging out: ✅ on topics already answered (this device + the class sheet), and a choice to start a topic again ----
-function spDoneKey(){ try{ const s = JSON.parse(localStorage.getItem('rs_student')||'null'); return s ? 'ls_speak_done_' + (s.name+'|'+s.cls).toLowerCase() : ''; }catch(e){ return ''; } }
+function spDoneKey(){ try{ const s = student || JSON.parse(localStorage.getItem('rs_student')||'null'); return s ? 'ls_speak_done_' + (s.name+'|'+s.cls).toLowerCase() : ''; }catch(e){ return ''; } }
 function spDoneMap(){ try{ const k = spDoneKey(); return k ? JSON.parse(localStorage.getItem(k)||'{}') || {} : {}; }catch(e){ return {}; } }
 // Saved answers of each topic: {item: {question: {a: what the student said, t, secs}}}; questions are cut to 300 letters, like in the class sheet
 const qCut = q => String(q||'').slice(0, 300);

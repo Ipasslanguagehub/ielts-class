@@ -120,7 +120,7 @@ function exHTML(ex, i){
   } else if(ex.type === 'speak'){
     const key = 'vnotes_' + cur.id + '_' + (ex.notesKey || i) + '_' + (student ? student.user : '');
     h += `<ul>${ex.prompts.map(p=>`<li>${esc(p)} ${sayB(p)}</li>`).join('')}</ul><p class="note" style="margin:6px 0">Make notes first, then tell your partner. Your notes stay on this device.</p><textarea class="notes" data-key="${esc(key)}" placeholder="My activity: …">${esc(store.get(key)||'')}</textarea>`;
-    if(ex.record) h += `<div class="rec" data-rec="${i}" data-max="${ex.record}"><h4>🎙️ Record your answer <span class="note">(up to ${Math.round(ex.record / 60)} minutes)</span></h4>
+    if(ex.record) h += `<div class="rec" data-rec="${i}" data-max="${ex.record}"><h4>🎙️ Record your answer <span class="note">(up to ${Math.round(ex.record / 60)} minutes)</span></h4><p class="note" data-recwho style="margin:0 0 6px"></p>
       <div class="ap-row"><button type="button" class="btn coral" data-recgo="${i}">● Start recording</button><span class="rec-t">0:00 / ${fmt(ex.record)}</span></div>
       <div class="rec-out"></div><p class="note" style="margin:6px 0 0">When you press ■ Stop, your recording is sent to your teacher automatically. Listen to yourself and try again as many times as you like.</p></div>`;
     h += upHTML(ex, i);
