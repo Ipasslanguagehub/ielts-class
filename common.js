@@ -19,6 +19,9 @@ let toastT; const toast = m => { const t = $("#toast"); t.textContent = m; t.cla
 const sortStudents = list => [...(list || [])].sort((a, b) => coll.compare(a.first, b.first) || coll.compare(a.given, b.given));
 const full = s => clean(s.given + " " + s.first);
 
+// is this homework for this student? (t.only = ids of the chosen students; without it, everyone in the class)
+const isFor = (t, id) => !t.only || (!!id && t.only.includes(id));
+
 /* ---- encryption: class data is stored encrypted with the class password ---- */
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -45,6 +48,7 @@ function normClass(name, v) {
     tasks: Array.isArray(v.tasks) ? v.tasks.map(t => { const x = { id: String(t.id), title: clean(t.title), due: String(t.due || ""), dueTime: String(t.dueTime || ""), note: clean(t.note), created: String(t.created || "") };
       if (t.link) x.link = String(t.link);   // homework links: one (link) or several from different sections (items)
       if (Array.isArray(t.items) && t.items.length) x.items = t.items.filter(i => i && i.link).map(i => ({ link: String(i.link), label: clean(i.label || i.link) }));
+      if (Array.isArray(t.only)) x.only = t.only.map(String);   // homework for chosen students only (their ids); no list = the whole class
       return x }) : [],
     done: v.done && typeof v.done === "object" ? JSON.parse(JSON.stringify(v.done)) : {}
   };
