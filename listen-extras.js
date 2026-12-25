@@ -1,10 +1,11 @@
 // Puts the 📚 vocabulary and the ✍️ dictation on the Listening page (the same file on the L19·L20 site and on Roll and Speak).
-//   const X = ListenExtras({who, peek, send})      who = "name|class" · peek = the teacher is looking (dictation open at once) · send(kind, test, label, score, total, answers), kind "lvocab" or "ldict"
+//   const X = ListenExtras({who, peek, send})      who = "name|class" · peek = the teacher is looking (dictation open at once) · send(kind, test, label, score, total, answers, state), kind "lvocab" or "ldict"
 //   X.draw({id, pid, title, done, nav, section, parts: [{script, items, audio, vocab, dict, text}]})   after the test is drawn and again after Submit
 //       a part can also have done = this part is checked (its dictation opens before Submit); byPart = the page has a Check button for every part
 //       id = test · pid = its name in listening-vocab.js · done = submitted · items = the 5 dictation phrases
 //       nav, section, vocab, dict, text = the elements to fill (text = the full audioscript)
 //   X.go('vocab' | 'dictation')  – homework links …#<test>/vocab and …#<test>/dictation
+//   X.restore(id, dict)          – dictation work saved in the class sheet (state.dict); fills only the parts not started on this device
 //   X.forget(id)                 – "Redo from the beginning"
 (function(){
   const get = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, set = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
@@ -77,7 +78,7 @@
         play: (from, to, b) => playClip(p.audio, from, to, b),
         opened: () => { text(k); nav(); },
         report: () => { const all = T.parts.flatMap((x, i) => (st[i] || {}).answers || []); nav();
-          send('ldict', id, 'Listening dictation · ' + T.title, all.filter(a => a.ok).length, T.parts.reduce((n, x) => n + (x.items || []).length, 0), all); }});
+          send('ldict', id, 'Listening dictation · ' + T.title, all.filter(a => a.ok).length, T.parts.reduce((n, x) => n + (x.items || []).length, 0), all, {dict: st, u: Date.now()}); }});
     }
 
     // 📚 the whole word list + quiz, under the test
@@ -106,7 +107,10 @@
         dictation(k); text(k); });
       if(!same) section(false); nav();
     }
-    return {draw, go, forget: id => { try{ localStorage.removeItem(dictKey(id)); }catch(e){} }};
+    const restore = (id, d) => { const s = read(dictKey(id), {}); let ch = false;
+      Object.keys(d || {}).forEach(k => { const a = s[k] || {}, b = d[k]; if(!b || !b.done || a.done || a.seen || a.again || (a.v || []).some(v => String(v).trim())) return; s[k] = b; ch = true; });
+      if(ch) set(dictKey(id), JSON.stringify(s)); return ch; };
+    return {draw, go, restore, forget: id => { try{ localStorage.removeItem(dictKey(id)); }catch(e){} }};
   };
   window.ListenExtras.clean = clean;
 })();
