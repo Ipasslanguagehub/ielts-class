@@ -182,6 +182,21 @@
      "label": "Speaking Part 1 · Giving gifts"
     }
    ]
+  },
+  {
+   "id": "my2pkzwide69j",
+   "title": "Giving gifts",
+   "due": "2026-12-25",
+   "dueTime": "18:08",
+   "note": "",
+   "created": "2026-12-25",
+   "items": [
+    {
+     "link": "speaking.html#p1/gifts",
+     "label": "Speaking Part 1 · Giving gifts"
+    }
+   ],
+   "link": "speaking.html#p1/gifts"
   }
  ],
  "done": {}
