@@ -1,8 +1,44 @@
 // Lessons (vocabulary.html). Each lesson: words to learn + exercises.
 // Exercise types: gap (fill in), match (choose a meaning), pick (tick the right ones), dialogue (fill in a dialogue),
-// mcq (listening, choose A/B/C: answer is 0 for A, 1 for B, 2 for C; add audio:"audio/…mp3" when the recording is ready), speak (talk about it).
+// mcq (listening, choose A/B/C: answer is 0 for A, 1 for B, 2 for C; add audio:"audio/…mp3" when the recording is ready), speak (talk about it),
+// guess (class game for the big screen, guess-game.js: plays with the lesson's words).
 // Answers: list every accepted answer, separated by "|". To add a lesson, copy one and change the text.
 window.VOCAB_LESSONS = [
+{id:"describe-object", unit:"Lesson 5", title:"Speaking – Describe an object",
+ wordsAfter:"All the words in the game",   // the game comes first; the word list and the flashcards open with a button, so nobody sees the words before playing
+ words:[   // the last value is the kind of card: an object = 1 point, an adjective = 2 points
+  ["scarf","a long piece of cloth you wear around your neck","khăn quàng cổ","/skɑːf/","It's cold today, so put on your scarf.","object"],
+  ["necklace","jewellery you wear around your neck","dây chuyền","/ˈnekləs/","She got a silver necklace for her birthday.","object"],
+  ["bracelet","jewellery you wear around your wrist","vòng tay","/ˈbreɪslət/","My best friend made this bracelet for me.","object"],
+  ["wallet","a small flat case for your money and cards","ví","/ˈwɒlɪt/","I left my wallet at home, so I couldn't pay.","object"],
+  ["watch","a small clock you wear on your wrist","đồng hồ đeo tay","/wɒtʃ/","He looked at his watch to check the time.","object"],
+  ["perfume","a liquid you put on your skin to smell nice","nước hoa","/ˈpɜːfjuːm/","Her perfume smells like roses.","object"],
+  ["teddy bear","a soft toy that looks like a bear","gấu bông","/ˈtedi beə/","My little sister sleeps with her teddy bear.","object"],
+  ["bouquet","a group of flowers tied together as a gift","bó hoa","/buˈkeɪ/","We gave our teacher a bouquet on Teachers' Day.","object"],
+  ["photo album","a book where you keep your pictures","album ảnh","/ˈfəʊtəʊ ˌælbəm/","My grandmother showed me her old photo album.","object"],
+  ["mug","a big cup with a handle for hot drinks","cốc có quai","/mʌɡ/","I drink a mug of hot chocolate every evening.","object"],
+  ["keyring","a small ring where you keep your keys","móc chìa khóa","/ˈkiːrɪŋ/","I bought a keyring as a souvenir from Da Nang.","object"],
+  ["backpack","a bag you carry on your back","ba lô","/ˈbækpæk/","My backpack is full of school books.","object"],
+  ["umbrella","a thing you hold over your head when it rains","cái ô (dù)","/ʌmˈbrelə/","Take an umbrella because it's going to rain.","object"],
+  ["headphones","things you wear over your ears to listen to music","tai nghe","/ˈhedfəʊnz/","I use headphones when I study in a café.","object"],
+  ["scented candle","a candle that smells nice when it burns","nến thơm","/ˌsentɪd ˈkændl/","The scented candle makes my room smell of vanilla.","object"],
+  ["handmade","made by a person, not by a machine","làm thủ công","/ˌhændˈmeɪd/","This handmade card took me two hours.","adjective"],
+  ["thoughtful","kind; showing that you think about what other people need","chu đáo, tinh tế","/ˈθɔːtfl/","It was thoughtful of you to remember my birthday.","adjective"],
+  ["cosy","warm and comfortable","ấm áp, dễ chịu","/ˈkəʊzi/","The café is small but very cosy.","adjective"],
+  ["colourful","having many bright colours","nhiều màu sắc","/ˈkʌləfl/","The market is full of colourful clothes.","adjective"],
+  ["practical","useful in real life","thiết thực, hữu ích","/ˈpræktɪkl/","A lunch box is a practical gift for a student.","adjective"],
+  ["unique","the only one of its kind; different from everything else","độc nhất vô nhị","/juˈniːk/","Every one of her paintings is unique.","adjective"],
+  ["affordable","not too expensive for most people","giá phải chăng","/əˈfɔːdəbl/","This shop sells affordable clothes for students.","adjective"],
+  ["elegant","beautiful in a simple, classic way","thanh lịch","/ˈelɪɡənt/","She looked elegant in her long black dress.","adjective"],
+  ["fragile","easy to break","dễ vỡ","/ˈfrædʒaɪl/","Be careful with that glass – it's very fragile.","adjective"],
+  ["meaningful","important or special to someone","có ý nghĩa","/ˈmiːnɪŋfl/","A letter can be more meaningful than an expensive gift.","adjective"],
+  ["personalised","made for one person, for example with their name on it","làm riêng cho một người","/ˈpɜːsənəlaɪzd/","He gave me a personalised pen with my name on it.","adjective"],
+  ["stylish","fashionable and attractive","hợp thời trang","/ˈstaɪlɪʃ/","My brother always wears stylish shoes.","adjective"],
+  ["waterproof","keeping water out","chống nước","/ˈwɔːtəpruːf/","You need a waterproof jacket for the rainy season.","adjective"],
+  ["lightweight","easy to carry because it weighs very little","nhẹ","/ˈlaɪtweɪt/","This lightweight laptop is easy to take to school.","adjective"],
+  ["delicious","tasting very good","ngon","/dɪˈlɪʃəs/","My mum's spring rolls are delicious.","adjective"]
+ ],
+ exercises:[{type:"guess", title:"🗣️ Guess the word!"}]},
 {id:"phrasal-verbs", unit:"Lesson 22", title:"Phrasal verbs and Listening", ref:"Grammar reference: page 123 – Phrasal verbs",
  examples:3,   // only the first 3 words are shown at the start; the whole list opens with a button before the last exercise
  intro:"A <b>phrasal verb</b> is a verb plus a preposition or adverb (or both). Its meaning is different from the meaning of its separate parts: <b>look after</b> (= be responsible for), <b>hang on</b> (= wait) and <b>run out of</b> (= use all of) are all phrasal verbs.",

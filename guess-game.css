@@ -1,0 +1,51 @@
+/* 🗣️ Guess the word! (guess-game.js): everything is sized to be read from the back of the classroom */
+.gg{--a:light-dark(#2b59c3,#8fb0ff);--b:light-dark(#c4313a,#ff9094);position:fixed;inset:0;z-index:100000;background:var(--bg);color:var(--ink);overflow:auto;display:flex;flex-direction:column;padding:12px max(3vw,14px) 16px;outline:0;font-size:clamp(17px,min(1.7vw,2.9vh),32px);line-height:1.4}
+.gg-tools{display:flex;justify-content:flex-end;gap:8px}
+.gg-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(2.2vh,20px);text-align:center;max-width:1500px;width:100%;margin:0 auto}
+.gg h2{font-size:clamp(30px,min(5vw,8vh),84px);line-height:1.05;margin:0}
+.gg h3{font-size:1.15em;margin:0 0 .2em}
+.gg p{margin:0}
+.gg-lead{font-size:1.15em}
+.gg[data-phase=start]{font-size:clamp(17px,min(1.7vw,2.6vh),30px)}
+.gg-btn{font:600 1em Fredoka,sans-serif;min-height:44px;padding:.4em 1em;border:0;border-radius:14px;background:var(--blue);color:light-dark(#fff,#1b1a30);cursor:pointer}
+.gg-btn.line{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.gg-btn.line.on{background:var(--ink);color:var(--card)}
+.gg-btn.big{font-size:1.4em;padding:.45em 1.3em}
+.gg-btn.green{background:var(--green)}
+.gg-btn:disabled{opacity:.45;cursor:default}
+.gg-btn:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+.gg-tools .gg-btn{font-size:15px;min-height:40px}
+.gg-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
+.gg-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;text-align:left;width:100%}
+.gg-cols>div,.gg-eg{background:var(--card);border-radius:20px;padding:.5em 1em}
+.gg-cols ol,.gg-cols ul{margin:0;padding-left:1.3em}
+.gg-eg{text-align:left;width:100%}
+.gg-t0{color:var(--a)}.gg-t1{color:var(--b)}
+.gg-score{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.gg-score span{background:var(--card);border-radius:18px;padding:.2em .9em;font:600 1.4em Fredoka,sans-serif}
+.gg-score b{font-size:1.5em;margin-left:.25em;font-variant-numeric:tabular-nums}
+.gg[data-phase=final] .gg-score{font-size:1.5em}
+.gg-who{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;max-width:1100px}
+.gg-who>div{background:var(--card);border-radius:26px;padding:min(3vh,28px) 12px;border:6px solid;font-size:1.2em}
+.gg-who span{font-size:min(12vh,90px);line-height:1.1}
+.gg-who p{color:var(--ink)}
+.gg-p0{border-color:var(--a)!important}.gg-p0 h2{color:var(--a)}
+.gg-p1{border-color:var(--b)!important}.gg-p1 h2{color:var(--b)}
+.gg-count{font:700 min(45vh,45vw)/1 Fredoka,sans-serif}
+.gg-top{display:flex;align-items:center;gap:20px;width:100%}
+.gg-time{font:700 clamp(44px,min(8vw,13vh),130px)/1 Fredoka,sans-serif;min-width:2.1em;font-variant-numeric:tabular-nums;text-align:left}
+.gg-time.low{color:light-dark(#b3202a,#ff9094)}
+.gg-bar{flex:1;height:18px;border-radius:9px;background:var(--card);overflow:hidden}.gg-bar i{display:block;height:100%;background:var(--ink)}
+.gg-got{font:600 1.8em Fredoka,sans-serif;white-space:nowrap}
+.gg-card{width:100%;background:var(--card);border-radius:30px;padding:min(3.5vh,40px) 16px}
+.gg-kind{font:600 1.05em Fredoka,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--a)}
+.adjective .gg-kind{color:var(--b)}
+.gg-word{font:700 clamp(38px,min(10.5vw,24vh),210px)/1.08 Fredoka,sans-serif;overflow-wrap:break-word}
+.gg-word.gift{font-size:clamp(34px,min(7vw,18vh),130px)}
+.gg-ipa{font-size:1.45em;color:var(--soft)}
+.gg-say{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.gg-say span,.gg-words span{background:var(--card);border-radius:12px;padding:.2em .7em}
+.gg-words{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font:600 1.4em Fredoka,sans-serif}
+.gg-words .object{color:var(--a)}.gg-words .adjective{color:var(--b)}
+.gg-keys{font-size:15px;opacity:.8}
+@media(max-width:700px){.gg-keys{display:none}.gg-who{gap:10px}}
