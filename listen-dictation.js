@@ -1,4 +1,4 @@
-// Listening dictation: after the test is finished, the audioscript of each part is shown with
+// Listening dictation: after a part is checked (or the whole test is submitted), its audioscript is shown with
 // 5 gaps (connected speech / useful expressions). Students listen, type, check, and then learn from the key.
 //   ListenDictation.draw(el, o)  – o = {test, part, script, items, st, save, report, play(from, to), stop}
 // Phrases, meanings and times: listening-dictation.js / ket/testNN.json (made by tools/make-listening-dictation.py). Used through listen-extras.js.

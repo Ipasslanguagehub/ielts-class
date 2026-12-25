@@ -1,6 +1,7 @@
 // Puts the 📚 vocabulary and the ✍️ dictation on the Listening page (the same file on the L19·L20 site and on Roll and Speak).
 //   const X = ListenExtras({who, peek, send})      who = "name|class" · peek = the teacher is looking (dictation open at once) · send(kind, test, label, score, total, answers), kind "lvocab" or "ldict"
 //   X.draw({id, pid, title, done, nav, section, parts: [{script, items, audio, vocab, dict, text}]})   after the test is drawn and again after Submit
+//       a part can also have done = this part is checked (its dictation opens before Submit); byPart = the page has a Check button for every part
 //       id = test · pid = its name in listening-vocab.js · done = submitted · items = the 5 dictation phrases
 //       nav, section, vocab, dict, text = the elements to fill (text = the full audioscript)
 //   X.go('vocab' | 'dictation')  – homework links …#<test>/vocab and …#<test>/dictation
@@ -52,25 +53,25 @@
 
     let T = null, st = {};
     const has = p => !!(window.ListenDictation && p.items && p.items.length);
-    const ready = () => T.done || peek;
+    const ready = k => T.done || peek || !!T.parts[k].done, anyReady = () => T.parts.some((p, k) => ready(k));
     const checked = k => { const s = st[k] || {}; return !!(s.done || s.seen); };
     const save = () => set(dictKey(T.id), JSON.stringify(st));
     const topOf = el => { const s = el.closest('section') || el; window.scrollTo({top: s.getBoundingClientRect().top + window.scrollY - 10, behavior: 'smooth'}); };
 
     function nav(){
       if(!T.nav) return;
-      const D = T.parts.map((p, k) => k).filter(k => has(T.parts[k])), n = D.filter(checked).length;
-      T.nav.innerHTML = `<nav class="lnav" aria-label="Go to">${T.parts.map((p, k) => `<button type="button" class="pill" data-xpart="${k}">Part ${k + 1}</button>`).join('')}${window.ListenVocab && ListenVocab.has(T.pid) ? '<button type="button" class="pill" data-x="vocab">📚 Vocabulary</button>' : ''}${D.length ? `<button type="button" class="pill${ready() && n < D.length ? ' go' : ''}" data-x="dictation">✍️ Dictation${ready() ? ` · ${n}/${D.length} parts` : ' 🔒'}</button>` : ''}</nav>`;
+      const D = T.parts.map((p, k) => k).filter(k => has(T.parts[k])), n = D.filter(checked).length, R = anyReady(), todo = D.some(k => ready(k) && !checked(k));
+      T.nav.innerHTML = `<nav class="lnav" aria-label="Go to">${T.parts.map((p, k) => `<button type="button" class="pill" data-xpart="${k}">Part ${k + 1}${T.byPart && (T.done || p.done) ? ' ✓' : ''}</button>`).join('')}${window.ListenVocab && ListenVocab.has(T.pid) ? '<button type="button" class="pill" data-x="vocab">📚 Vocabulary</button>' : ''}${D.length ? `<button type="button" class="pill${todo ? ' go' : ''}" data-x="dictation">✍️ Dictation${R ? ` · ${n}/${D.length} parts` : ' 🔒'}</button>` : ''}</nav>`;
       T.nav.onclick = e => { const p = e.target.closest('[data-xpart]'), x = e.target.closest('[data-x]'); if(p) topOf(T.parts[+p.dataset.xpart].vocab); else if(x) go(x.dataset.x); };
     }
     function text(k){
-      const p = T.parts[k], open = ready() && (!has(p) || checked(k) || peek);
+      const p = T.parts[k], open = ready(k) && (!has(p) || checked(k) || peek);
       p.text.innerHTML = open ? `<details class="script"><summary>📜 Audioscript – Part ${k + 1}</summary>${p.script}</details>`
-        : ready() ? '<p class="locked">🔒 The full audioscript opens after you check the dictation.</p>'
-        : `<p class="locked">🔒 The answers${has(p) ? ', the ✍️ listening dictation' : ''} and the audioscript open after you submit.</p>`;
+        : ready(k) ? '<p class="locked">🔒 The full audioscript opens after you check the dictation.</p>'
+        : `<p class="locked">🔒 The answers${has(p) ? ', the ✍️ listening dictation' : ''} and the audioscript open after you ${T.byPart ? 'check this part' : 'submit'}.</p>`;
     }
     function dictation(k){
-      const p = T.parts[k]; if(!has(p)) return; if(!ready()){ p.dict.innerHTML = ''; return; }
+      const p = T.parts[k]; if(!has(p)) return; if(!ready(k)){ p.dict.innerHTML = ''; return; }
       const id = T.id, s = st[k] = st[k] || {};
       ListenDictation.draw(p.dict, {test: T.title, part: k + 1, script: clean(p.script), items: p.items, st: s, save, stop: stopClip,
         play: (from, to, b) => playClip(p.audio, from, to, b),
@@ -91,13 +92,13 @@
       if(!T) return;
       if(what === 'vocab'){ if(!T.section.querySelector('[data-xpage]')) section(true); topOf(T.section.firstElementChild); }
       else if(what === 'dictation'){
-        const D = T.parts.map((p, k) => k).filter(k => has(T.parts[k])), k = D.find(k => !checked(k)) ?? D[0];
-        if(ready() && k !== undefined){ const el = T.parts[k].dict; window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 10, behavior: 'smooth'}); }
-        else { T.nav.querySelector('.hwnote') || T.nav.insertAdjacentHTML('beforeend', '<p class="hwnote">✍️ The listening dictation opens under each part after you do this test and press Submit.</p>'); T.nav.scrollIntoView({block: 'start', behavior: 'smooth'}); }
+        const D = T.parts.map((p, k) => k).filter(k => has(T.parts[k])), O = D.filter(k => ready(k)), k = O.find(k => !checked(k)) ?? O[0];
+        if(k !== undefined){ const el = T.parts[k].dict; window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 10, behavior: 'smooth'}); }
+        else { T.nav.querySelector('.hwnote') || T.nav.insertAdjacentHTML('beforeend', `<p class="hwnote">✍️ The listening dictation opens under each part after you ${T.byPart ? 'do that part and check it' : 'do this test and press Submit'}.</p>`); T.nav.scrollIntoView({block: 'start', behavior: 'smooth'}); }
       }
     }
     function draw(o){
-      const same = T && T.id === o.id && T.parts[0].vocab === o.parts[0].vocab && T.parts[0].vocab.children.length;   // only Submit was pressed: keep the vocabulary as it is
+      const same = T && T.id === o.id && T.parts[0].vocab === o.parts[0].vocab && T.parts[0].vocab.children.length;   // only Check or Submit was pressed: keep the vocabulary as it is
       stopClip(); window.ListenVocab && ListenVocab.stop(); T = o; st = read(dictKey(o.id), {});
       o.parts.forEach((p, k) => { if(!same){
           if(window.ListenVocab && ListenVocab.has(o.pid)) ListenVocab.box(p.vocab, practice(), k, {pause: () => p.audio.pause(), openAll: () => go('vocab')});

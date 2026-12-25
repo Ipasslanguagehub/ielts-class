@@ -55,9 +55,12 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
 .mark.ok{color:var(--green)}.mark.no{color:var(--coral)}
 .submit{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #msg{font-weight:700}
+.partbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}
+.partbar .btn{padding:9px 18px;font-size:16px}
+.partbar.checked{justify-content:space-between;background:light-dark(#e3f6ea,#1f3a2b);border:2px solid var(--green);border-radius:16px;padding:10px 16px}
 .donebar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:light-dark(#e3f6ea,#1f3a2b);border:2px solid var(--green);border-radius:16px;padding:10px 16px;margin:0 0 16px}
 .donebar .btn{padding:8px 16px;font-size:16px}
-.finished .pics label,.finished .abc label{cursor:default}
+.finished .pics label,.finished .abc label,.pchecked .pics label,.pchecked .abc label{cursor:default}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:12px;transition:transform .25s;z-index:9}
 #toast.show{transform:translateX(-50%) translateY(0)}
 /* questions */
@@ -125,7 +128,7 @@ details.script p{margin:6px 0}
 <script src="listening-dictation.js"></script>
 <script src="listen-vocab.js"></script>
 <script src="listen-dictation.js"></script>
-<script src="listen-extras.js"></script>
+<script src="listen-extras.js?v=2"></script>
 </head>
 <body>
 <div class="wrap">
@@ -144,10 +147,11 @@ details.script p{margin:6px 0}
       <li>Play each part and listen <b>twice</b>. Choose or write your answers.</li>
       <li>For every question where you choose an answer, write the <b>key information</b> you heard that tells you why you chose that answer. (Gap fills have no key information box – the words you write are the key information.)</li>
       <li>📚 Under the player there are words and phrases from the recording. Click one to learn it, or do the word quiz under the test.</li>
-      <li>Press <b>Submit</b>. Then you see your score and the right answers with explanations.</li>
-      <li>✍️ Then do the <b>listening dictation</b> under each part: 5 phrases that are hard to hear. After you check it, the full audioscript opens.</li>
+      <li>When you finish a part, press <b>✔ Check Part 1</b> (2, 3…) to see your score and the right answers with explanations. After that you can't change your answers in that part. Or skip checking, go on with the next part, and check everything together at the end with <b>Check all and submit</b>.</li>
+      <li>✍️ After you check a part, its <b>listening dictation</b> opens: 5 phrases that are hard to hear. After you check the dictation, the full audioscript opens.</li>
+      <li>When all the parts are checked, your score goes to your teacher.</li>
     </ol>
-    <p class="why" style="margin-top:10px">Your answers are kept while you work. After you submit, your answers and score stay here, so you can look at them any time. Press <b>🔁 Redo from the beginning</b> to do the test again.</p>
+    <p class="why" style="margin-top:10px">Your answers are kept while you work. After you finish, your answers and score stay here, so you can look at them any time. Press <b>🔁 Redo from the beginning</b> to do the test again.</p>
   </section>
 
   <section class="card">
@@ -161,7 +165,7 @@ details.script p{margin:6px 0}
 
   <section class="card">
     <div class="submit">
-      <button class="btn" id="send" type="button">Submit my answers</button>
+      <button class="btn" id="send" type="button">✔ Check all and submit</button>
       <button class="btn ghost" id="clear" type="button">🔁 Redo from the beginning</button>
       <span id="msg"></span>
     </div>
@@ -203,6 +207,7 @@ $('whoName').textContent = '👤 ' + student.name;
 const me = (student.name + '|' + student.cls).toLowerCase();
 const draftKey = t => 'rs_listen_' + me + '_' + t;
 const resKey = t => 'rs_listen_res_' + me + '_' + t;   // after Submit: {marks: {no: true|false}, score, t}
+const partKey = t => 'rs_listen_parts_' + me + '_' + t;   // before Submit: the parts already checked one by one, e.g. [0, 2]
 const redoKey = t => 'rs_listen_redo_' + me + '_' + t;   // when the student last pressed Redo (older saved work is not brought back)
 const doneKey = 'rs_listen_done_' + me;
 const fromHash = () => { const m = location.hash.match(/^#(ket|test)-(\d+)/), t = m ? (m[1] === 'ket' ? 'ket-' : '') + +m[2] : ''; return TESTS.includes(t) ? t : ''; };
@@ -220,9 +225,9 @@ const goOf = () => (location.hash.match(/\/(vocab|dictation)$/) || [])[1] || '';
 let goTo = goOf();
 function drawExtras(){
   const res = loadRes(test);
-  X.draw({id: test, pid: vocabOf(test), title: (isKet(test) ? 'KET' : 'B1') + ' Test ' + numOf(test), done: !!res, nav: $('lnav'), section: $('lvSection'),
+  X.draw({id: test, pid: vocabOf(test), title: (isKet(test) ? 'KET' : 'B1') + ' Test ' + numOf(test), done: !!res, byPart: true, nav: $('lnav'), section: $('lvSection'),
     parts: partsOf(test).map((p, i) => { const s = $('part' + (i + 1)), q = c => s.querySelector(c);
-      return {script: p.script, items: p.dictation || (window.LISTENING_DICTATION || {})[test + '.' + (i + 1)], audio: q('audio.player'), vocab: q('.lvbox'), dict: q('.dictbox'), text: q('.scriptbox')}; })});
+      return {done: partDone(i), script: p.script, items: p.dictation || (window.LISTENING_DICTATION || {})[test + '.' + (i + 1)], audio: q('audio.player'), vocab: q('.lvbox'), dict: q('.dictbox'), text: q('.scriptbox')}; })});
 }
 const doneList = () => { try { return JSON.parse(store.get(doneKey) || '[]').map(String); } catch (e) { return []; } };
 const allNos = () => partsOf(test).flatMap(qnums);
@@ -254,13 +259,36 @@ function itemHTML(p, it, v){
   return `<div class="q" id="q${it.no}">${it.context ? `<p class="ctx">${esc(it.context)}</p>` : ''}<div class="qh"><span class="qn">${it.no}</span>${it.stem ? `<p class="stem">${esc(it.stem)}</p>` : ''}<span class="mark" id="m${it.no}"></span></div>${field}${whyBox(it.no, v)}${explainBox(it.no)}</div>`;
 }
 const loadRes = t => { try { return JSON.parse(store.get(resKey(t)) || 'null'); } catch (e) { return null; } };
+// ---- parts checked one by one (a checked part shows its answers and dictation, and can't be changed any more) ----
+const loadParts = t => { try { const l = JSON.parse(store.get(partKey(t)) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+const partDone = i => !!loadRes(test) || loadParts(test).includes(i);
+const allChecked = () => partsOf(test).every((p, i) => partDone(i));
+const marksOf = (a, nos) => Object.fromEntries(nos.map(no => [no, isRight(test, (keyOf(test, no) || {key: ''}).key, (a[no] || {}).ans)]));
+function drawPartBars(){
+  const res = loadRes(test), P = partsOf(test), a = read();
+  P.forEach((p, i) => {
+    const el = $('part' + (i + 1)), bar = el.querySelector('.partbar'), on = partDone(i), nos = qnums(p);
+    el.classList.toggle('pchecked', on); bar.classList.toggle('checked', on);
+    el.querySelectorAll('.qbox input').forEach(x => { x.disabled = on; });
+    el.querySelectorAll('.qbox textarea').forEach(x => { x.readOnly = on; });
+    if (!on) { bar.innerHTML = `<button type="button" class="btn" data-check="${i}">✔ Check ${esc(p.title)}</button><span class="why" style="margin:0" role="status">${i < P.length - 1 ? 'Or go on with the next part and check later.' : 'Or check everything together below.'}</span>`; return; }
+    const m = res ? res.marks : marksOf(a, nos);
+    bar.innerHTML = `<span role="status">✅ ${esc(p.title)}: <b>${nos.filter(no => m[no]).length} / ${nos.length}</b></span>${res ? '' : allChecked() ? '<button type="button" class="btn" data-finish="1">Send my score to my teacher</button>' : i < P.length - 1 ? `<button type="button" class="btn ghost" data-next="${i + 1}">Go to ${esc(P[i + 1].title)} →</button>` : ''}`;
+  });
+}
+function checkPart(i){
+  const p = partsOf(test)[i], nos = qnums(p), a = read(), missing = markMissing(nos, a);
+  if (missing) { $('part' + (i + 1)).querySelector('.partbar [role=status]').textContent = missingText(missing); return; }
+  save(); store.set(partKey(test), JSON.stringify([...loadParts(test).filter(x => x !== i), i]));
+  showMarks(marksOf(a, nos), null, nos); drawPartBars(); drawExtras();
+  if (allChecked()) submit();   // the last part: the whole test is finished
+}
 // a finished test: score, date and the Redo button on top; the answers below can be read but not changed
 function drawDone(){
   const res = loadRes(test), day = res && res.t ? ' on ' + new Date(res.t).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : '';
   $('doneBar').innerHTML = res ? `<div class="donebar"><span>✅ You finished <b>${nameOf(test)}</b>${day}: <b>${res.score} / ${allNos().length}</b>. Your answers are saved below.</span><button type="button" class="btn ghost" data-redo="1">🔁 Redo from the beginning</button></div>` : '';
   $('sheet').classList.toggle('finished', !!res);
-  $('sheet').querySelectorAll('.qbox input').forEach(x => { x.disabled = !!res; });
-  $('sheet').querySelectorAll('.qbox textarea').forEach(x => { x.readOnly = !!res; });
+  drawPartBars();
   $('send').hidden = !!res || !DATA[test];
 }
 // KET tests come from their own file: load it first, then draw
@@ -291,12 +319,13 @@ function drawSheet(){
         <label class="spd">Speed <select data-rate><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option></select></label></div>
       <p class="why">Pause ⏸ at any question, go back 5 seconds and listen again.</p>
       </div><div class="lvbox"></div><div class="pright"><div class="qwrap"><div class="qbox">${qs}</div><div class="qrail" aria-hidden="true"><div class="qthumb"></div></div></div></div></div>
-      <div class="dictbox"></div><div class="scriptbox"></div></section>`;
+      <div class="partbar"></div><div class="dictbox"></div><div class="scriptbox"></div></section>`;
   }).join('');
   $('src').innerHTML = `Recordings, pictures and questions: <a href="${esc((DATA[test] || {}).url || '#')}" target="_blank" rel="noopener">englishpracticetest.net</a>`;
   $('msg').textContent = '';
   drawExtras();
   if (res) showMarks(res.marks, res.score);
+  else partsOf(test).forEach((p, i) => { if (partDone(i)) showMarks(marksOf(d, qnums(p)), null, qnums(p)); });
   drawDone();
   setupBoxes();
   if (goTo) { X.go(goTo); goTo = ''; }
@@ -327,9 +356,9 @@ function setupBoxes(){
   });
 }
 window.addEventListener('resize', () => document.querySelectorAll('.qwrap').forEach(w => w._bar && w._bar()));
-// After Submit: ticks and crosses, the right answer and the explanation under every question.
-function showMarks(marks, score){
-  allNos().forEach(no => {
+// After a part is checked or the test is submitted: ticks and crosses, the right answer and the explanation under every question.
+function showMarks(marks, score, nos = allNos()){
+  nos.forEach(no => {
     const k = keyOf(test, no); if (!k) return;
     const ok = marks[no], m = $('m' + no), first = k.key.split('|')[0], show = k.key.split('|').join(' / ') + (k.text ? ' – ' + k.text : '');
     m.textContent = ok ? '✓' : '✗ ' + first; m.className = 'mark ' + (ok ? 'ok' : 'no');
@@ -347,6 +376,10 @@ $('sheet').addEventListener('input', e => { e.target.classList.remove('miss'); c
 $('sheet').addEventListener('change', save);
 $('sheet').addEventListener('click', e => {
   if (e.target.closest('[data-reload]')) { drawSheet(); return; }
+  const c = e.target.closest('[data-check]'), n = e.target.closest('[data-next]');
+  if (c) { checkPart(+c.dataset.check); return; }
+  if (n) { $('part' + (+n.dataset.next + 1)).scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
+  if (e.target.closest('[data-finish]')) { submit(); return; }
   const b = e.target.closest('[data-skip]'); if (!b) return;
   const a = b.closest('.pleft').querySelector('audio'); a.currentTime = Math.max(0, Math.min(a.duration || 1e9, a.currentTime + +b.dataset.skip));
 });
@@ -355,7 +388,7 @@ $('sheet').addEventListener('change', e => { if (e.target.matches('[data-rate]')
 $('sheet').addEventListener('play', e => document.querySelectorAll('audio.player').forEach(a => { if (a !== e.target) a.pause(); }), true);
 function redo(){
   if (!confirm('Redo ' + nameOf(test) + ' from the beginning? Your answers here will be cleared.')) return;
-  store.del(draftKey(test)); store.del(resKey(test)); X.forget(test); store.set(redoKey(test), new Date().toISOString());
+  store.del(draftKey(test)); store.del(resKey(test)); store.del(partKey(test)); X.forget(test); store.set(redoKey(test), new Date().toISOString());
   drawSheet(); $('sheet').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 $('clear').addEventListener('click', redo);
@@ -380,17 +413,26 @@ async function pullDone(){
   } catch (e) { }
 }
 
-$('send').addEventListener('click', async () => {
-  const a = read(), NOS = allNos();
+// marks the questions that still need an answer (or the key information), goes to the first one, and returns how many there are
+function markMissing(nos, a){
   document.querySelectorAll('.miss').forEach(x => x.classList.remove('miss'));
   let first = null, missing = 0;
-  NOS.forEach(no => {
+  nos.forEach(no => {
     const v = a[no], noAns = !String(v.ans).trim(), noWhy = !!$('w' + no) && !String(v.why).trim();
     if (noAns || noWhy) { missing++; first = first || no; }
     if (noAns) { const g = $('g' + no); if (g) g.classList.add('miss'); else $('q' + no).querySelectorAll('.pics label,.abc label').forEach(l => l.classList.add('miss')); }
     if (noWhy && $('w' + no)) $('w' + no).classList.add('miss');
   });
-  if (missing) { $('msg').textContent = `${missing} question${missing > 1 ? 's need' : ' needs'} an answer (and the key information, except in gap fills).`; ($('g' + first) || $('q' + first)).scrollIntoView({behavior: 'smooth', block: 'nearest'}); return; }
+  if (missing) ($('g' + first) || $('q' + first)).scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  return missing;
+}
+const missingText = n => `${n} question${n > 1 ? 's need' : ' needs'} an answer (and the key information, except in gap fills).`;
+
+let sending = false;
+async function submit(){
+  if (sending || !DATA[test] || loadRes(test)) return;
+  const a = read(), NOS = allNos(), missing = markMissing(NOS, a);
+  if (missing) { $('msg').textContent = missingText(missing); return; }
 
   let score = 0; const marks = {}, sent = test;
   const answers = NOS.map(no => {
@@ -403,21 +445,24 @@ $('send').addEventListener('click', async () => {
   const body = {type: 'res_add', name: student.name, cls: student.cls, item: itemOf(test),
     label: `Listening ${isKet(test) ? 'KET' : 'B1'} Test ${numOf(test)}`, score, total: NOS.length, answers,
     state: {d: Object.fromEntries(NOS.map(no => [no, {ans: String(a[no].ans).slice(0, 200), why: String(a[no].why).slice(0, 900)}])), marks}};
-  $('send').disabled = true; $('msg').textContent = 'Sending…';
+  sending = true; $('send').disabled = true; $('msg').textContent = 'Sending…';
   try {
     const r = await fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json().catch(() => ({}));
     if (!j.ok) throw new Error(j.error || 'HTTP ' + r.status);
     const done = doneList(); if (!done.includes(sent)) { done.push(sent); store.set(doneKey, JSON.stringify(done)); }
-    store.set(draftKey(sent), JSON.stringify(a)); store.set(resKey(sent), JSON.stringify({marks, score, t: new Date().toISOString()}));
+    store.set(draftKey(sent), JSON.stringify(a)); store.set(resKey(sent), JSON.stringify({marks, score, t: new Date().toISOString()})); store.del(partKey(sent));
     drawTests(); if (sent !== test) return;   // the student opened another test while sending
     showMarks(marks, score); drawDone(); drawExtras();
-    $('msg').textContent = `Sent ✓ Your score: ${score} / ${NOS.length}. Check your answers, then do the ✍️ dictation under each part.`;
+    $('msg').textContent = `Sent ✓ Your score: ${score} / ${NOS.length}. Look at your answers and do the ✍️ dictation under each part.`;
     toast('Answers sent to your teacher ✓');
   } catch (e) {
-    $('msg').textContent = 'Could not send (' + e.message + '). Your answers are still saved here – try again.';
-  } finally { $('send').disabled = false; }
-});
+    const m = 'Could not send (' + e.message + '). Your answers are still saved here – try again.';
+    toast('Your score could not be sent. Check the internet and try again.');
+    if (sent === test) $('msg').textContent = m;
+  } finally { sending = false; $('send').disabled = false; }
+}
+$('send').addEventListener('click', submit);
 
 drawTests(); drawSheet(); pullDone();
 }
