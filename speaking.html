@@ -419,8 +419,8 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 <script src="https://ipasslanguagehub.github.io/Ieltsspeakingmsdung/wordsync.js"></script>
 <script src="speaking-data.js"></script>
 <script src="shrink.js"></script>
-<script src="recstore.js"></script>
-<script src="assign.js"></script>
+<script src="recstore.js?v=2"></script>
+<script src="assign.js?v=2"></script>
 <script src="whoami.js"></script>
 </head>
 <body>
@@ -925,7 +925,7 @@ function finish(){
     a.thinkSecs = Math.round((a.tStart - a.tShown)/1000);
     // wait a moment so the last spoken words reach the box
     a.logged = new Promise(res => setTimeout(async () => {
-      let said = $('ans').value.trim() || (a.phone ? '(spoken on a phone – recording sent to the teacher)' : '');
+      let said = $('ans').value.trim() || (a.phone && await recDone ? '(spoken on a phone – recording sent to the teacher)' : '');   // a phone answer counts only when there is a recording
       const q0 = current, p0 = part, t0 = topic; if(!said && a.speakSecs >= 5 && await recDone) said = '(recording sent to the teacher)';   // no voice-to-text in this browser
       a.said = said;
       recordAnswer(q0.q, said, a.speakSecs, secs);
@@ -937,7 +937,7 @@ function finish(){
         words: said ? said.split(/\s+/).length : 0, answer:said}).then(res);
     }, 1500));
     // keep the recording on this device too, so the student can hear it again next time
-    recDone.then(async blob => { if(blob && window.RecStore){ await RecStore.put(spRecKey(a.item, a.qText), blob, a.speakSecs); if(topic && a.item === 'speak:p'+part+':'+topic.id) showTopicDone(); } });
+    a.kept = recDone.then(async blob => { if(blob && window.RecStore){ sending.add(spRecKey(a.item, a.qText)); await RecStore.put(spRecKey(a.item, a.qText), blob, a.speakSecs); if(topic && a.item === 'speak:p'+part+':'+topic.id) showTopicDone(); } });
     // after the answer row is in the sheet, send the recording so the teacher can listen to it
     if(part===2) recDone.then(blob => { if(attempt===a){ lastRec = blob ? {blob, secs:a.speakSecs} : null; renderAI(); } });
     a.logged.then(() => recDone).then(async blob => {
@@ -945,8 +945,11 @@ function finish(){
       if(a.phone && box){ box.hidden = false; box.innerHTML = blob ? `<p class="note"><b>🎧 Your recording</b></p><audio controls src="${URL.createObjectURL(blob)}" style="width:100%"></audio><p class="note rs">⏳ Sending to your teacher…</p>`
         : '<p class="note">⚠ Nothing was recorded. Allow the microphone for this site, then press Try again.</p>'; }
       if(!blob || !window.Assign) return;
+      const key = spRecKey(a.item, a.qText), kept = window.RecStore ? await a.kept.then(() => RecStore.get(key)) : null;
       const ok = await Assign.voice(a.item, a.qn, a.qText, blob, () => a.phone ? '' : a.said);
-      const st = box && box.querySelector('.rs'); if(st) st.textContent = ok ? '✓ Sent to your teacher.' : '⚠ Could not send the recording. Check your internet and press Try again.';
+      sending.delete(key); if(ok && kept) await RecStore.sent(key, kept.t);
+      if(ok) resendRecs(); else toastRec(kept ? '⚠ Your last recording has not reached your teacher yet. Keep this page open or come back later: it will be sent again by itself.' : '⚠ Your last recording could not be sent. Check your internet and record it again.');
+      const st = box && box.querySelector('.rs'); if(st) st.textContent = ok ? '✓ Sent to your teacher.' : '⚠ Not sent yet. It is saved on this device and will be sent again by itself when you open this page.';
     });
   }
   left = Math.max(left,0); setRing();
@@ -1194,6 +1197,26 @@ function hwCount(info){
 // Voice-to-text and recording share the microphone. That works in Chrome/Edge on computers.
 // On phones and tablets the two fight over the microphone, so phones RECORD ONLY (no live text):
 // the recording goes to the teacher, and the student can listen to it.
+// Recordings that did not reach the teacher stay on this device (RecStore) and are sent again when the page opens or the internet comes back.
+const sending = new Set(); let resending = false;
+const SENT_SINCE = '2026-12-24T17:00:00.000Z';   // recordings from before "sent" was remembered: only those from 25 Dec 2026 on are sent again
+async function resendRecs(){
+  if(resending || !student || student.user === 'teacher' || !window.RecStore || !window.Assign || !spKey('x')) return; resending = true;
+  try{ const head = spRecKey('', '').slice(0, -1);   // "<user>|"
+    for(const r of await RecStore.all(head + 'speak:')){
+      if(r.sent || r.t < SENT_SINCE || sending.has(r.key)) continue;
+      const m = r.key.slice(head.length).match(/^(speak:p([12]):([^|]+))\|([\s\S]*)$/); if(!m || r.t < (spRedo()[m[1]] || '')) continue;
+      const T = PARTS[+m[2]].topics.find(t => t.id === m[3]), n = T ? SPEAK_QS(+m[2], T.text).indexOf(m[4].split('\n')[0]) + 1 : 0; if(!n) continue;
+      const a = ((spAns()[m[1]] || {})[m[4]] || {}).a || '';
+      if(!await Assign.voice(m[1], n, m[4], r.blob, () => /^\((spoken|recording)/.test(a) ? '' : a)) break;   // still no connection: next time
+      await RecStore.sent(r.key, r.t); toastRec('✓ A recording that was waiting has been sent to your teacher.');
+    }
+  }catch(e){} resending = false;
+}
+function toastRec(t){ let el = $('recToast'); if(!el){ el = document.createElement('div'); el.id = 'recToast'; el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;margin:auto;max-width:460px;padding:12px 16px;border-radius:12px;background:#1c2440;color:#fff;font-size:15px;z-index:9999;text-align:center'; document.body.appendChild(el); }
+  el.textContent = t; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => el.hidden = true, 9000); }
+setTimeout(resendRecs, 4000); window.addEventListener('online', () => setTimeout(resendRecs, 2000));
 let rec = null, recChunks = [], recStream = null, recDoneFn = null;
 const isPhone = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 const canRecord = () => !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);

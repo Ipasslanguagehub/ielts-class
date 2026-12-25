@@ -132,8 +132,11 @@
       await new Promise(r => setTimeout(r, 800));
       const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
       let h = ''; try{ h = heard ? String(heard() || '') : ''; }catch(e){}
-      return !!(await call({type:'voice_add', name: st.name, cls: st.cls, item, q: String(q), text: String(text || '').slice(0, 400), heard: h.slice(0, 2000),
-        mime: (blob.type || 'audio/webm').split(';')[0], data}));
+      const msg = {type:'voice_add', name: st.name, cls: st.cls, item, q: String(q), text: String(text || '').slice(0, 400), heard: h.slice(0, 2000),
+        mime: (blob.type || 'audio/webm').split(';')[0], data};
+      for(let k = 0; ; k++){   // the internet or the class sheet can fail for a moment: try 3 times
+        try{ return !!(await call(msg)); }catch(e){ if(k >= 2 || /too big|empty/.test(e.message)) return false; await new Promise(r => setTimeout(r, k ? 10000 : 3000)); }
+      }
     }catch(e){ return false; }
   }
 
