@@ -205,7 +205,7 @@ function editForm(k, it) {
 // What students see: open each student page as the teacher, and the answer keys for the lessons.
 const PAGES = [["words.html", "⭐", "My word bank", "Words students save from lessons, Speaking and the dictionary. Flashcards and a quiz."],
   ["vocabulary.html", "📚", "Lessons", "Our class lessons with words to learn, exercises and listening. Speaking activities have ✨ Upgrade my answer (AI)."],
-  ["listening.html", "🎧", "Listening", "B1 listening Tests 1–32 and the folder New KET Listening tests (44 A2 Key tests), all on our page: recordings, pictures and questions (from englishpracticetest.net); students answer all 25 questions here (with the key information for multiple-choice questions; gap fills have no key information box), and submit. Results come to Students' work."],
+  ["listening.html", "🎧", "Listening", "B1 listening Tests 1–32 and the folder New KET Listening tests (44 A2 Key tests), all on our page: recordings, pictures and questions (from englishpracticetest.net); students answer all 25 questions here (with the key information for multiple-choice questions; gap fills have no key information box), and submit. Every part has 📚 vocabulary (words + 5 phrases, the Vietnamese meaning opens with the flag, word quiz for the whole test) and, after Submit, a ✍️ dictation (5 phrases that are hard to hear). Results come to Students' work."],
   ["pronunciation.html", "🗣️", "Pronunciation", "Sounds, minimal pairs with Listen and choose, and videos."],
   ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. 🔎 Search box for topics, questions, cue cards and key words. Part 2: every cue card is a lesson with 3 parts (explore the ideas, learn the words, practise the test) + AI feedback."]];
 function answerKey(ex) {
@@ -230,6 +230,9 @@ function pickables() {   // every single-link choice outside Lessons: [section, 
   return [
     ["🎧 Listening", Object.keys(window.B1_LISTEN || {}).map(Number).map(t => [`listening.html#test-${t}`, `Listening B1 Test ${t}`, `B1 Test ${t}`])],
     [`🎧 ${KET.folder}`, KET.ids.map(t => [`listening.html#ket-${t}`, `Listening KET Test ${t}`, `KET Test ${t}`])],
+    ...[["vocab", "📚 Listening vocabulary (word quiz)", "Listening vocabulary", "📚"], ["dictation", "✍️ Listening dictation", "Listening dictation", "✍️"]].flatMap(([k, sec, name, ic]) => [
+      [`${sec} – B1 tests`, Object.keys(window.B1_LISTEN || {}).map(Number).map(t => [`listening.html#test-${t}/${k}`, `${name} · B1 Test ${t}`, `${ic} B1 Test ${t}`])],
+      [`${sec} – New KET tests`, KET.ids.map(t => [`listening.html#ket-${t}/${k}`, `${name} · KET Test ${t}`, `${ic} KET Test ${t}`])]]),
     ...["Vowels", "Diphthongs", "Consonants"].map(g => [`🗣️ Pronunciation – ${g}`, P.filter(x => x.group === g).map(x => [`pronunciation.html#sound/${encodeURIComponent(x.ipa)}`, `Pronunciation /${x.ipa}/ (${x.key})`, `/${x.ipa}/ ${x.key}`])]),
     ["👂 Minimal pairs", M.map(x => [`pronunciation.html#pairs/${x.id}`, `Minimal pairs ${pl(x)} (${x.ka}, ${x.kb})`, `${pl(x)} ${x.ka}·${x.kb}`])],
     ["🎤 Speaking Part 1", (window.SPEAK_P1 || []).map(x => [`speaking.html#p1/${x.id}`, `Speaking Part 1 · ${x.name}`, x.name])],
@@ -308,9 +311,9 @@ function pagesHTML() {
       ${sm ? `<p><b>Complete the sample answer – answers:</b> ${sm.v.map(x => x[0]).sort((a, b) => sm.a.toLowerCase().indexOf(a.toLowerCase()) - sm.a.toLowerCase().indexOf(b.toLowerCase())).map((x, k) => `${k + 1} ${esc(x)}`).join(" · ")}</p><p style="white-space:pre-line"><b>Sample answer:</b>\n${esc(sm.a)}</p>` : ""}
       ${c && c.study ? `<p><b>Study the model answer:</b></p><ul>${c.study.stages.map(x => `<li><b>${esc(x[0])}:</b> ${esc(x[2])}</li>`).join("")}${[["d", "Description"], ["u", "Uses"], ["f", "Feelings"]].map(([k, n]) => `<li><b>${n} expressions:</b> ${c.study.marks.filter(x => x[1] === k).map(x => esc(x[0])).join(", ")}</li>`).join("")}</ul>` : ""}</details>` }).join("")}</details>` }).join("")}
   ${Object.entries(window.B1_LISTEN || {}).map(([n, T]) => `<details class="card"><summary><b>🎧 B1 Listening Test ${n} – answer key</b></summary><table><tbody>${T.parts.map(p => `<tr><td style="vertical-align:top;width:22%">${esc(p.title)} <span class="note">(${esc(p.qs.replace("Questions ", "Q"))})</span></td><td>${p.answers.map(a => `${a.no} ${esc(a.key.split("|").join(" / "))}`).join(" · ")}</td></tr>`).join("")}</tbody></table>
-  <p class="note"><a href="listening.html#test-${n}" target="_blank" rel="noopener" data-preview="1">Open this test ↗</a> · students see the answers, explanations and audioscript after they submit.</p></details>`).join("")}
+  <p class="note"><a href="listening.html#test-${n}" target="_blank" rel="noopener" data-preview="1">Open this test ↗</a> · students see the answers and explanations after they submit, and the audioscript after the ✍️ dictation.</p></details>`).join("")}
   <details class="card"><summary><b>📁 ${esc(KET.folder)} – answer keys (${KET.ids.length} tests)</b></summary>${KET.ids.map(n => `<details class="ketkey" data-n="${n}"><summary><b>🎧 KET Listening Test ${n}</b></summary><div class="kk"><p class="note">Loading…</p></div>
-  <p class="note"><a href="listening.html#ket-${n}" target="_blank" rel="noopener" data-preview="1">Open this test ↗</a> · students see the answers, explanations and audioscript after they submit.</p></details>`).join("")}</details>
+  <p class="note"><a href="listening.html#ket-${n}" target="_blank" rel="noopener" data-preview="1">Open this test ↗</a> · students see the answers and explanations after they submit, and the audioscript after the ✍️ dictation.</p></details>`).join("")}</details>
   ${L.map(l => `<section class="card"><h2>${esc(l.unit)} · ${esc(l.title)} – answer key</h2><table><tbody>${l.exercises.map(ex => `<tr><td style="vertical-align:top;width:45%">${esc(ex.title)}${ex.audio ? ` <span class="note">(🔊 ${esc(ex.audio.split("/").pop())})</span>` : ""}</td><td>${esc(answerKey(ex))}</td></tr>`).join("")}</tbody></table>
   <p class="note"><a href="${esc(l.link)}" target="_blank" rel="noopener" data-preview="1">Open this lesson ↗</a></p></section>`).join("")}`;
 }
@@ -337,7 +340,7 @@ async function loadResults(c) {
 }
 // does this recording belong to this homework part? (Part 2 recordings are saved per topic, with the cue card number in v.q)
 const voiceFor = (v, item) => item.endsWith("*") ? v.item.startsWith(item.slice(0, -1)) : v.item === item || (/^speak:p2:/.test(v.item) && item === v.item + ":c" + v.q);
-const groupOf = item => /^lesson:/.test(item) ? "Lessons" : /^listen:/.test(item) ? "Listening" : /^speak:/.test(item) ? "Speaking" : /^(pron|pairs):/.test(item) ? "Pronunciation" : "Other";
+const groupOf = item => /^lesson:/.test(item) ? "Lessons" : /^(listen|lvocab|ldict):/.test(item) ? "Listening" : /^speak:/.test(item) ? "Speaking" : /^(pron|pairs):/.test(item) ? "Pronunciation" : "Other";
 function studentRows(c) {
   const d = R.data[c], roster = sortStudents(st.data[c].students).map(s => ({ name: full(s), key: nm(full(s)), id: s.id }));
   const map = {}; roster.forEach(s => map[s.key] = { ...s, res: [], voices: [] });
@@ -377,6 +380,8 @@ function linkItems(link) {   // the scored parts behind one homework link
   const mp = h.match(/^pronunciation\.html#pairs\/([\w-]+)/);
   if (mp) { const x = (window.MIN_PAIRS || []).find(s => s.id === mp[1]); return [{ item: "pairs:" + mp[1], label: `👂 ${x ? (x.a === "–" ? "Final sounds" : `/${x.a}/–/${x.b}/`) : mp[1]}` }]; }
   if (/^pronunciation\.html/.test(h)) return [{ item: "pron:*", label: "🗣️ Pronunciation (any sound)" }];
+  const lx = h.match(/^listening\.html#(test|ket)-(\d+)\/(vocab|dictation)/);   // word quiz / dictation of a listening test
+  if (lx) { const ket = lx[1] === "ket", v = lx[3] === "vocab"; return [{ item: `${v ? "lvocab" : "ldict"}:${ket ? "ket" : "b1"}-test${lx[2]}`, label: `${v ? "📚 Vocabulary" : "✍️ Dictation"} · ${ket ? "KET" : "B1"} Listening Test ${lx[2]}` }]; }
   const ls = h.match(/^listening\.html#test-(\d+)/);
   if (ls) return [{ item: "listen:b1-test" + ls[1], label: `🎧 B1 Listening Test ${ls[1]}` }];
   const kt = h.match(/^listening\.html#ket-(\d+)/);
@@ -775,7 +780,8 @@ function answersHTML(x) {
     if (L.length) return `<details class="ans"><summary>See answers</summary><ol>${L.join("")}</ol></details>`;
   }
   const A = (x.answers || []).filter(a => a.s !== "Word Rush points");
-  return A.length ? `<details class="ans"><summary>See answers</summary><ol>${A.map(a => `<li>${a.s ? `<b>${esc(a.s)}</b><br>` : ""}${esc(a.a)}</li>`).join("")}</ol></details>` : "";
+  const right = /^(lvocab|ldict):/.test(x.item);   // the listening word quiz and dictation: ✓ / ✗ and the right answer
+  return A.length ? `<details class="ans"><summary>See answers</summary><ol>${A.map(a => `<li>${a.s ? `<b>${esc(a.s)}</b><br>` : ""}${right ? `<span class="${a.ok ? "aok" : "ano"}">${a.ok ? "✓" : "✗"}</span> ` : ""}${esc(a.a || (right ? "(nothing)" : ""))}${right && !a.ok ? ` <span class="note">→ ${esc(a.c)}</span>` : ""}</li>`).join("")}</ol></details>` : "";
 }
 function detailHTML(r) {
   const L = latestBy(r.res), { cols } = taskColumns(st.tcls);
