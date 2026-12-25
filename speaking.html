@@ -981,7 +981,8 @@ function showQText(){
   }
   q.textContent = revealed ? current.q : (listens<2 ? 'Listen carefully to the question.' : 'Can’t hear it well? Listen again or see the question.');
   listenLabel(listens ? '🔊 Listen again' : '🔊 Listen');
-  $('hintQ').hidden = false; $('hintQ').textContent = revealed ? '🙈 Hide the question' : '👁 See the question';
+  const lock = !revealed && listens < 2;   // the question can be read only after two listens
+  $('hintQ').hidden = false; $('hintQ').disabled = lock; $('hintQ').textContent = revealed ? '🙈 Hide the question' : lock ? '🔒 Listen again to see the question' : '👁 See the question';
 }
 // While the question is being read the button says "⏹ Stop"; the new label then comes when the reading ends.
 function listenLabel(t){ const b = $('listenQ'); if(b.dataset.label) b.dataset.label = t; else b.textContent = t; }
