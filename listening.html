@@ -127,8 +127,8 @@ details.script p{margin:6px 0}
 <script src="listening-vocab.js"></script>
 <script src="listening-dictation.js"></script>
 <script src="listen-vocab.js"></script>
-<script src="listen-dictation.js"></script>
-<script src="listen-extras.js?v=2"></script>
+<script src="listen-dictation.js?v=3"></script>
+<script src="listen-extras.js?v=3"></script>
 </head>
 <body>
 <div class="wrap">
@@ -147,11 +147,11 @@ details.script p{margin:6px 0}
       <li>Play each part and listen <b>twice</b>. Choose or write your answers.</li>
       <li>For every question where you choose an answer, write the <b>key information</b> you heard that tells you why you chose that answer. (Gap fills have no key information box – the words you write are the key information.)</li>
       <li>📚 Under the player there are words and phrases from the recording. Click one to learn it, or do the word quiz under the test.</li>
-      <li>When you finish a part, press <b>✔ Check Part 1</b> (2, 3…) to see your score and the right answers with explanations. After that you can't change your answers in that part. Or skip checking, go on with the next part, and check everything together at the end with <b>Check all and submit</b>.</li>
+      <li>When you finish a part, press <b>✔ Check Part 1</b> (2, 3…) to see your score and the right answers with explanations. Want to try that part again? Press <b>🔁 Do it again?</b> Or skip checking, go on with the next part, and check everything together at the end with <b>Check all and submit</b>.</li>
       <li>✍️ After you check a part, its <b>listening dictation</b> opens: 5 phrases that are hard to hear. After you check the dictation, the full audioscript opens.</li>
       <li>When all the parts are checked, your score goes to your teacher.</li>
     </ol>
-    <p class="why" style="margin-top:10px">Your answers are kept while you work. After you finish, your answers and score stay here, so you can look at them any time. Press <b>🔁 Redo from the beginning</b> to do the test again.</p>
+    <p class="why" style="margin-top:10px">Your answers are saved while you work, even when you leave this page or log out. Next time you log in, you can go on from there. After you finish, your answers and score stay here, so you can look at them any time. Press <b>🔁 Redo from the beginning</b> to do the whole test again.</p>
   </section>
 
   <section class="card">
@@ -208,17 +208,19 @@ const me = (student.name + '|' + student.cls).toLowerCase();
 const draftKey = t => 'rs_listen_' + me + '_' + t;
 const resKey = t => 'rs_listen_res_' + me + '_' + t;   // after Submit: {marks: {no: true|false}, score, t}
 const partKey = t => 'rs_listen_parts_' + me + '_' + t;   // before Submit: the parts already checked one by one, e.g. [0, 2]
-const redoKey = t => 'rs_listen_redo_' + me + '_' + t;   // when the student last pressed Redo (older saved work is not brought back)
+const editKey = t => 'rs_listen_edit_' + me + '_' + t;   // when the student last worked on the test here (ms): newer work wins when it comes back from the class sheet
+const redoKey = t => 'rs_listen_redo_' + me + '_' + t;   // when the student last pressed Redo or Do it again? (older saved work is not brought back)
+const redoAllKey = t => 'rs_listen_redoall_' + me + '_' + t;   // last Redo from the beginning (the dictation is cleared only then)
 const doneKey = 'rs_listen_done_' + me;
 const fromHash = () => { const m = location.hash.match(/^#(ket|test)-(\d+)/), t = m ? (m[1] === 'ket' ? 'ket-' : '') + +m[2] : ''; return TESTS.includes(t) ? t : ''; };
 let test = fromHash() || TESTS[0];
 // 📚 vocabulary and ✍️ dictation (listen-extras.js). Like the tests, every result goes to the teacher, assigned or not.
 const peek = !!window.TEACHER_PREVIEW || student.user === 'teacher';
-const X = ListenExtras({who: me, peek, send: (kind, t, label, score, total, answers) => {
+const X = ListenExtras({who: me, peek, send: (kind, t, label, score, total, answers, state) => {
   if (peek || !total) return;
   const clip = v => String(v ?? '').slice(0, 400);
   fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, keepalive: true, body: JSON.stringify({type: 'res_add', name: student.name, cls: student.cls,
-    item: itemOf(t).replace(/^listen/, kind), label, score, total, answers: answers.map(x => ({q: x.q, s: clip(x.s), a: clip(x.a), ok: !!x.ok, c: clip(x.c)}))})})
+    item: itemOf(t).replace(/^listen/, kind), label, score, total, answers: answers.map(x => ({q: x.q, s: clip(x.s), a: clip(x.a), ok: !!x.ok, c: clip(x.c)})), ...(state ? {state} : {})})})
     .then(r => r.json()).then(j => { if (!j.ok) throw 0; toast('Score sent to your teacher ✓'); }).catch(() => toast('Your score could not be sent. Check the internet.'));
 }});
 const goOf = () => (location.hash.match(/\/(vocab|dictation)$/) || [])[1] || '';   // homework links #test-5/vocab, #ket-3/dictation
@@ -271,18 +273,48 @@ function drawPartBars(){
     el.classList.toggle('pchecked', on); bar.classList.toggle('checked', on);
     el.querySelectorAll('.qbox input').forEach(x => { x.disabled = on; });
     el.querySelectorAll('.qbox textarea').forEach(x => { x.readOnly = on; });
-    if (!on) { bar.innerHTML = `<button type="button" class="btn" data-check="${i}">✔ Check ${esc(p.title)}</button><span class="why" style="margin:0" role="status">${i < P.length - 1 ? 'Or go on with the next part and check later.' : 'Or check everything together below.'}</span>`; return; }
+    if (!on) { bar.innerHTML = `<button type="button" class="btn" data-check="${i}">✔ Check ${esc(p.title)}</button><span class="why" style="margin:0" role="status">${i < P.length - 1 ? 'Or go on with the next part and check later.' : 'Or check everything together below.'}</span>`;
+      if (P.every((x, k) => k === i || partDone(k))) bar.querySelector('[role=status]').textContent = 'Check it to finish the test and send your score to your teacher.'; return; }
     const m = res ? res.marks : marksOf(a, nos);
-    bar.innerHTML = `<span role="status">✅ ${esc(p.title)}: <b>${nos.filter(no => m[no]).length} / ${nos.length}</b></span>${res ? '' : allChecked() ? '<button type="button" class="btn" data-finish="1">Send my score to my teacher</button>' : i < P.length - 1 ? `<button type="button" class="btn ghost" data-next="${i + 1}">Go to ${esc(P[i + 1].title)} →</button>` : ''}`;
+    bar.innerHTML = `<span role="status">✅ ${esc(p.title)}: <b>${nos.filter(no => m[no]).length} / ${nos.length}</b></span><button type="button" class="btn ghost" data-again="${i}">🔁 Do it again?</button>${res ? '' : allChecked() ? '<button type="button" class="btn" data-finish="1">Send my score to my teacher</button>' : i < P.length - 1 ? `<button type="button" class="btn ghost" data-next="${i + 1}">Go to ${esc(P[i + 1].title)} →</button>` : ''}`;
   });
 }
 function checkPart(i){
   const p = partsOf(test)[i], nos = qnums(p), a = read(), missing = markMissing(nos, a);
   if (missing) { $('part' + (i + 1)).querySelector('.partbar [role=status]').textContent = missingText(missing); return; }
-  save(); store.set(partKey(test), JSON.stringify([...loadParts(test).filter(x => x !== i), i]));
+  save(); touch(); store.set(partKey(test), JSON.stringify([...loadParts(test).filter(x => x !== i), i]));
   showMarks(marksOf(a, nos), null, nos); drawPartBars(); drawExtras();
-  if (allChecked()) submit();   // the last part: the whole test is finished
+  if (allChecked()) submit(); else sendWork();   // the last part: the whole test is finished
 }
+// 🔁 Do it again?: clears the answers of one part; the other parts stay checked. When it is checked again the new score is sent.
+function againPart(i){
+  const p = partsOf(test)[i], a = read();
+  if (sending) { toast('Sending your score… try again in a moment.'); return; }
+  if (!confirm(`Do ${p.title} again? Your answers in this part will be cleared. The other parts stay the same.`)) return;
+  const keep = partsOf(test).map((x, k) => k).filter(k => k !== i && partDone(k));
+  qnums(p).forEach(no => delete a[no]);
+  store.set(draftKey(test), JSON.stringify(a)); store.set(partKey(test), JSON.stringify(keep)); store.del(resKey(test));
+  store.set(redoKey(test), new Date().toISOString()); touch();
+  drawSheet(); $('part' + (i + 1)).scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+// ---- unfinished work is saved in the class sheet too (item "listenwip:…"), so it comes back on any device after logging in ----
+// It is sent when a part is checked and when the student leaves the page or opens another test.
+const wipOf = t => itemOf(t).replace(/^listen/, 'listenwip');
+const editAt = t => +(store.get(editKey(t)) || 0);
+let dirty = false;
+function touch(){ dirty = true; store.set(editKey(test), String(Date.now())); }
+const cleanWork = (a, nos) => Object.fromEntries(nos.map(no => [no, {ans: String((a[no] || {}).ans || '').slice(0, 200), why: String((a[no] || {}).why || '').slice(0, 900)}]));
+function sendWork(){
+  if (!dirty || sending || !DATA[test] || loadRes(test) || student.user === 'teacher') return;
+  dirty = false; const sent = test, u = editAt(test), a = read(), parts = loadParts(test).sort(), nos = parts.flatMap(i => qnums(partsOf(test)[i])), m = marksOf(a, nos);
+  fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'text/plain'}, keepalive: true, body: JSON.stringify({type: 'res_add', name: student.name, cls: student.cls, item: wipOf(test),
+    label: `Listening ${isKet(test) ? 'KET' : 'B1'} Test ${numOf(test)} (not finished yet)`, score: nos.filter(no => m[no]).length, total: nos.length,
+    state: {d: cleanWork(a, allNos()), parts, n: partsOf(test).length, u}})})
+    .then(r => r.json()).then(j => { if (!j.ok) throw 0; }).catch(() => { if (sent === test) dirty = true; });   // it is still saved on this device; try again next time
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendWork(); });
+window.addEventListener('pagehide', sendWork);
 // a finished test: score, date and the Redo button on top; the answers below can be read but not changed
 function drawDone(){
   const res = loadRes(test), day = res && res.t ? ' on ' + new Date(res.t).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'}) : '';
@@ -368,16 +400,17 @@ function showMarks(marks, score, nos = allNos()){
   });
   if (score != null) $('msg').textContent = `Your score: ${score} / ${allNos().length}`;
 }
-function pickTest(t){ save(); test = t; history.replaceState(null, '', hashOf(t)); drawTests(); const g = goTo; drawSheet(); if (!g) window.scrollTo({top: $('lnav').offsetTop - 10, behavior: 'smooth'}); }
+function pickTest(t){ save(); sendWork(); dirty = false; test = t; history.replaceState(null, '', hashOf(t)); drawTests(); const g = goTo; drawSheet(); if (!g) window.scrollTo({top: $('lnav').offsetTop - 10, behavior: 'smooth'}); }
 
 $('tests').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) pickTest(b.dataset.t); });
 window.addEventListener('hashchange', () => { const t = fromHash(), g = goOf(); if (!t) return; if (t !== test) { goTo = g; pickTest(t); } else if (g) X.go(g); });
-$('sheet').addEventListener('input', e => { e.target.classList.remove('miss'); const q = e.target.closest('.q'); if (q) q.querySelectorAll('.miss').forEach(x => x.classList.remove('miss')); save(); });
+$('sheet').addEventListener('input', e => { e.target.classList.remove('miss'); const q = e.target.closest('.q'); if (q) q.querySelectorAll('.miss').forEach(x => x.classList.remove('miss')); save(); if (e.target.closest('.qbox')) touch(); });
 $('sheet').addEventListener('change', save);
 $('sheet').addEventListener('click', e => {
   if (e.target.closest('[data-reload]')) { drawSheet(); return; }
-  const c = e.target.closest('[data-check]'), n = e.target.closest('[data-next]');
+  const c = e.target.closest('[data-check]'), again = e.target.closest('[data-again]'), n = e.target.closest('[data-next]');
   if (c) { checkPart(+c.dataset.check); return; }
+  if (again) { againPart(+again.dataset.again); return; }
   if (n) { $('part' + (+n.dataset.next + 1)).scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
   if (e.target.closest('[data-finish]')) { submit(); return; }
   const b = e.target.closest('[data-skip]'); if (!b) return;
@@ -387,26 +420,37 @@ $('sheet').addEventListener('change', e => { if (e.target.matches('[data-rate]')
 // one recording at a time
 $('sheet').addEventListener('play', e => document.querySelectorAll('audio.player').forEach(a => { if (a !== e.target) a.pause(); }), true);
 function redo(){
+  if (sending) { toast('Sending your score… try again in a moment.'); return; }
   if (!confirm('Redo ' + nameOf(test) + ' from the beginning? Your answers here will be cleared.')) return;
-  store.del(draftKey(test)); store.del(resKey(test)); store.del(partKey(test)); X.forget(test); store.set(redoKey(test), new Date().toISOString());
+  store.del(draftKey(test)); store.del(resKey(test)); store.del(partKey(test)); X.forget(test); store.set(redoKey(test), new Date().toISOString()); store.set(redoAllKey(test), new Date().toISOString()); store.set(editKey(test), String(Date.now())); dirty = false;
   drawSheet(); $('sheet').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 $('clear').addEventListener('click', redo);
 $('doneBar').addEventListener('click', e => { if (e.target.closest('[data-redo]')) redo(); });
-// finished tests from the class sheet: the saved answers come back after logging out and on any device
+// tests from the class sheet, finished or not: the saved answers come back after logging out and on any device
 async function pullDone(){
   if (student.user === 'teacher') return;
   try {
     const r = await fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({type: 'asg_list', mine: true, name: student.name, cls: student.cls})});
     const j = await r.json(); if (!j || !Array.isArray(j.mine)) return;
     const done = doneList(); let redraw = false;
+    const newest = {};   // for every test, the newer of the finished and the unfinished work
+    const at = x => +((x.state || {}).u || Date.parse(x.t));
+    j.mine.forEach(x => { const k = String(x.item).replace(/^listenwip/, 'listen'); if (/^listen:/.test(k) && !(newest[k] && at(newest[k]) >= at(x))) newest[k] = x; });
     j.mine.forEach(x => {
-      const m = String(x.item).match(/^listen:(b1|ket)-test(\d+)$/), t = m ? (m[1] === 'ket' ? 'ket-' : '') + m[2] : ''; if (!TESTS.includes(t)) return;
-      if (!done.includes(t)) done.push(t);
+      const m = String(x.item).match(/^(listen|listenwip|ldict):(b1|ket)-test(\d+)$/), t = m ? (m[2] === 'ket' ? 'ket-' : '') + m[3] : ''; if (!TESTS.includes(t)) return;
+      if (m[1] === 'ldict') { if (x.state && x.state.dict && at(x) > Date.parse(store.get(redoAllKey(t)) || 0) && X.restore(t, x.state.dict) && t === test) redraw = true; return; }
+      if (m[1] === 'listen' && !done.includes(t)) done.push(t);
+      if (newest['listen:' + String(x.item).split(':')[1]] !== x) return;
+      if (m[1] === 'listenwip') {
+        const w = x.state; if (!w || !w.d || !Array.isArray(w.parts) || !(w.u > editAt(t))) return;   // the work on this device is the same or newer
+        store.set(draftKey(t), JSON.stringify(w.d)); store.set(partKey(t), JSON.stringify(w.parts)); store.del(resKey(t));
+        store.set(editKey(t), String(w.u)); store.set(redoKey(t), new Date(w.u).toISOString()); if (t === test) redraw = true; return;
+      }
       const s = x.state, res = loadRes(t); if (!s || !s.d || !s.marks) return;   // sent before answers were saved: only the ✓
-      if (new Date(x.t) <= new Date(store.get(redoKey(t)) || 0) || (res && new Date(x.t) <= new Date(res.t || 0))) return;
+      if (at(x) <= Date.parse(store.get(redoKey(t)) || 0) || (res && new Date(x.t) <= new Date(res.t || 0))) return;
       const same = res && JSON.stringify(res.marks) === JSON.stringify(s.marks);
-      store.set(draftKey(t), JSON.stringify(s.d)); store.set(resKey(t), JSON.stringify({marks: s.marks, score: x.score, t: x.t}));
+      store.set(draftKey(t), JSON.stringify(s.d)); store.set(resKey(t), JSON.stringify({marks: s.marks, score: x.score, t: x.t})); store.del(partKey(t));
       if (t === test && !same) redraw = true;
     });
     store.set(doneKey, JSON.stringify(done)); drawTests(); if (redraw) drawSheet();
@@ -444,8 +488,8 @@ async function submit(){
   });
   const body = {type: 'res_add', name: student.name, cls: student.cls, item: itemOf(test),
     label: `Listening ${isKet(test) ? 'KET' : 'B1'} Test ${numOf(test)}`, score, total: NOS.length, answers,
-    state: {d: Object.fromEntries(NOS.map(no => [no, {ans: String(a[no].ans).slice(0, 200), why: String(a[no].why).slice(0, 900)}])), marks}};
-  sending = true; $('send').disabled = true; $('msg').textContent = 'Sending…';
+    state: {d: cleanWork(a, NOS), marks, u: Date.now()}};
+  sending = true; dirty = false; $('send').disabled = true; $('msg').textContent = 'Sending…';
   try {
     const r = await fetch(CLASS_URL, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json().catch(() => ({}));
@@ -459,7 +503,7 @@ async function submit(){
   } catch (e) {
     const m = 'Could not send (' + e.message + '). Your answers are still saved here – try again.';
     toast('Your score could not be sent. Check the internet and try again.');
-    if (sent === test) $('msg').textContent = m;
+    if (sent === test) { $('msg').textContent = m; dirty = true; }
   } finally { sending = false; $('send').disabled = false; }
 }
 $('send').addEventListener('click', submit);
