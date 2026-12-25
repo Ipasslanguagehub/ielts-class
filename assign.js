@@ -52,7 +52,7 @@
   }
 
   async function call(body){
-    const r = await fetch(URL_, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    const r = await fetch(URL_, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body), keepalive: body.type === 'res_add' && JSON.stringify(body).length < 20000});   // a result is still sent when the student leaves the page
     const j = await r.json().catch(() => ({}));
     if(!j.ok){
       const err = new Error(j.error || ('HTTP ' + r.status));
@@ -91,7 +91,7 @@
 
   // ---------- report a result (only for assigned exercises) ----------
   // answers (optional) = [{q: number, s: question, a: student's answer, ok: true/false, c: correct answer}] – shown to the teacher
-  async function report(item, score, total, answers, saved){
+  async function report(item, score, total, answers, saved, label){
     const st = student(); if(!st || !total) return;
     if(!loaded) load(); try{ await loaded; }catch(e){}
     item = resolve(item); if(!item) return;
@@ -101,7 +101,7 @@
     if(!answers && prev && score / total <= prev.score / prev.total) return;
     const clip = v => String(v == null ? '' : v).slice(0, 400);
     const ans = answers ? answers.slice(0, 60).map(x => ({q: clip(x.q), s: clip(x.s), a: clip(x.a), ok: !!x.ok, c: clip(x.c)})) : undefined;
-    try{ await call({type:'res_add', name: st.name, cls: st.cls, item, label: info(item).label, score, total, answers: ans, state: saved}); }catch(e){}
+    try{ await call({type:'res_add', name: st.name, cls: st.cls, item, label: label || info(item).label, score, total, answers: ans, state: saved}); return true; }catch(e){ return false; }
   }
 
   // ---------- students' voice recordings → the teacher's Google Drive (only for assigned speaking exercises) ----------

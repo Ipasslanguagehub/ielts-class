@@ -349,6 +349,9 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
 .chip .mk{color:light-dark(#1d1b2e,#f6f3ff);padding:0 6px;pointer-events:none}.mk.bad{outline:2px dashed var(--coral)}.study table{width:100%;border-collapse:collapse}.study td{border-top:1px solid var(--line);padding:6px 8px 6px 0;vertical-align:top}
 .filltext{white-space:pre-line}
 .p2help{margin-top:6px}
+.savedans{border-radius:18px;padding:14px 16px;background:light-dark(#e7f6ec,#1e3b2a);display:grid;gap:10px}.savedans h4{margin:0;font:600 19px Fredoka,sans-serif}
+.savedans p{margin:0}.savedans .said{white-space:pre-wrap}.savedans audio{width:100%}.savedans .aibox{margin-top:0}
+.donebar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-radius:16px;padding:10px 14px;background:light-dark(#e7f6ec,#1e3b2a);font-weight:700}
 .btn.sm{min-height:34px;padding:4px 12px;font-size:15px;border-radius:12px}
 .aibox{margin-top:14px;padding:14px 16px;border-radius:16px;background:light-dark(#f4efff,#2a2340);border:1.5px solid light-dark(#cdbcf5,#54457e)}
 .aibox h4{margin:0 0 8px;font-size:18px}.aibox .up-ans{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--card)}
@@ -511,6 +514,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
      <div class="meta"><span id="count">Question –</span><span id="left"></span></div>
      <div class="q" id="q">Your question will appear here.</div>
      <div class="p2help" id="p2help" hidden></div>
+     <div class="savedans" id="savedAns" hidden></div>
      <p class="note" data-recwho style="margin:0"></p>
      <div class="row" id="timerRow" hidden>
       <div class="ring" id="ring"><svg viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="44"/><circle class="fg" id="fg" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><span class="num" id="num">60</span></div>
@@ -660,7 +664,7 @@ function chooseTopic(id){
   if(location.hash) setHash();
   store.set(topicKey(), topic.id);
   document.querySelectorAll('#topics .chip').forEach(b=>b.setAttribute('aria-pressed', b.dataset.id===topic.id));
-  $('tname').textContent = topic.name;
+  $('tname').textContent = topic.name; $('tname').dataset.id = topic.id;
   $('qlist').value = store.get(qKey(topic)) || topic.text;
   $('saved').textContent = '';
   parseQs(); resetCard(); renderTopicCols(); showTopicDone();
@@ -675,20 +679,29 @@ function spRead(k){ try{ return JSON.parse(localStorage.getItem(spKey(k))||'{}')
 function spWrite(k, v){ try{ if(spKey(k)) localStorage.setItem(spKey(k), JSON.stringify(v)); }catch(e){} }
 const spAns = () => spRead('ls_speak_ans_'), spRedo = () => spRead('ls_speak_redo_');   // spRedo: when the student last pressed Redo for a topic
 const spRecKey = (item, q) => (student ? student.user || student.name : '') + '|' + item + '|' + qCut(q);
+const findQ = q => questions.findIndex(c => qCut(c.q) === q);
+// 🔁 Do it again? for one question. The old answer stays until the new one is finished.
+function againQ(q){
+  if(tick || rolling) return; if(!student){ goLogin(); return; }
+  const i = findQ(q); if(i < 0) return;
+  if(part===2){ pickCard(i); showCol('dice', true); testAgain(); return; }
+  showCol('dice'); current = questions[i]; pool = pool.filter(c => c !== current); asked++; showQuestion(); $('card').scrollIntoView({behavior: calm(), block:'start'});
+}
 function showTopicDone(){
   const el = $('topicDone'); if(!el || !topic) return;
   const item = 'speak:p'+part+':'+topic.id, qs = [...new Set((spDoneMap()[item] || []).map(qCut))], n = qs.length;
-  const wasOpen = el.dataset.item === item && !!el.querySelector('details[open]'); el.dataset.item = item;
+  const had = el.dataset.item === item && el.querySelector('details'), wasOpen = had ? had.open : part===1; el.dataset.item = item;   // Part 1: open, so students see their answers at once
   el.hidden = !n || (part===2 && openNo > 0); if(!n){ el.innerHTML = ''; return; }
   const A = spAns()[item] || {}, since = new Date(spRedo()[item] || 0).getTime(), J = loadJournal();
   const find = q => A[q] || (j => j && {a: j.a, t: j.t, secs: j.secs})(J.find(x => x.part === part && x.topic === topic.name && qCut(x.q) === q && x.t > since)) || {};
   el.innerHTML = '<div class="td-top"><span>✅ You have answered <b>'+n+'</b> question'+(n>1?'s':'')+' in <b>'+esc(topic.name)+'</b>. Your answers are saved.</span> <button type="button" class="btn ghost" id="topicAgain">🔁 Redo from the beginning</button></div>'
     + '<details'+(wasOpen?' open':'')+'><summary>👀 See my answers</summary><ol>' + qs.map((q, i) => { const x = find(q);
       return '<li><b>'+esc(q.split('\n')[0])+'</b>'+(x.t ? ' <span class="note">· '+new Date(x.t).toLocaleDateString('en-GB', {day:'numeric', month:'short'})+(x.secs ? ' · '+x.secs+' s' : '')+'</span>' : '')
-        + '<p class="td-a">'+(x.a ? esc(x.a) : '<span class="note">Sent to your teacher.</span>')+'</p><div data-tdrec="'+i+'"></div></li>'; }).join('') + '</ol></details>';
-  $('topicAgain').onclick = () => { if(tick || rolling) return; if(!confirm('Redo '+topic.name+' from the beginning? The ✅ goes away and you can answer all the questions again. Your old answers stay in My answers.')) return;
+        + '<p class="td-a">'+(x.a ? esc(x.a) : '<span class="note">Sent to your teacher.</span>')+'</p><div data-tdrec="'+i+'"></div>'+(findQ(q) >= 0 ? '<button type="button" class="btn ghost sm" data-tdagain="'+i+'">🔁 Do it again?</button>' : '')+'</li>'; }).join('') + '</ol></details>';
+  el.querySelectorAll('[data-tdagain]').forEach(b => b.onclick = () => againQ(qs[+b.dataset.tdagain]));
+  $('topicAgain').onclick = () => { if(tick || rolling) return; if(!confirm('Redo '+topic.name+' from the beginning? The ✅ goes away and you can answer all the questions and do the word activities again. Your old answers stay in My answers.')) return;
     const D = spDoneMap(), S = spAns(), R = spRedo(); delete D[item]; delete S[item]; R[item] = new Date().toISOString();
-    try{ localStorage.setItem(spDoneKey(), JSON.stringify(D)); }catch(e){} spWrite('ls_speak_ans_', S); spWrite('ls_speak_redo_', R); if(part===2) redoCards();
+    try{ localStorage.setItem(spDoneKey(), JSON.stringify(D)); }catch(e){} spWrite('ls_speak_ans_', S); spWrite('ls_speak_redo_', R); if(part===2) redoCards(); else { const C = cardAll(); C[workItem()] = {r: Date.now(), u: Date.now()}; spWrite('ls_speak_cards_', C); dirty.add(workItem()); renderTopicCols(); }
     buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', x.dataset.id===topic.id)); parseQs(); resetCard(); showTopicDone(); };
   // recordings kept on this device are loaded when the list is opened
   const det = el.querySelector('details'), load = () => { if(!det.open || det.dataset.on || !window.RecStore) return; det.dataset.on = 1;
@@ -706,8 +719,9 @@ async function pullSpeakDone(){
       if(st.r && st.r > (R[it] || '')){ R[it] = st.r; delete D[it]; delete S[it]; ch = true; }   // redone on another device
       const set = new Set((D[it] || []).map(qCut)), n = set.size; qs.forEach(q => set.add(qCut(q))); if(set.size > n){ D[it] = [...set]; ch = true; }
       Object.entries(st.a || {}).forEach(([q, v]) => { const m = S[it] = S[it] || {}; if(!m[q] || v.t > m[q].t){ m[q] = v; ch = true; } }); });
-    pullCards(j.mine);
-    if(ch){ localStorage.setItem(spDoneKey(), JSON.stringify(D)); spWrite('ls_speak_ans_', S); spWrite('ls_speak_redo_', R); buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', !!topic && x.dataset.id===topic.id)); showTopicDone(); }
+    pullCards(j.mine); Object.keys(spRead('ls_speak_dirty_')).forEach(it => dirty.has.add(it)); flushWork();   // work that could not be sent last time
+    if(ch){ localStorage.setItem(spDoneKey(), JSON.stringify(D)); spWrite('ls_speak_ans_', S); spWrite('ls_speak_redo_', R); buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', !!topic && x.dataset.id===topic.id)); showTopicDone();
+      if(!tick && !rolling && part===1 && $('card').classList.contains('empty')){ parseQs(); } else if(!tick && phase==='ready' && openNo && !testRedo) showSaved(); }
   }catch(e){}
 }
 setTimeout(pullSpeakDone, 1500);
@@ -715,7 +729,7 @@ function resetCard(){
   stopListening();
   const c=$('card'); c.classList.add('empty');
   $('count').textContent = PARTS[part].name+' · '+topic.name; $('q').className='q'; $('q').textContent = part===2 ? 'Choose a cue card above.' : 'Tap the dice to get a question about '+topic.name.toLowerCase()+'.';
-  $('p2help').hidden = true; $('aiBox').hidden = true; c.hidden = part===2;
+  $('p2help').hidden = true; $('savedAns').hidden = true; $('aiBox').hidden = true; c.hidden = part===2;
   $('notesBox').hidden = true; phase = 'ready';
   $('timerRow').hidden = true; $('answerBox').hidden = true; $('afterRow').hidden = true; $('resultWrap').hidden = true; $('sampleWrap').hidden = true;
   showOutline(false);
@@ -770,9 +784,11 @@ function parseQs(){
     questions.push({q:s.replace(/^\d+[.)]\s*/,''), topic});
   }
   hwFilter();
-  pool = questions.slice(); asked = 0;
+  // coming back later: the dice first gives the questions that have no answer yet
+  const answered = new Set((spDoneMap()['speak:p1:'+$('tname').dataset.id] || []).map(qCut)), fresh = questions.filter(q => !answered.has(qCut(q.q)));
+  pool = (fresh.length ? fresh : questions).slice(); asked = 0;
   secs = +$('secs').value || 60;
-  $('left').textContent = questions.length + ' question' + (questions.length>1?'s':'') + ' in the bag' + (hwQs ? ' · chosen by your teacher' : '');
+  $('left').textContent = (fresh.length && fresh.length < questions.length ? fresh.length + ' of ' : '') + questions.length + ' question' + (questions.length>1?'s':'') + (fresh.length && fresh.length < questions.length ? ' left' : ' in the bag') + (hwQs ? ' · chosen by your teacher' : '');
 }
 function setRing(){
   $('num').textContent = left;
@@ -806,12 +822,13 @@ function showQuestion(keepQ){
   $('count').textContent = PARTS[part].name + ' · ' + topic.name + (current.topic ? ' · ' + current.topic : '');
   $('left').textContent = part===2 ? '' : pool.length ? pool.length + ' left in the bag' : 'Last one! The bag refills next roll.';
   $('hint').textContent = 'Roll again for a new question';
+  testRedo = !!keepQ;
   c.hidden = false; $('aiBox').hidden = true; lastRec = null; renderP2Help();
   secs = +$('secs').value || 60; left = secs; setRing();
   $('timerRow').hidden = false; $('start').hidden = false; $('start').disabled = false; $('stop').hidden = true;
   $('listenQ').hidden = !canSpeak();
   phase = 'ready';
-  if(!keepQ){ listens = 0; revealed = part===2 || !canSpeak(); hintUsed = false; outlineUsed = false; $('notes').value = part===2 ? planNotes() : ''; }
+  if(!keepQ){ listens = 0; revealed = part===2 || !canSpeak(); hintUsed = false; outlineUsed = false; $('notes').value = part===2 ? myNotes() : ''; }
   showOutline(!!keepQ && $('outlineBtn').getAttribute('aria-pressed')==='true'); $('outlineBtn').hidden = false;
   attempt = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,8), tShown: Date.now(), tStart: 0, logged: null};
   showQText();
@@ -820,7 +837,7 @@ function showQuestion(keepQ){
   $('start').textContent = part===2 ? 'Start preparing (1 min)' : 'Start speaking';
   $('answerBox').hidden = true; $('afterRow').hidden = true; $('ans').value = ''; $('ans').hidden = false; $('phoneRec').hidden = true; $('phoneRec').innerHTML = '';
   $('status').textContent = part===2 ? 'Read the card. Press Start preparing, then make notes for 1 minute.' : 'Think for a moment, then press Start.';
-  $('resultWrap').hidden = true; $('sampleWrap').hidden = true; hidePop();
+  $('resultWrap').hidden = true; $('sampleWrap').hidden = true; hidePop(); showSaved();
 }
 
 function startSpeaking(){
@@ -902,13 +919,15 @@ function finish(){
     a.speakSecs = Math.round((end - a.tStart)/1000);
     a.thinkSecs = Math.round((a.tStart - a.tShown)/1000);
     // wait a moment so the last spoken words reach the box
-    a.logged = new Promise(res => setTimeout(() => {
-      const said = $('ans').value.trim() || (a.phone ? '(spoken on a phone – recording sent to the teacher)' : ''); a.said = said;
-      recordAnswer(current.q, said, a.speakSecs, secs);
-      hwCount({part, topic:topic.id, question:current.q || current.title || '', answer:said, secs:a.speakSecs});
-      journalAdd({id:a.id, part, topic:topic.name, group:current.topic||'', q:current.q, a:said, secs:a.speakSecs, limit:secs, t:Date.now()});
+    a.logged = new Promise(res => setTimeout(async () => {
+      let said = $('ans').value.trim() || (a.phone ? '(spoken on a phone – recording sent to the teacher)' : '');
+      const q0 = current, p0 = part, t0 = topic; if(!said && a.speakSecs >= 5 && await recDone) said = '(recording sent to the teacher)';   // no voice-to-text in this browser
+      a.said = said;
+      recordAnswer(q0.q, said, a.speakSecs, secs);
+      hwCount({part:p0, topic:t0.id, question:q0.q || q0.title || '', answer:said, secs:a.speakSecs});
+      journalAdd({id:a.id, part:p0, topic:t0.name, group:q0.topic||'', q:q0.q, a:said, secs:a.speakSecs, limit:secs, t:Date.now()});
       sendLog({type:'attempt', id:a.id, name:student&&student.name, cls:student&&student.cls,
-        topic:'P'+part+' '+topic.name, group:current.topic||'', question:current.q, listens, hint:hintUsed, outline:outlineUsed,
+        topic:'P'+p0+' '+t0.name, group:q0.topic||'', question:q0.q, listens, hint:hintUsed, outline:outlineUsed,
         thinkSecs:a.thinkSecs, speakSecs:a.speakSecs, limitSecs:secs,
         words: said ? said.split(/\s+/).length : 0, answer:said}).then(res);
     }, 1500));
@@ -1085,6 +1104,7 @@ function startPrep(){
   },1000);
 }
 $('stop').onclick = finish;
+$('notes').addEventListener('input', () => { if(part===2 && openNo) cardSave(cardItem(), {nt: $('notes').value}); });
 $('sampleBtn').onclick = showSample;
 $('later').onclick = () => { const a = attempt, v = $('ans').value.trim(); if(a && a.logged) a.logged.then(()=>journalSetAnswer(a.id, v)); roll(); };
 let ansTimer = null;
@@ -1148,10 +1168,10 @@ function hwCount(info){
   const keep = {}; let size = 0; Object.entries(m).sort((x, y) => y[1].t - x[1].t).forEach(([q, v]) => { size += JSON.stringify([q, v]).length; if(size < 32000) keep[q] = v; });
   Assign.report(item, Math.min(set.size, questions.length), questions.length,
     [{q: n || set.size, s: String(info.question).split('\n')[0], a: info.answer, ok: true, c: ''}], {q: [...set], a: keep, r: spRedo()[item] || ''});
-  if(info.part===2 && cur) cardSave('speak:p2:'+info.topic+':c'+cardNo(cur), {x:1}, true);
+  if(info.part===2 && cur) cardSave('speak:p2:'+info.topic+':c'+cardNo(cur), {x:1, ai:null}, true);
   setTimeout(() => { buildTopics(); document.querySelectorAll('#topics .chip').forEach(x=>x.setAttribute('aria-pressed', x.dataset.id===topic.id)); showTopicDone(); }, 0);
 }
-function hwActivityDone(kind){ if(part===2 && openNo) cardAct(kind); return 0; }
+
 
 // ---- Record the spoken answer (for the teacher page) ----
 // Voice-to-text and recording share the microphone. That works in Chrome/Edge on computers.
@@ -1524,32 +1544,53 @@ function setHash(push){ const h = '#p' + part + '/' + topic.id + (openNo ? '/' +
 // Saved work of each card: {i,w,x: 1 when Ideas / Words / Test is done, m,g: Match / Word Rush done, fd: finished "Complete" exercises,
 // idea, plan: [notes for each line of the card], st: [notes on the model answer], mk: marked expressions, r: time of the last redo, u: last change}
 const cardAll = () => spRead('ls_speak_cards_');
-const cardRec = item => cardAll()[item || cardItem()] || {};
+const cardRec = item => cardAll()[item || workItem()] || {};
+// Where the work on this page is kept: Part 2 = the open cue card, Part 1 = the words and ideas of the topic ("spwords:p1:<topic>").
+// More saved fields: mp / ms: Match unfinished / last score, gs: last Word Rush score, gb: best, fp: unfinished gaps, nt: notes in the test, ai: last AI feedback
+const workItem = () => part===2 ? cardItem() : 'spwords:p1:' + topic.id;
+// work not in the class sheet yet (also remembered on this device, in case sending fails)
+const dirty = {has: new Set(), add(it){ this.has.add(it); const D = spRead('ls_speak_dirty_'); if(!D[it]){ D[it] = 1; spWrite('ls_speak_dirty_', D); } }, sent(it){ this.has.delete(it); const D = spRead('ls_speak_dirty_'); delete D[it]; spWrite('ls_speak_dirty_', D); }};
+// A backup of the work goes to the sheet when an activity is finished and when the student leaves the page, so it is there on any device.
+// It has its own item ("spwords:…"), so it never changes the homework score of the card.
+function flushWork(){
+  if(!student || isTeacherU() || !window.Assign) return;
+  [...dirty.has].forEach(item => { dirty.has.delete(item);
+    const m = item.match(/:p([12]):([\w-]+?)(?::c(\d+))?$/), r = cardRec(item), t = m && (m[1]==='2' ? P2_TOPICS : P1_TOPICS).find(x => x.id === m[2]); if(!t) return;
+    const plan = (r.plan || []).filter(x => (x || '').trim()), L = [];
+    if(r.i || plan.length) L.push({q:'Ideas', s:'Explore the ideas', a: plan.join(' · ') || 'Read', ok:true, c:''});
+    if(r.m || r.mp) L.push({q:'Match', s:'Match', a: r.ms ? r.ms[0] + ' of ' + r.ms[1] + ' right the first time' : r.m ? 'Finished' : 'Started', ok:true, c:''});
+    if(r.g) L.push({q:'Word Rush', s:'Word Rush', a: r.gs ? r.gs[0] + ' points · ' + r.gs[1] + ' of ' + r.gs[2] + ' right' : 'Played', ok:true, c:''});
+    if((r.fd || []).length || r.f || r.fp) L.push({q:'Complete', s:'Complete', a: r.f ? 'All finished' : (r.fd || []).length + ' finished', ok:true, c:''});
+    Assign.report('spwords:' + item.replace(/^\w+:/, ''), (r.m?1:0) + (r.g?1:0) + (r.f?1:0), 3, L, {card: r},
+      'Speaking Part ' + m[1] + ' · ' + t.name + (m[3] ? ' · Cue card ' + m[3] : '') + ' · Word activities and notes').then(ok => { if(ok && !dirty.has.has(item)) dirty.sent(item); }); });
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flushWork(); });
+window.addEventListener('pagehide', flushWork);
 function cardFlags(item, card){ const r = cardRec(item);
   // cards answered before these lessons existed count as "Test done"
   const old = !r.r && card && (spDoneMap()[item.replace(/:c\d+$/, '')] || []).map(qCut).includes(qCut(card.q));
   return {i: !!r.i, w: !!r.w, x: !!(r.x || old)}; }
 function cardSave(item, patch, send){
-  const C = cardAll(); C[item] = {...C[item], ...patch, u: Date.now()}; spWrite('ls_speak_cards_', C);
+  const C = cardAll(); C[item] = {...C[item], ...patch, u: Date.now()}; spWrite('ls_speak_cards_', C); dirty.add(item);
   if(send){
     const n = +item.split(':c')[1], card = questions.find(c => cardNo(c) === n), f = cardFlags(item, card), s = (f.i?1:0) + (f.w?1:0) + (f.x?1:0), r = C[item];
-    if(s && card && window.Assign) Assign.report(item, s, 3, [{q:'Parts', s:card.title, a:[f.i && 'Explore the ideas', f.w && 'Learn the words', f.x && 'Practise the test'].filter(Boolean).join(' + '), ok:true, c:''}]
-      .concat(r.idea ? [{q:'Idea', s:'Chosen idea', a:r.idea, ok:true, c:''}] : [], cardLines(card).map((l, k) => ({q:'Plan', s:l, a:(r.plan || [])[k] || '', ok:true, c:''})).filter(x => x.a)), {card: r});
+    if(s && card && window.Assign) dirty.has.delete(item), Assign.report(item, s, 3, [{q:'Parts', s:card.title, a:[f.i && 'Explore the ideas', f.w && 'Learn the words', f.x && 'Practise the test'].filter(Boolean).join(' + '), ok:true, c:''}]
+      .concat(r.idea ? [{q:'Idea', s:'Chosen idea', a:r.idea, ok:true, c:''}] : [], cardLines(card).map((l, k) => ({q:'Plan', s:l, a:(r.plan || [])[k] || '', ok:true, c:''})).filter(x => x.a)), {card: r}).then(ok => { if(!ok) dirty.has.add(item); else if(!dirty.has.has(item)) dirty.sent(item); });
   }
-  if(openNo) cardTicks();
+  if(openNo) cardTicks(); else actTicks();
 }
 // from the class sheet: the newest saved work of each card wins
 function pullCards(mine){
   const C = cardAll(); let ch = false;
-  mine.forEach(x => { const c = /^speak:p2:[\w-]+:c\d+$/.test(x.item) && x.state && x.state.card; if(c && (c.u || 0) > ((C[x.item] || {}).u || 0)){ C[x.item] = c; ch = true; } });
+  mine.forEach(x => { const it = String(x.item).replace(/^spwords:p2:/, 'speak:p2:'), c = /^(speak:p2:[\w-]+:c\d+|spwords:p1:[\w-]+)$/.test(it) && x.state && x.state.card; if(c && (c.u || 0) > ((C[it] || {}).u || 0)){ C[it] = c; ch = true; } });
   if(!ch) return; spWrite('ls_speak_cards_', C);
-  if(part!==2) return;
+  if(part!==2){ if(!(rush && rush.timer)) setAct(actNow); ideasBar(); return; }
   if(!openNo) renderP2List(); else if(!tick && phase==='ready' && !document.activeElement.closest('#ideasBody,#studyBox,#notesBox')) openLesson();
 }
 const cardLines = c => c.bullets.concat(c.explain ? [c.explain] : []);
 function planNotes(){ if(!openNo || !current) return ''; const r = cardRec(), L = cardLines(current);
   return (r.plan || []).map((t, k) => (t || '').trim() ? L[k] + ': ' + t.trim() : '').filter(Boolean).join('\n'); }
-const redoCards = () => { const C = cardAll(); SPEAK_QS(2, topic.text).forEach((q, i) => { const it = cardItem(i + 1); C[it] = {r: Date.now(), u: Date.now()}; }); spWrite('ls_speak_cards_', C); };
+const redoCards = () => { const C = cardAll(); SPEAK_QS(2, topic.text).forEach((q, i) => { const it = cardItem(i + 1); C[it] = {r: Date.now(), u: Date.now()}; dirty.add(it); }); spWrite('ls_speak_cards_', C); };
 
 const STEPS = [['ideas', 'i', '💡', 'Explore the ideas'], ['vocab', 'w', '📚', 'Learn the words'], ['dice', 'x', '🎤', 'Practise the test']];
 function setP2Mode(){
@@ -1578,8 +1619,38 @@ function cardTicks(){
     num.textContent = f[k] ? '✓' : n + 1; num.classList.toggle('ok', f[k]); tab.textContent = (f[k] ? '✅' : ic) + ' ' + name; });
   const st = $('p2steps'); if(st) st.innerHTML = stepsHTML(f);
   const rd = $('p2redo'); if(rd) rd.hidden = !(f.i || f.w || f.x || (r.plan || []).some(Boolean));
-  document.querySelectorAll('.acttabs .chip').forEach(b => { b.dataset.t = b.dataset.t || b.textContent; const ok = {match: r.m, game: r.g, fill: r.f}[b.dataset.act]; b.textContent = b.dataset.t + (ok ? ' ✓' : ''); });
+  actTicks();
 }
+function actTicks(){ const r = cardRec();
+  document.querySelectorAll('.acttabs .chip').forEach(b => { b.dataset.t = b.dataset.t || b.textContent; const ok = {match: r.m, game: r.g, fill: r.f}[b.dataset.act]; b.textContent = b.dataset.t + (ok ? ' ✓' : ''); }); }
+// "✅ saved" line with 🔁 Do it again? at the top of Explore the ideas
+function ideasBar(){
+  const el = $('ideasBar'); if(!el) return; const r = cardRec(), plan = part===2 && (r.idea || (r.plan || []).some(x => (x || '').trim()));
+  el.hidden = !(r.i || plan); if(el.hidden) return;
+  el.innerHTML = '<span>' + (part===2 ? (r.i ? '✅ You finished this part. Your plan is saved below.' : '💾 Your plan is saved below. You can go on with it.') : '✅ You have read these ideas.') + '</span>' + (part===2 ? '<button type="button" class="btn ghost sm" id="ideasAgain">🔁 Do it again?</button>' : '');
+  if(part===2) $('ideasAgain').onclick = () => { if(tick) return; if(!confirm('Do this part again? Your plan is cleared so you can write a new one.')) return;
+    cardSave(workItem(), {i:0, idea:'', plan:[], nt:null}); renderIdeas(); if(phase==='ready'){ $('notes').value = ''; $('notesBox').hidden = true; } };
+}
+// ---- Part 2 test: the student's saved answer (words, recording, AI feedback) with 🔁 Do it again? ----
+let testRedo = false;   // true after "Do it again?" or "Try again"
+const myNotes = () => { const n = cardRec().nt; return n == null ? planNotes() : n; };
+function savedAnswer(){
+  if(part!==2 || !openNo || !current) return null;
+  const item = 'speak:p2:' + topic.id, q = qCut(current.q), rec = cardRec(), a = (spAns()[item] || {})[q];
+  return a && a.t > (rec.r || 0) ? {item, q, a, ai: rec.ai} : null;
+}
+function showSaved(){
+  const box = $('savedAns'), S = !testRedo && savedAnswer(); box.hidden = !S; box.innerHTML = ''; if(!S) return;
+  const a = S.a, ai = S.ai, heard = ai && ai.transcript;
+  $('timerRow').hidden = true; $('notesBox').hidden = true;
+  box.innerHTML = '<h4>✅ Your answer is saved</h4><p class="note">' + new Date(a.t).toLocaleDateString('en-GB', {day:'numeric', month:'short'}) + (a.secs ? ' · ' + a.secs + ' s' : '') + '</p>'
+    + '<div data-svrec></div>' + (heard ? '' : '<p class="said">' + esc(a.a) + '</p>') + (ai ? '<div class="aibox"><h4>✨ AI feedback on my answer</h4><div class="up-out"></div></div>' : '')
+    + '<div class="row"><button type="button" class="btn coral" id="testAgain">🔁 Do it again?</button></div>';
+  if(ai) aiOut(box.querySelector('.up-out'), ai);
+  $('testAgain').onclick = testAgain;
+  if(window.RecStore) RecStore.get(spRecKey(S.item, S.q)).then(r => { const el = box.querySelector('[data-svrec]'); if(r && el && new Date(r.t).getTime() > (cardRec().r || 0)) el.innerHTML = '<audio controls preload="metadata" src="' + URL.createObjectURL(r.blob) + '"></audio>'; });
+}
+function testAgain(){ if(tick) return; testRedo = true; $('savedAns').hidden = true; $('savedAns').innerHTML = ''; $('timerRow').hidden = false; $('notesBox').hidden = !$('notes').value; }
 const stepsHTML = f => STEPS.map(([c, k, ic, name]) => '<span class="' + (f[k] ? 'ok' : '') + '">' + (f[k] ? '✓' : ic) + ' ' + name + '</span>').join('');
 function renderP2List(){
   const box = $('p2list'); if(part!==2){ box.innerHTML = ''; return; }
@@ -1609,8 +1680,8 @@ function openLesson(){
   $('p2back').onclick = goP2List;
   if(prev) $('p2prev').onclick = () => pickCard(n-1);
   if(next) $('p2next').onclick = () => pickCard(n+1);
-  $('p2redo').onclick = () => { if(tick) return; if(!confirm('Redo this cue card from the beginning? Your plan and the ✓ go away. Your old answers stay in My answers.')) return;
-    const C = cardAll(); C[cardItem()] = {r: Date.now(), u: Date.now()}; spWrite('ls_speak_cards_', C); showCol('ideas'); openLesson(); };
+  $('p2redo').onclick = () => { if(tick) return; if(!confirm('Redo this cue card from the beginning? Your plan, your answer on this page and the ✓ go away. Your old answers stay in My answers.')) return;
+    const C = cardAll(); C[cardItem()] = {r: Date.now(), u: Date.now()}; spWrite('ls_speak_cards_', C); dirty.add(cardItem()); showCol('ideas'); openLesson(); };
   actNow = 'words'; renderTopicCols(); showQuestion(); renderStudy();
 }
 function goP2List(){
@@ -1625,7 +1696,7 @@ function renderCardIdeas(){
   const say = t => `<p class="say"><span class="tag">💬 You could say</span> “${esc(t)}” <button class="btn ghost sm sayit" type="button" data-say="${esc(t)}" title="Listen" aria-label="Listen">🔊</button></p>`;
   const band = (list, cls, h) => list.length ? `<div class="band ${cls}"><h4>${h}</h4>${list.map(([p, e]) => `<p class="st"><code>${esc(p)}</code><br>“${esc(e)}”</p>`).join('')}</div>` : '';
   const pickBtn = (t, sub) => `<button type="button" data-idea="${esc(t)}" aria-pressed="${r.idea === t}"><b>${esc(t)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</button>`;
-  box.innerHTML = `
+  box.innerHTML = `<div class="donebar" id="ideasBar" hidden></div>
     ${c && c.warm ? `<section><h3>👫 Warm-up: discuss with a partner</h3><div class="warm">${c.warm.items.map(x => `<span class="chipw">${esc(x)}</span>`).join(' ')}</div><ul class="ipts">${c.warm.qs.map(q => `<li>${esc(q)}</li>`).join('')}</ul></section>` : ''}
     ${c ? `<section><h3>💡 What could you talk about?</h3><p class="act-intro" style="margin:0 0 8px">Choose one idea, or use your own.</p><div class="pick4">${c.ideas.map(([t, sub]) => pickBtn(t, sub)).join('')}</div></section>` : ''}
     <section><h3>📝 Plan your answer</h3><p class="act-intro" style="margin:0 0 8px">Write key words, not sentences. Your plan is saved and becomes your notes in part 3.</p>
@@ -1636,18 +1707,17 @@ function renderCardIdeas(){
     <div class="row read-done"><button class="btn coral" type="button" id="ideasDone">✅ My plan is ready</button></div><p class="status" id="ideasMsg" role="status"></p>`;
   box.querySelectorAll('.sayit').forEach(b => b.onclick = () => speak(b.dataset.say, b));
   box.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true';
-    box.querySelectorAll('[data-idea]').forEach(x => x.setAttribute('aria-pressed', on && x === b)); cardSave(cardItem(), {idea: on ? b.dataset.idea : ''}); });
+    box.querySelectorAll('[data-idea]').forEach(x => x.setAttribute('aria-pressed', on && x === b)); cardSave(cardItem(), {idea: on ? b.dataset.idea : ''}); ideasBar(); });
   const boxes = [...box.querySelectorAll('.plan')];
-  boxes.forEach(t => t.oninput = () => { cardSave(cardItem(), {plan: boxes.map(x => x.value)});
-    if(phase==='ready'){ $('notes').value = planNotes(); $('notesBox').hidden = !$('notes').value; } });
+  boxes.forEach(t => t.oninput = () => { cardSave(cardItem(), {plan: boxes.map(x => x.value), nt:null}); ideasBar();
+    if(phase==='ready'){ $('notes').value = planNotes(); $('notesBox').hidden = !$('notes').value || !$('savedAns').hidden; } });
   $('ideasDone').onclick = () => { const empty = boxes.find(x => !x.value.trim());
     if(empty){ $('ideasMsg').textContent = 'Write at least one key word for every line of the card first.'; empty.focus(); return; }
-    cardSave(cardItem(), {i: 1}, true); $('ideasMsg').innerHTML = '✅ Saved. <button class="btn sm" type="button" id="toWords">Next: 📚 Learn the words</button>'; $('toWords').onclick = () => showCol('vocab', true); };
+    cardSave(cardItem(), {i: 1}, true); ideasBar(); $('ideasMsg').innerHTML = '✅ Saved. <button class="btn sm" type="button" id="toWords">Next: 📚 Learn the words</button>'; $('toWords').onclick = () => showCol('vocab', true); };
+  ideasBar();
 }
 // ---- Part 2, 2: Learn the words – done when Match and Complete are finished (Word Rush is extra) ----
-function cardAct(kind){ const p = {match:{m:1}, game:{g:1}, fill:{f:1}}[kind]; if(p) saveAct(p); }
-function saveAct(p){ const r = {...cardRec(), ...p}, was = !!r.w; if(r.m && r.f) p.w = 1; cardSave(cardItem(), p, !!p.w && !was); }
-function cardFilled(i, n){ const fd = [...new Set([...(cardRec().fd || []), i])]; saveAct(fd.length >= n ? {fd, f:1} : {fd}); }
+function saveAct(p){ const r = {...cardRec(), ...p}, was = !!r.w; if(part===2 && r.m && r.f) p.w = 1; const send = !!p.w && !was; cardSave(workItem(), p, send); if(p.m || p.g || p.fd) flushWork(); }
 function fillItems(){   // sentences from the handout (if the card has them), then the sample answer
   const c = lessonFor(current), out = [];
   if(c && c.gaps){ const v = []; out.push({q:{title:'Complete the sentences.'}, sm:{a: c.gaps.map((g, i) => (i+1) + '. ' + g.replace(/\{([^}]+)\}/, (m, x) => { v.push([x, '']); return x; })).join('\n'), v}}); }
@@ -1716,8 +1786,21 @@ async function toWav16k(blob){
   const bytes = new Uint8Array(out.buffer); let bin = ''; for(let k = 0; k < bytes.length; k += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
   return btoa(bin);
 }
+function aiOut(out, d){
+  const heard = String(d.transcript || '').trim(), words = (d.words || []).filter(w => w && w.word);
+  out.innerHTML = `${heard ? `<div class="up-ans"><b>📝 What you said</b><p>${esc(heard)}</p></div>` : ''}
+    ${d.praise ? `<p>👏 ${esc(d.praise)}</p>` : ''}
+    <div class="up-ans"><b>✨ Your upgraded answer</b><p>${esc(d.upgraded)}</p><button type="button" class="btn ghost sm" data-aisay="1">🔊 Listen</button></div>
+    ${(d.changes || []).length ? '<b>Changes</b><ul>' + d.changes.map(x => `<li><s>${esc(x.from || '')}</s> → <b>${esc(x.to || '')}</b>${x.why ? ` <span class="note">(${esc(x.why)})</span>` : ''}</li>`).join('') + '</ul>' : ''}
+    ${words.length ? '<b>New words</b>' + words.map(w => `<div class="p2w" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(w.word)}</b> <span class="vi">${esc(w.vi || '')}</span></span><button type="button" class="btn ghost sm" data-aisave="${esc(w.word)}" data-vi="${esc(w.vi || '')}">${findWord(w.word) ? '★ Saved' : '+ Save'}</button></div>`).join('') : ''}
+    ${d.tip ? `<p>💡 ${esc(d.tip)}</p>` : ''}`;
+  const say = out.querySelector('[data-aisay]'); say.onclick = () => speak(d.upgraded, say);
+  out.querySelectorAll('[data-aisave]').forEach(b => b.onclick = () => { const w = b.dataset.aisave;
+    if(findWord(w)) removeWord(findWord(w).id); else addWord({word:w, vi:b.dataset.vi||'', example: findExample(d.upgraded, w), topic: PARTS[part].name+' · '+topic.name+' (AI)'});
+    b.textContent = findWord(w) ? '★ Saved' : '+ Save'; });
+}
 async function aiGo(){
-  const box = $('aiBox'), out = box.querySelector('.up-out'), btn = $('aiGo'), c = current, said = $('ans').value.trim();
+  const box = $('aiBox'), out = box.querySelector('.up-out'), btn = $('aiGo'), c = current, item0 = cardItem(), said = $('ans').value.trim();
   if(!isTeacherU() && upUsed() >= UP_MAX){ out.innerHTML = '<p class="up-msg">You have used your ' + UP_MAX + ' AI feedbacks for today. Come back tomorrow! Look at the sample answer in the meantime.</p>'; return; }
   btn.disabled = true;
   const payload = {question: c.q, part: 2, answer: '', secs: Math.max(30, Math.min(300, lastRec ? lastRec.secs : secs)), level: 'IELTS Speaking, target band 6-6.5 (B2)'};
@@ -1728,22 +1811,13 @@ async function aiGo(){
   if(!payload.audio){ if(wcount(said) < UP_MIN){ btn.disabled = false; out.innerHTML = '<p class="up-msg">This browser could not prepare the recording. Please use Google Chrome or Microsoft Edge and try again.</p>'; return; } payload.answer = said; out.innerHTML = '<p class="note">✨ The AI is reading your answer…</p>'; }
   const res = await aiPost('', payload, (kind, ms) => { out.innerHTML = waitHTML(kind, ms); countDown(out); });
   btn.disabled = false;
+  if(res.ok && res.data && res.data.upgraded){ const d = res.data; cardSave(item0, {ai: {transcript: String(d.transcript || '').trim(), praise: d.praise, upgraded: d.upgraded, changes: d.changes, words: d.words, tip: d.tip}}); flushWork(); }   // kept with the answer
   if(c !== current) return;
   if(!res.ok || !res.data || !res.data.upgraded){
     out.innerHTML = '<p class="up-msg">' + (res.limit ? 'The class AI has used up today\'s free limit. Please try again tomorrow.' : res.status===503 ? 'Lots of students are using the AI right now. Please try again in a minute.' : 'The AI could not answer this time. Please try again later.') + (isTeacherU() ? ' <span class="note">(' + esc(res.detail || '') + ')</span>' : '') + '</p>'; return; }
   if(!isTeacherU()) store.set(upDayKey(), String(upUsed() + 1));
-  const d = res.data, heard = String(d.transcript || '').trim(), words = (d.words || []).filter(w => w && w.word);
-  out.innerHTML = `${heard ? `<div class="up-ans"><b>📝 What you said</b><p>${esc(heard)}</p></div>` : ''}
-    ${d.praise ? `<p>👏 ${esc(d.praise)}</p>` : ''}
-    <div class="up-ans"><b>✨ Your upgraded answer</b><p>${esc(d.upgraded)}</p><button type="button" class="btn ghost sm" id="aiSay">🔊 Listen</button></div>
-    ${(d.changes || []).length ? '<b>Changes</b><ul>' + d.changes.map(x => `<li><s>${esc(x.from || '')}</s> → <b>${esc(x.to || '')}</b>${x.why ? ` <span class="note">(${esc(x.why)})</span>` : ''}</li>`).join('') + '</ul>' : ''}
-    ${words.length ? '<b>New words</b>' + words.map(w => `<div class="p2w" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(w.word)}</b> <span class="vi">${esc(w.vi || '')}</span></span><button type="button" class="btn ghost sm" data-aisave="${esc(w.word)}" data-vi="${esc(w.vi || '')}">${findWord(w.word) ? '★ Saved' : '+ Save'}</button></div>`).join('') : ''}
-    ${d.tip ? `<p>💡 ${esc(d.tip)}</p>` : ''}`;
+  const d = res.data, heard = String(d.transcript || '').trim(); aiOut(out, d);
   box.querySelector('.up-left').textContent = upLeft();
-  $('aiSay').onclick = () => speak(d.upgraded, $('aiSay'));
-  out.querySelectorAll('[data-aisave]').forEach(b => b.onclick = () => { const w = b.dataset.aisave;
-    if(findWord(w)) removeWord(findWord(w).id); else addWord({word:w, vi:b.dataset.vi||'', example: findExample(d.upgraded, w), topic: PARTS[part].name+' · '+topic.name+' (AI)'});
-    b.textContent = findWord(w) ? '★ Saved' : '+ Save'; });
   if(heard && !said) $('ans').value = heard;
   // a copy for the teacher in the class Google Sheet; fine if it fails
   if(!isTeacherU()) sendLog({type:'upgrade', id: Date.now().toString(36), name: student && student.name, cls: student && student.cls, topic: 'P2 ' + topic.name,
@@ -1879,7 +1953,8 @@ document.querySelectorAll('.acttabs .chip').forEach(b => b.onclick = () => setAc
 function setAct(a){
   actNow = a; stopRush();
   document.querySelectorAll('.acttabs .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === a));
-  ({words:renderWords, match:startMatch, game:renderRushStart, fill:startFill}[a] || renderWords)();
+  actTicks();
+  ({words:renderWords, match:openMatch, game:renderRushStart, fill:startFill}[a] || renderWords)();
 }
 function renderTopicCols(){
   stopRush(); setP2Mode(); if(part===2 && !openNo) return;   // Part 2: the list of cue cards first
@@ -1954,31 +2029,41 @@ function makeDraggable(root, onDrop){
 
 // ---- 🧩 Activity 1: drag the meaning to the word ----
 let match = null;
+// back to Match: the last result, or the round the student was in
+function openMatch(){
+  const r = reviewFor(), rec = cardRec(), W = (r && r.vocab) || [], by = Object.fromEntries(W.map(v => [v[0], v])), p = rec.mp;
+  if(p && p.R.flat().length === W.length && p.R.flat().every(w => by[w])){ match = {rounds: p.R.map(x => x.map(w => by[w])), ri: p.ri, first: p.first, total: W.length, tries: {...p.tries}, ok: p.ok.slice()}; renderMatch(); return; }
+  if(rec.m && W.length){ matchDone(rec.ms); return; }
+  startMatch();
+}
+const keepMatch = () => { const m = match; cardSave(workItem(), {mp: {R: m.rounds.map(x => x.map(v => v[0])), ri: m.ri, first: m.first, tries: m.tries, ok: m.ok}}); };
 function startMatch(){
   const r = reviewFor(), box = $('actBody');
   if(!r || !(r.vocab||[]).length){ box.innerHTML = '<p class="act-intro">There is no word list for this topic yet.</p>'; return; }
   const all = shuffle(r.vocab), rounds = [];
   if(all.length <= 8) rounds.push(all); else for(let i = 0; i < all.length; i += 6) rounds.push(all.slice(i, i+6));
   if(rounds.length > 1 && rounds[rounds.length-1].length < 3) rounds[rounds.length-2].push(...rounds.pop());
-  match = {rounds, ri:0, first:0, total:all.length, tries:{}};
+  match = {rounds, ri:0, first:0, total:all.length, tries:{}, ok:[]};
   renderMatch();
 }
 function renderMatch(){
   const box = $('actBody'), m = match, list = m.rounds[m.ri];
   box.innerHTML = `<p class="act-intro">Drag each meaning to its word – or tap a meaning, then tap the word.</p>
     <div class="act-top"><span>Round ${m.ri+1} of ${m.rounds.length}</span><span id="mScore">✅ ${m.first} right first time</span></div>
-    <div class="bankchips" id="mBank" aria-label="Meanings">${shuffle(list).map(v => `<button class="mchip" type="button" aria-pressed="false" data-w="${esc(v[0])}">${esc(v[1])}</button>`).join('')}</div>
-    <ul class="mrows">${list.map(v => `<li class="mrow"><span class="w">${pw(v[0])}</span><button class="slot" type="button" data-drop data-w="${esc(v[0])}" aria-label="Meaning of ${esc(v[0])}">Drop here</button></li>`).join('')}</ul>`;
+    <div class="bankchips" id="mBank" aria-label="Meanings">${shuffle(list.filter(v => !m.ok.includes(v[0]))).map(v => `<button class="mchip" type="button" aria-pressed="false" data-w="${esc(v[0])}">${esc(v[1])}</button>`).join('')}</div>
+    <ul class="mrows">${list.map(v => `<li class="mrow"><span class="w">${pw(v[0])}</span>${m.ok.includes(v[0]) ? `<button class="slot ok" type="button" data-w="${esc(v[0])}">${esc(v[1])}</button>` : `<button class="slot" type="button" data-drop data-w="${esc(v[0])}" aria-label="Meaning of ${esc(v[0])}">Drop here</button>`}</li>`).join('')}</ul>`;
   fillPron(box);
+  const roundOver = () => setTimeout(() => { if(match === m && actNow === 'match' && $('mBank') && !box.querySelector('#mBank .mchip')) matchRoundDone(); }, 500);
+  if(!box.querySelector('#mBank .mchip')) roundOver();
   makeDraggable(box, (chip, slot) => {
     if(!chip || slot.classList.contains('ok')) return;
     const w = slot.dataset.w;
     if(chip.dataset.w === w){
       if(!m.tries[w]) m.first++;
       slot.textContent = chip.textContent; slot.classList.add('ok'); slot.removeAttribute('data-drop'); slot.setAttribute('aria-label', w + ': ' + chip.textContent + ' – correct');
-      chip.remove(); sayWord(w);
+      chip.remove(); sayWord(w); m.ok.push(w); keepMatch();
       $('mScore').textContent = '✅ ' + m.first + ' right first time';
-      if(!box.querySelector('#mBank .mchip')) setTimeout(matchRoundDone, 500);
+      if(!box.querySelector('#mBank .mchip')) roundOver();
     } else {
       m.tries[w] = (m.tries[w]||0) + 1; m.tries[chip.dataset.w] = (m.tries[chip.dataset.w]||0) + 1;
       slot.classList.remove('bad'); void slot.offsetWidth; slot.classList.add('bad');
@@ -1986,11 +2071,14 @@ function renderMatch(){
   });
 }
 function matchRoundDone(){
-  const m = match, last = m.ri >= m.rounds.length - 1, box = $('actBody');
-  if(!last){ m.ri++; renderMatch(); return; }
-  hwActivityDone('match', m.first, m.total);
-  box.innerHTML = `<div class="donebox"><b>🎉 Well done!</b><span>You matched all ${m.total} words – ${m.first} right the first time.</span>
-    <div class="row"><button class="btn" type="button" id="mAgain">Play again</button><button class="btn ghost" type="button" id="mNext">🎮 Next: Word Rush</button></div></div>`;
+  const m = match;
+  if(m.ri < m.rounds.length - 1){ m.ri++; m.ok = []; keepMatch(); renderMatch(); return; }
+  saveAct({m:1, ms:[m.first, m.total], mp:null}); matchDone([m.first, m.total]);
+}
+function matchDone(ms){
+  const box = $('actBody');
+  box.innerHTML = `<div class="donebox"><b>🎉 Well done!</b><span>${ms ? `You matched all ${ms[1]} words – ${ms[0]} right the first time.` : 'You matched all the words.'}</span>
+    <div class="row"><button class="btn" type="button" id="mAgain">🔁 Do it again?</button><button class="btn ghost" type="button" id="mNext">🎮 Next: Word Rush</button></div></div>`;
   $('mAgain').onclick = startMatch; $('mNext').onclick = () => setAct('game');
 }
 
@@ -2002,10 +2090,10 @@ function stopRush(){ if(rush && rush.timer){ clearInterval(rush.timer); rush.tim
 function renderRushStart(){
   const r = reviewFor(), box = $('actBody');
   if(!r || (r.vocab||[]).length < 4){ box.innerHTML = '<p class="act-intro">There are not enough words for this game yet.</p>'; return; }
-  const best = +store.get(bestKey()) || 0;
+  const rec = cardRec(), best = Math.max(+store.get(bestKey()) || 0, rec.gb || 0), gs = rec.gs;
   box.innerHTML = `<p class="act-intro">You have <b>${RUSH_SECS} seconds</b>. Each round gives you a clue – <b>🔊 listen</b>, <b>🇻🇳 the meaning</b> or <b>✏️ a sentence with a gap</b>. Pick the right word as fast as you can. Answer in a row for bonus points!</p>
-    <div class="rush-q"><div><div class="big">🎮 Word Rush</div><div class="note">${best ? 'Your best score: <b>' + best + '</b>' : 'Set your first high score!'}</div></div></div>
-    <div class="row"><button class="btn coral" type="button" id="rushGo">▶ Start the game</button></div>`;
+    <div class="rush-q"><div><div class="big">🎮 Word Rush</div><div class="note">${best ? 'Your best score: <b>' + best + '</b>' : 'Set your first high score!'}</div>${gs ? `<div class="note">✅ Your last game: <b>${gs[0]}</b> points · ${gs[1]} of ${gs[2]} right</div>` : ''}</div></div>
+    <div class="row"><button class="btn coral" type="button" id="rushGo">${rec.g ? '🔁 Do it again?' : '▶ Start the game'}</button></div>`;
   $('rushGo').onclick = startRush;
 }
 function startRush(){
@@ -2048,12 +2136,12 @@ function nextRush(){
 }
 function endRush(){
   if(!rush) return; stopRush();
-  const best = +store.get(bestKey()) || 0, isBest = rush.score > best;
+  const best = Math.max(+store.get(bestKey()) || 0, cardRec().gb || 0), isBest = rush.score > best;
   if(isBest) store.set(bestKey(), rush.score);
-  if(rush.right) hwActivityDone('game', rush.right, rush.asked);
+  if(rush.right) saveAct({g:1, gs:[rush.score, rush.right, rush.asked], gb: Math.max(best, rush.score)});
   $('actBody').innerHTML = `<div class="donebox"><b>${isBest ? '🏆 New high score!' : '⏱ Time is up!'}</b>
     <span><b style="font-size:28px">${rush.score}</b> points · ${rush.right} of ${rush.asked} right${isBest ? '' : ' · best: ' + best}</span>
-    <div class="row"><button class="btn coral" type="button" id="rushAgain">Play again</button><button class="btn ghost" type="button" id="rushNext">✍️ Next: Complete answers</button></div></div>`;
+    <div class="row"><button class="btn coral" type="button" id="rushAgain">🔁 Do it again?</button><button class="btn ghost" type="button" id="rushNext">✍️ Next: Complete answers</button></div></div>`;
   $('rushAgain').onclick = startRush; $('rushNext').onclick = () => setAct('fill');
 }
 
@@ -2061,11 +2149,14 @@ function endRush(){
 let fill = null;
 function startFill(){
   const box = $('actBody');
-  const items = (part===2 ? fillItems() : questions.map(q => ({q, sm:sampleFor(q)}))).filter(x => x.sm && x.sm.v.length);
+  const items = (part===2 ? fillItems() : questions.map(q => ({q, sm:sampleFor(q)}))).filter(x => x.sm && x.sm.v.length)
+    .map((x, i) => ({...x, k: part===2 ? i : String(x.q.q).slice(0, 80)}));   // k = the name of this exercise in the saved work
   if(!items.length){ box.innerHTML = '<p class="act-intro">There are no sample answers for these questions yet.</p>'; return; }
-  fill = {items: part===2 ? items : shuffle(items), i:0, done:0, firstRight:0, gapsTotal:0};
+  const fd = cardRec().fd || [], first = items.findIndex(x => !fd.includes(x.k));   // go on with the first one that is not finished
+  fill = {items, i: Math.max(0, first)};
   renderFill();
 }
+const fillCount = () => { const fd = cardRec().fd || []; return fill.items.filter(x => fd.includes(x.k)).length; };
 function renderFill(){
   const box = $('actBody'), f = fill, it = f.items[f.i], text = it.sm.a, low = text.toLowerCase();
   // find each phrase once in the answer; those become the gaps
@@ -2080,30 +2171,34 @@ function renderFill(){
   html += esc(text.slice(at));
   const qText = it.q.title || it.q.q || '';
   box.innerHTML = `<p class="act-intro">Put the words into the gaps – drag them, or tap a word and then a gap. Tap a filled gap to take the word out.</p>
-    <div class="act-top"><span>${part===2 ? 'Exercise' : 'Answer'} ${f.i+1} of ${f.items.length}</span><span>✅ ${f.done} completed</span></div>
+    <div class="act-top"><span>${part===2 ? 'Exercise' : 'Answer'} ${f.i+1} of ${f.items.length}</span><span id="fDone">✅ ${fillCount()} completed</span></div>
     <p class="fillq">❓ ${esc(qText.split('\n')[0])}</p>
     <div class="bankchips" id="fBank" aria-label="Words to use">${shuffle(ranges.map(r => r[2])).map(p => `<button class="mchip" type="button" aria-pressed="false" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>
     <p class="filltext" id="fText">${html}</p>
     <div class="row"><button class="btn" type="button" id="fCheck">Check</button><button class="btn ghost" type="button" id="fShow">Show answers</button><button class="btn ghost" type="button" id="fNext" ${f.items.length > 1 ? '' : 'hidden'}>${part===2 ? 'Next exercise' : 'Next answer'} ›</button></div>
     <p class="status" id="fMsg" role="status"></p>`;
-  f.checked = false; f.gaps = ranges.length;
-  if(part===2 && (cardRec().fd || []).includes(f.i)){   // finished before: the full answer is still here
+  if((cardRec().fd || []).includes(it.k)){   // finished before: the full answer is still here
     box.querySelectorAll('.gap').forEach(g => { g.textContent = g.dataset.ans; g.classList.remove('empty'); g.classList.add('ok'); g.removeAttribute('data-drop'); });
     $('fBank').innerHTML = '<span class="note">✅ You completed this one.</span>'; $('fCheck').hidden = $('fShow').hidden = true;
-    $('fMsg').innerHTML = '<button class="btn ghost sm" type="button" id="fRedo">🔁 Do it again</button>';
-    $('fRedo').onclick = () => { cardSave(cardItem(), {fd: (cardRec().fd || []).filter(x => x !== f.i)}); renderFill(); };
+    $('fMsg').innerHTML = '<button class="btn ghost sm" type="button" id="fRedo">🔁 Do it again?</button>';
+    $('fRedo').onclick = redoFill;
     $('fNext').onclick = () => { f.i = (f.i + 1) % f.items.length; renderFill(); };
     return;
   }
   const bank = $('fBank');
+  // unfinished gaps are kept too: [word, 1 = checked and right]
+  const keepGaps = () => cardSave(workItem(), {fp: {...cardRec().fp, [it.k]: [...box.querySelectorAll('.gap')].map(g => g.classList.contains('ok') ? [g.dataset.ans, 1] : g.dataset.filled ? [g.dataset.filled, 0] : 0)}});
+  const old = (cardRec().fp || {})[it.k], gs0 = [...box.querySelectorAll('.gap')];
+  if(old && old.length === gs0.length) gs0.forEach((g, n) => { if(!old[n]) return; const chip = [...bank.querySelectorAll('.mchip')].find(c => c.dataset.p === old[n][0]); if(!chip) return;
+    chip.remove(); g.textContent = old[n][0]; g.classList.remove('empty'); if(old[n][1]){ g.classList.add('ok'); g.removeAttribute('data-drop'); } else g.dataset.filled = old[n][0]; });
   const putBack = gap => { if(!gap.dataset.filled) return;
     const c = document.createElement('button'); c.className = 'mchip'; c.type = 'button'; c.setAttribute('aria-pressed','false'); c.dataset.p = gap.dataset.filled; c.textContent = gap.dataset.filled;
     bank.appendChild(c); delete gap.dataset.filled; gap.textContent = '______'; gap.classList.add('empty'); gap.classList.remove('bad'); };
   makeDraggable(box, (chip, gap) => {
     if(gap.classList.contains('ok')) return;
-    if(!chip){ putBack(gap); return; }
+    if(!chip){ putBack(gap); keepGaps(); return; }
     putBack(gap);
-    gap.dataset.filled = chip.dataset.p; gap.textContent = chip.dataset.p; gap.classList.remove('empty','bad'); chip.remove();
+    gap.dataset.filled = chip.dataset.p; gap.textContent = chip.dataset.p; gap.classList.remove('empty','bad'); chip.remove(); keepGaps();
     $('fMsg').textContent = '';
   });
   $('fCheck').onclick = () => {
@@ -2113,24 +2208,26 @@ function renderFill(){
     gaps.forEach(g => { if(g.classList.contains('ok')){ right++; return; }
       if(g.dataset.filled.toLowerCase() === g.dataset.ans.toLowerCase()){ right++; g.classList.add('ok'); g.removeAttribute('data-drop'); delete g.dataset.filled; }
       else { g.classList.remove('bad'); void g.offsetWidth; g.classList.add('bad'); } });
-    if(!f.checked){ f.checked = true; f.firstRight += right; f.gapsTotal += gaps.length; }
+    keepGaps();
     if(right === gaps.length) fillAnswerDone();
     else $('fMsg').textContent = right + ' of ' + gaps.length + ' correct. Tap the red words to take them out and try again.';
   };
   $('fShow').onclick = () => {
     box.querySelectorAll('.gap').forEach(g => { g.textContent = g.dataset.ans; g.classList.remove('empty','bad'); g.classList.add('ok'); g.removeAttribute('data-drop'); delete g.dataset.filled; });
-    bank.innerHTML = ''; if(!f.checked){ f.checked = true; f.gapsTotal += f.gaps; }
+    bank.innerHTML = '';
     $('fMsg').innerHTML = 'Here is the full answer. <button class="btn ghost sm" type="button" id="fHear">🔊 Listen</button>';
     $('fHear').onclick = () => speak(text, $('fHear'));
   };
   $('fNext').onclick = () => { f.i = (f.i + 1) % f.items.length; renderFill(); };
 }
+function redoFill(){ const k = fill.items[fill.i].k, rec = cardRec(); cardSave(workItem(), {fd: (rec.fd || []).filter(x => x !== k), fp: {...rec.fp, [k]: undefined}}); renderFill(); }
 function fillAnswerDone(){
-  const f = fill; f.done++;
-  if(part===2) cardFilled(f.i, f.items.length); else hwActivityDone('fill', f.firstRight, f.gapsTotal);
+  const f = fill, k = f.items[f.i].k, rec = cardRec(), fd = [...new Set([...(rec.fd || []), k])];
+  saveAct({fd, fp: {...rec.fp, [k]: undefined}, ...(f.items.every(x => fd.includes(x.k)) ? {f:1} : {})});
+  $('fDone').textContent = '✅ ' + fillCount() + ' completed'; $('fCheck').hidden = $('fShow').hidden = true;
   const text = f.items[f.i].sm.a;
-  $('fMsg').innerHTML = `🎉 All correct! <button class="btn ghost sm" type="button" id="fHear">🔊 Listen</button>`;
-  $('fHear').onclick = () => speak(text, $('fHear'));
+  $('fMsg').innerHTML = `🎉 All correct! <button class="btn ghost sm" type="button" id="fHear">🔊 Listen</button> <button class="btn ghost sm" type="button" id="fRedo">🔁 Do it again?</button>`;
+  $('fHear').onclick = () => speak(text, $('fHear')); $('fRedo').onclick = redoFill;
   $('fBank').innerHTML = '<span class="note">' + (part===2 ? 'Great! Now use these words in your own answer: 3 Practise the test.' : 'Great – press “Next answer” for another one, or roll the dice and use these words yourself.') + '</span>';
 }
 
@@ -2141,7 +2238,7 @@ function renderIdeas(){
   if(!r){ box.innerHTML = '<p class="act-intro">There are no review ideas for this topic yet.</p>'; return; }
   const sides = part===3 ? ['One view', 'Another view'] : ['Talk about', 'Add'];
   const structs = (list, cls) => `<div class="band ${cls}"><h4>${cls==='b6'?'Simple':'More advanced'}</h4>${list.map(([pat,ex]) => `<p class="st"><code>${esc(pat)}</code><br>“${esc(ex)}”</p>`).join('')}</div>`;
-  box.innerHTML = `
+  box.innerHTML = `<div class="donebar" id="ideasBar" hidden></div>
     <p class="lead">${esc(r.intro)}</p>
     <section><h3>💡 ${part===3 ? 'Key ideas – see both sides' : 'What to talk about'}</h3>
       <div style="display:grid;gap:10px">${r.ideas.map((it,i) => Array.isArray(it) ? (([q,a,b]) => `<div class="idea"><b>${esc(q)}</b><div class="two">
@@ -2154,7 +2251,8 @@ function renderIdeas(){
     <div class="row read-done"><button class="btn ghost" type="button" id="ideasRead">✅ I've read these ideas</button><button class="btn coral" type="button" id="ideasGo">🎲 I'm ready – roll the dice</button></div>
     <p class="status" id="ideasMsg" role="status"></p>`;
   box.querySelectorAll('.sayit').forEach(b => b.onclick = () => speak(b.dataset.say, b));
-  $('ideasRead').onclick = () => { const n = hwActivityDone('ideas', 1, 1); $('ideasMsg').textContent = n ? '✅ Homework task done!' : '✅ Great! Now practise speaking with these ideas.'; };
+  $('ideasRead').onclick = () => { cardSave(workItem(), {i:1}); flushWork(); ideasBar(); $('ideasMsg').textContent = '✅ Great! Now practise speaking with these ideas.'; };
+  ideasBar();
   $('ideasGo').onclick = () => { showCol('dice', true); if(!tick && !rolling) roll(); };
 }
 
