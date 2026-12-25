@@ -7,7 +7,7 @@
 <title>Teacher · IELTS L19 · L20</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <style>
 .wrap{max-width:1200px}
 .tabs button{padding:8px 8px;font-size:14.5px}
@@ -444,13 +444,13 @@ function gridHTML(c, rows) {
   const fbState = (r, t, it) => { const V = r.voices.filter(v => voiceFor(v, it.item));
     if (!V.length) return null; const F = fbOf(c, r), todo = V.filter(v => recWaiting(F, v, t)); return { n: V.length, todo: todo.length, redo: F.some(f => f.kind === "redo" && V.some(v => fbCovers(f, v) && fbAfter(f, v))) }; };
   const dueAt = t => { const [y, m, d] = t.due.split("-").map(Number), [h, mi] = (t.dueTime || "23:59").split(":").map(Number); return new Date(y, m - 1, d, h, mi, 59).getTime() };
-  // From 12 hours before a deadline: every part a student hasn't done yet says "Do your homework now" in its own cell (a recording without a score counts as work done)
+  // From 12 hours before a deadline: every part a student hasn't done yet says "Do it now" in its own cell (a recording without a score counts as work done)
   const isSoon = t => !!t.due && Date.now() >= dueAt(t) - 12 * 3600e3;
   const isBlank = (r, L, t, it) => isSoon(t) && (it ? !scoreOf(L, it.item) && !r.voices.some(v => voiceFor(v, it.item)) : !(r.id && st.data[c].done?.[t.id]?.[r.id]));
   const cell = (r, L, t, it) => { if (it && it.fbcol) { const x = fbState(r, t, it.of);
       return !x ? `<td class="g nd" title="No recording yet">–</td>` : x.todo ? `<td class="g fbtodo"><button class="linkish" data-rwho="${esc(r.key)}" data-rrec="${esc(it.of.item)}" title="Open ${esc(r.name)}'s recordings">✍️ To give feedback${x.todo === x.n ? "" : ` (${x.todo})`}</button></td>`
         : x.redo ? `<td class="g recagain" title="You asked this student to record again">RECORD AGAIN</td>` : `<td class="g hi" title="Feedback given on every recording">✓ Feedback given</td>` }
-    if (t && isBlank(r, L, t, it)) return `<td class="g hwcell" title="Not done yet: ${esc(it ? it.label : t.title)}"><span class="tag-hwnow">Do your homework now</span></td>`;
+    if (t && isBlank(r, L, t, it)) return `<td class="g hwcell" title="Not done yet: ${esc(it ? it.label : t.title)}"><span class="tag-hwnow">Do it now</span></td>`;
     if (!it) { const ok = r.id && st.data[c].done?.[t.id]?.[r.id]; return `<td class="g ${ok ? "hi" : "nd"}">${ok ? "✓" : "–"}</td>` }
     const x = scoreOf(L, it.item); return `<td class="g ${pctClass(x)}" title="${esc(it.label)}">${x ? x.txt : "–"}</td>` };
   const avg = (it, LT = Ls) => { if (it.fbcol) { const xs = LT.map(({ r }) => fbState(r, it.t, it.of)).filter(Boolean), w = xs.filter(x => x.todo).length;
@@ -472,14 +472,14 @@ function gridHTML(c, rows) {
   const fbCols = colsAll.filter(x => x.it && x.it.fbcol), colsFlat = [...fbCols, ...colsAll.filter(x => !(x.it && x.it.fbcol))];   // 💬 Feedback columns come right after the name
   // Without Speaking, rows are grouped: something not done near the deadline → RECORD AGAIN → everyone else
   const isDone = (r, L, { t, items }) => items.length ? items.every(it => scoreOf(L, it.item)) : !!(r.id && st.data[c].done?.[t.id]?.[r.id]);
-  LT.forEach(x => { x.miss = colsFlat.some(({ t, it }) => !(it && it.fbcol) && isBlank(x.r, x.L, t, it));   // has a "Do your homework now" cell
+  LT.forEach(x => { x.miss = colsFlat.some(({ t, it }) => !(it && it.fbcol) && isBlank(x.r, x.L, t, it));   // has a "Do it now" cell
     x.redo = colsFlat.some(({ t, it }) => { if (!it || !it.fbcol) return false; const f = fbState(x.r, t, it.of); return f && !f.todo && f.redo });
     if (bySpeak) { const s = speakState(x.r, x.L, speakItems), todo = colsFlat.some(({ t, it }) => it && it.fbcol && (fbState(x.r, t, it.of) || {}).todo);
-      x.g = x.redo ? 1 : s === 2 ? 0 : s ? 2 : 3; x.sub = x.g === 0 ? (todo ? 0 : 1) : x.miss ? 0 : 1; }   // finished: waiting for feedback first; the others: "Do your homework now" first
+      x.g = x.redo ? 1 : s === 2 ? 0 : s ? 2 : 3; x.sub = x.g === 0 ? (todo ? 0 : 1) : x.miss ? 0 : 1; }   // finished: waiting for feedback first; the others: "Do it now" first
     else { x.g = x.miss ? 0 : x.redo ? 1 : 2; x.sub = 0; } });
   const order = [...LT].sort((a, b) => a.g - b.g || a.sub - b.sub);   // stable sort keeps alphabetical order inside each group
   const GH = bySpeak ? [["", "🎤 Speaking finished"], ["recagain", "RECORD AGAIN"], ["", "🎤 Speaking started, not finished"], ["", "🎤 Speaking not done yet"]]
-    : [["hwnow", "Do your homework now"], ["recagain", "RECORD AGAIN"], ["", "Everyone else"]];
+    : [["hwnow", "Do it now"], ["recagain", "RECORD AGAIN"], ["", "Everyone else"]];
   const groupRow = g => { const n = order.filter(x => x.g === g).length; return n && (bySpeak || order.some(x => x.g !== g)) ? `<tr class="grp"><td class="sticky" colspan="${colsFlat.length + 2}"><span class="${GH[g][0] ? "tag-" + GH[g][0] : ""}">${GH[g][1]}</span> <span class="note">(${n})</span></td></tr>` : "" };
   return `  <div class="scroll gridwrap"><table class="grid"><thead><tr><th rowspan="2" class="sticky">Student</th>${fbCols.length ? `<th colspan="${fbCols.length}" class="tk">💬 Feedback</th>` : ""}${cols.map(({ t, items }) => `<th colspan="${Math.max(1, items.length)}" class="tk">${esc(t.title)}${t.due ? `<br><span class="note">due ${fmtDue(t)}</span>` : ""}</th>`).join("")}<th rowspan="2">Tasks done</th></tr>
   <tr>${colsFlat.map(({ t, it }) => `<th class="ex">${!it ? "(ticked by you)" : it.fbcol ? `${esc(it.of.label)}<br><span class="note">${esc(t.title)}</span>` : esc(it.label)}</th>`).join("")}</tr></thead><tbody>
@@ -490,7 +490,7 @@ function gridHTML(c, rows) {
   const [latest, older] = splitNewest(newest, x => x.t);
   const waiting = col => Ls.filter(({ r }) => isFor(col.t, r.id) && col.items.some(it => isSpeak(it) && (fbState(r, col.t, it) || {}).todo)).length;   // students with recordings still waiting for feedback
   const olderOpen = !!R.olderOpen, w = older.reduce((a, col) => a + waiting(col), 0);
-  return `<p class="note">Each column is one part of a homework task. Green = 80% or more, yellow = 50–79%, red = under 50%, – = not done yet. <b>💬 Feedback</b> (first columns, one for each speaking part): ✍️ To give feedback = recordings still waiting for your feedback (press it to open them), ✓ Feedback given = done, RECORD AGAIN = you asked the student to record it again. From 12 hours before a deadline, every part a student has not done yet shows a yellow <span class="tag-hwnow">Do your homework now</span> in its own cell. <b>When the homework has Speaking, students are grouped by it:</b> 🎤 Speaking finished (waiting for your feedback first), RECORD AGAIN, started but not finished, then not done yet. The last row shows the class average – low numbers show the parts students find hardest. Press a name for details: the student's newest speaking homework comes first. Homework for chosen students (👤) lists only those students. Only the newest homework is shown here; open <b>📁 Older homework</b> and click a task to see its results.</p>
+  return `<p class="note">Each column is one part of a homework task. Green = 80% or more, yellow = 50–79%, red = under 50%, – = not done yet. <b>💬 Feedback</b> (first columns, one for each speaking part): ✍️ To give feedback = recordings still waiting for your feedback (press it to open them), ✓ Feedback given = done, RECORD AGAIN = you asked the student to record it again. From 12 hours before a deadline, every part a student has not done yet shows a yellow <span class="tag-hwnow">Do it now</span> in its own cell. <b>When the homework has Speaking, students are grouped by it:</b> 🎤 Speaking finished (waiting for your feedback first), RECORD AGAIN, started but not finished, then not done yet. The last row shows the class average – low numbers show the parts students find hardest. Press a name for details: the student's newest speaking homework comes first. Homework for chosen students (👤) lists only those students. Only the newest homework is shown here; open <b>📁 Older homework</b> and click a task to see its results.</p>
   ${latest.map(col => `<h3 style="margin:14px 0 6px">Newest homework${col.t.only ? " for chosen students" : ""}: ${esc(col.t.title)}${col.t.due ? ` <span class="note">· due ${fmtDue(col.t)}</span>` : ""}${whoTag(col.t, c)}</h3>
   ${table(col)}`).join("")}
   ${older.length ? `<details class="t-older r-older" ${olderOpen ? "open" : ""}><summary><span class="t-older-t">📁 Older homework (${older.length})</span>${w ? `<span class="tag-hwnow" style="font-weight:400">✍️ ${w} to give feedback</span>` : ""}<span class="t-older-hint">${olderOpen ? "Click to close" : "Click to see the results"}</span></summary>
