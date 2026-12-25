@@ -581,6 +581,7 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
       <select id="secs"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></div>
      <div><label class="lbl" for="voice">Voice</label>
       <select id="voice"><option value="">Best available (automatic)</option></select>
+      <p class="note" style="margin:6px 0 0">The questions, cards and sample answers have their own recordings. This voice is only for texts without a recording.</p>
       <button class="btn ghost" id="testVoice" type="button" style="margin-top:8px">Test voice</button></div>
      <div><button class="btn ghost" id="testSheet" type="button">Test Google Sheet</button>
       <p class="note" id="sheetMsg" role="status" style="margin:8px 0 0"></p></div>
@@ -593,6 +594,8 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
  </section>
 </div></main>
 
+<script src="say-list.js"></script>
+<script src="say.js"></script>
 <script src="speaking-samples.js"></script>
 <script src="speaking-audio.js"></script>
 <script>window.SITESEARCH_NO_BUTTON = true;</script>
@@ -617,7 +620,9 @@ let dict = null, tts = null, webRec = null, listening = false;
 let micHeard = false, micErr = '', micFails = 0;
 let listens = 0, revealed = false, hintUsed = false, outlineUsed = false;
 let student = null, attempt = null;
-const canSpeak = () => !!(tts || window.speechSynthesis);
+// Can this text be heard? (a recording, or else the device's own voice)
+const canSpeak = t => !!(tts || window.speechSynthesis || SAY.has(t));
+const qSay = c => c && (c.say || c.q);
 const AI_URL = (window.ROLL_SPEAK_CONFIG && window.ROLL_SPEAK_CONFIG.aiUrl || '').trim();
 const CIRC = 276.5;
 const faceRot = {1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
@@ -826,13 +831,13 @@ function showQuestion(keepQ){
   c.hidden = false; $('aiBox').hidden = true; lastRec = null; renderP2Help();
   secs = +$('secs').value || 60; left = secs; setRing();
   $('timerRow').hidden = false; $('start').hidden = false; $('start').disabled = false; $('stop').hidden = true;
-  $('listenQ').hidden = !canSpeak();
+  $('listenQ').hidden = !canSpeak(qSay(current));
   phase = 'ready';
-  if(!keepQ){ listens = 0; revealed = part===2 || !canSpeak(); hintUsed = false; outlineUsed = false; $('notes').value = part===2 ? myNotes() : ''; }
+  if(!keepQ){ listens = 0; revealed = part===2 || !canSpeak(qSay(current)); hintUsed = false; outlineUsed = false; $('notes').value = part===2 ? myNotes() : ''; }
   showOutline(!!keepQ && $('outlineBtn').getAttribute('aria-pressed')==='true'); $('outlineBtn').hidden = false;
   attempt = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,8), tShown: Date.now(), tStart: 0, logged: null};
   showQText();
-  if(!keepQ && canSpeak() && part!==2) setTimeout(listenQ, 250);
+  if(!keepQ && canSpeak(qSay(current)) && part!==2) setTimeout(listenQ, 250);
   $('notesBox').hidden = part!==2 || !$('notes').value;
   $('start').textContent = part===2 ? 'Start preparing (1 min)' : 'Start speaking';
   $('answerBox').hidden = true; $('afterRow').hidden = true; $('ans').value = ''; $('ans').hidden = false; $('phoneRec').hidden = true; $('phoneRec').innerHTML = '';
@@ -1071,11 +1076,23 @@ function speechChunks(t, max){
 }
 let speakingBtn = null;
 function speak(text, btn){
-  if(!text || !window.speechSynthesis) return;
+  if(!text) return;
   // Pressing the same button again stops the reading.
-  if(btn && speakingBtn === btn && speechSynthesis.speaking){ speechSynthesis.cancel(); return; }
-  speechSynthesis.cancel();
-  if(speakingBtn && speakingBtn.dataset.label){ speakingBtn.textContent = speakingBtn.dataset.label; }
+  if(btn && speakingBtn === btn && SAY.playing()){ SAY.stop(); return; }
+  if(btn && speakingBtn === btn && window.speechSynthesis && speechSynthesis.speaking){ speechSynthesis.cancel(); return; }
+  SAY.stop(); if(window.speechSynthesis) speechSynthesis.cancel();
+  if(speakingBtn && speakingBtn.dataset.label){ speakingBtn.textContent = speakingBtn.dataset.label; delete speakingBtn.dataset.label; speakingBtn = null; }
+  if(SAY.has(text)){
+    const label = btn && btn.textContent;
+    if(btn){ btn.dataset.label = label; btn.textContent = '⏹ Stop'; speakingBtn = btn; }
+    SAY.play(text, {fail: () => deviceSpeak(text, btn), end: () => { if(btn && btn.dataset.label){ btn.textContent = btn.dataset.label; delete btn.dataset.label; } if(speakingBtn === btn) speakingBtn = null; }});
+    return;
+  }
+  deviceSpeak(text, btn);
+}
+// The device's own computer voice: only for texts without a recording (own questions, AI answers, own words).
+function deviceSpeak(text, btn){
+  if(!window.speechSynthesis) return;
   const v = bestVoice();
   const max = v && v.localService ? 1200 : 220;
   const parts = speechChunks(speakable(text), max);
@@ -1265,7 +1282,7 @@ function clipFor(c){ const k = String(c && (c.title || c.q) || '').trim().toLowe
 let clipAudio = null, clipBtn = null;
 function stopClip(){ if(clipAudio){ clipAudio.pause(); clipAudio = null; } if(clipBtn){ clipBtn.textContent = clipBtn.dataset.label || clipBtn.textContent; delete clipBtn.dataset.label; clipBtn = null; } }
 function playClip(src, btn){
-  const same = clipBtn === btn && clipAudio; stopClip(); if(window.speechSynthesis) speechSynthesis.cancel();
+  const same = clipBtn === btn && clipAudio; stopClip(); SAY.stop(); if(window.speechSynthesis) speechSynthesis.cancel();
   if(same) return;   // pressing again stops it
   clipAudio = new Audio(src); clipBtn = btn; btn.dataset.label = btn.textContent; btn.textContent = '⏹ Stop';
   clipAudio.onended = stopClip;
@@ -1435,7 +1452,7 @@ function renderJournal(){
 }
 function openJournal(){ $('jPart').value=''; $('jSearch').value=''; renderJournal(); if(!$('journal').open) $('journal').showModal(); }
 $('journalBtn').onclick = () => openJournal();
-$('journalClose').onclick = () => { speechSynthesis && speechSynthesis.cancel(); $('journal').close(); };
+$('journalClose').onclick = () => { SAY.stop(); if(window.speechSynthesis) speechSynthesis.cancel(); $('journal').close(); };
 $('jPart').onchange = renderJournal; $('jSearch').oninput = renderJournal;
 journalCountShow();
 
@@ -1509,11 +1526,11 @@ async function phraseIPA(phrase){
 // Click a word to hear it: real recording for single words when available, otherwise the browser voice.
 async function sayWord(w, el){
   const words = String(w).replace(/\.{3}|…/g,'').split(/[\s/]+/).map(cleanWord).filter(Boolean);
-  if(words.length === 1){
+  if(words.length === 1 && !SAY.has(SAY.word(w))){
     const d = await lookupWord(words[0]);
-    if(d && d.audio){ try{ speechSynthesis && speechSynthesis.cancel(); await new Audio(d.audio).play(); return; }catch(e){} }
+    if(d && d.audio){ try{ SAY.stop(); if(window.speechSynthesis) speechSynthesis.cancel(); await new Audio(d.audio).play(); return; }catch(e){} }
   }
-  speak(String(w).replace(/\.{3}|…/g,'').replace(/\s*\/\s*/g,', '), null);
+  speak(SAY.word(w), null);
 }
 // HTML for a clickable word with its IPA (filled in later by fillPron).
 const pw = w => `<span class="pw" role="button" tabindex="0" data-say="${esc(w)}" title="Click to hear">${esc(w)}</span>`;
@@ -1686,7 +1703,7 @@ function openLesson(){
 }
 function goP2List(){
   if(tick){ $('status').textContent = 'Finish this answer first (press I\'m finished).'; return; }
-  stopClip(); stopRush(); if(window.speechSynthesis) speechSynthesis.cancel(); hidePop();
+  stopClip(); stopRush(); SAY.stop(); if(window.speechSynthesis) speechSynthesis.cancel(); hidePop();
   openNo = 0; current = ''; setHash(); renderP2List(); resetCard(); setP2Mode(); showTopicDone();
   $('topics').scrollIntoView({behavior: calm(), block:'start'});
 }
@@ -2113,7 +2130,7 @@ function nextRush(){
   const box = $('actBody'), words = rush.words;
   let x; do{ x = words[Math.floor(Math.random()*words.length)]; } while(words.length > 1 && x[0] === rush.last);
   rush.last = x[0];
-  const kinds = ['say','vi','gap'].filter(k => k !== 'gap' || gapSentence(x[3], x[0])).filter(k => k !== 'say' || canSpeak());
+  const kinds = ['say','vi','gap'].filter(k => k !== 'gap' || gapSentence(x[3], x[0])).filter(k => k !== 'say' || canSpeak(SAY.word(x[0])));
   const kind = kinds[Math.floor(Math.random()*kinds.length)];
   const opts = shuffle([x, ...shuffle(words.filter(y => y[0] !== x[0])).slice(0, 3)]);
   const clue = kind === 'say' ? `<div class="kind">🔊 Listen</div><button class="btn" type="button" id="rushHear">🔊 Play again</button>`

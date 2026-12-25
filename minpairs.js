@@ -76,7 +76,8 @@ window.MIN_PAIRS = [
     const q = v => (/natural|neural/i.test(v.name)?10:/online|enhanced|premium/i.test(v.name)?7:/google/i.test(v.name)?5:0) + (/en[-_]us/i.test(v.lang)?2:0);
     return vs.sort((a,b)=>q(b)-q(a))[0] || null;
   }
-  function speak(t, rate){ if(!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); const v = voice(); if(v){u.voice=v;u.lang=v.lang;} else u.lang='en-US'; u.rate = rate||0.85; speechSynthesis.speak(u); }
+  function speak(t, rate){ if(!SAY.play(t, {rate: (rate||0.85)/0.85, fail: () => deviceSpeak(t, rate)})) deviceSpeak(t, rate); }
+  function deviceSpeak(t, rate){ if(!window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); const v = voice(); if(v){u.voice=v;u.lang=v.lang;} else u.lang='en-US'; u.rate = rate||0.85; speechSynthesis.speak(u); }
   let cur = SETS[0], game = null;
   const label = s => s.a === '–' ? 'Final sounds' : `/${s.a}/ – /${s.b}/`;
 
