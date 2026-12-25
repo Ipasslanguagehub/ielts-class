@@ -1,0 +1,34 @@
+# Records the Listening vocabulary with a natural voice (edge-tts) and commits the MP3s.
+# Runs when listening-vocab.js or the recording tool changes, or by hand (Actions → Listening vocabulary audio → Run workflow).
+name: Listening vocabulary audio
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['listening-vocab.js', 'tools/make-listening-vocab-audio.py', '.github/workflows/listening-vocab-audio.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: listening-vocab-audio-${{ github.ref }}
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install edge-tts
+      - run: python tools/make-listening-vocab-audio.py
+      - name: Commit the recordings
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add audio/lvocab
+          git diff --cached --quiet && echo "No new recordings" && exit 0
+          git commit -m "Listening vocabulary: natural-voice recordings"
+          git pull --rebase && git push
+      - name: Publish the site again with the new recordings
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run pages.yml --ref main
