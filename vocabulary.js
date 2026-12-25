@@ -98,6 +98,9 @@ function exHTML(ex, i){
     // the "match" exercise is played as Word Rush (the 60-second game from Roll & Speak)
     return `<section class="vbox" data-ex="${i}"><h3>${esc(ex.rushTitle || (String(i + 1) + '. 🎮 Word Rush'))}</h3>${ex.keepText ? `<div class="article">${ex.text}</div>` : ''}<div class="rush" data-rush="${i}"></div></section>`;
     h += `<div class="article">${ex.text}</div>` + ex.items.map(([m, ans], k) => `<div class="mrow"><span>${k+1}. ${esc(m)}</span><select class="msel" data-ans="${esc(ans)}" aria-label="Meaning ${k+1}"><option value="">– choose –</option>${ex.options.map(o=>`<option>${esc(o)}</option>`).join('')}</select></div>`).join('');
+  } else if(ex.type === 'guess'){
+    return h + `<p style="margin:0 0 6px">A game for the whole class on the big screen. Half of the class sees a word and explains it in English. The other half can't see the screen and guesses.</p>
+      <p class="note" style="margin:0 0 12px">${cur.words.length} cards · an object = 1 point, an adjective = 2 points</p><button type="button" class="btn coral" data-guess="1">▶ Open the game</button></section>`;
   } else if(ex.type === 'pick'){
     h += ex.groups.map((g, k) => `<div class="pk" data-ans="${esc(g.answer.join('|'))}"><p style="margin:8px 0 2px"><b>${esc(g.q)}</b></p>${g.options.map(o=>`<label><input type="checkbox" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}</div>`).join('');
   } else if(ex.type === 'dialogue'){
@@ -408,7 +411,7 @@ function saveBox(){
 // ---- Flashcard deck: tap the deck, a word appears; "Yes, I know it" or "Not yet" (comes back later) ----
 const fcState = {};
 const fcKey = () => 'fc_known_' + cur.id + '_' + (student ? student.user : '');
-function fcWords(){ return cur.examples && !revealed[cur.id] ? [] : cur.words; }
+function fcWords(){ return (cur.examples || cur.wordsAfter) && !revealed[cur.id] ? [] : cur.words; }
 function fcInit(){
   const known = new Set(JSON.parse(store.get(fcKey()) || '[]')), all = fcWords().map((w, i) => i);
   const left = all.filter(i => !known.has(cur.words[i][0])).sort(() => Math.random() - .5);
@@ -499,8 +502,9 @@ function endRush(i){
 }
 function rushInitAll(){ Object.keys(rushes).forEach(stopRush); document.querySelectorAll('[data-rush]').forEach(b => renderRushStart(+b.dataset.rush)); }
 function fullList(l){
-  if(!revealed[l.id]) return `<section class="vbox intro" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3><p class="note" style="margin:0 0 10px">Finish the exercises above first. Then open the whole list to check and save the words.</p><button type="button" class="btn" data-reveal="1">Show the whole list</button></section>`;
-  return `<section class="vbox" id="fullList"><h3>📋 All the phrasal verbs in this lesson</h3>${wordsTable(l.words, 0)}${saveBox()}</section>${fcHTML()}`;
+  const title = '📋 ' + (l.wordsAfter ? esc(l.wordsAfter) : 'All the phrasal verbs in this lesson');
+  if(!revealed[l.id]) return `<section class="vbox intro" id="fullList"><h3>${title}</h3><p class="note" style="margin:0 0 10px">${l.wordsAfter ? 'Play the game first. Then open the list to learn the words with flashcards and save them.' : 'Finish the exercises above first. Then open the whole list to check and save the words.'}</p><button type="button" class="btn" data-reveal="1">Show the whole list</button></section>`;
+  return `<section class="vbox" id="fullList"><h3>${title}</h3>${wordsTable(l.words, 0)}${saveBox()}</section>${fcHTML()}`;
 }
 // mark saved words without redrawing, so answers typed in the exercises stay
 function markSaved(){ document.querySelectorAll('[data-save]').forEach(b => { if(inBank(cur.words[+b.dataset.save][0])) b.outerHTML = '<span class="saved">✓ Saved</span>'; }); count(); }
@@ -511,8 +515,8 @@ function draw(){
   const tabs = cur.parts ? `<div class="ptabs" role="tablist">${cur.parts.map(p => `<button type="button" role="tab" data-part="${esc(p.id)}" aria-selected="${p.id === cur.partId}">${esc(p.name)}</button>`).join('')}</div>` : '';
   $('lesson').innerHTML = tabs + hwBanner() + `<p class="lesson-tip">💡 Want to keep a word or phrase? <b>Select it</b> anywhere in the lesson (drag across it, or long-press on a phone), then press <b>⭐ Save</b>. The Vietnamese meaning is added for you.</p>${l.ref ? `<p class="note" style="margin:0 0 4px"><i>${esc(l.ref)}</i></p>` : ''}
   ${l.intro ? `<section class="vbox intro"><p style="margin:0">${l.intro}</p></section>` : ''}
-  <section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>${l.examples ? '' : fcHTML()}
-  ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.examples && !l.exercises.some(ex => ex.type === 'speak') ? fullList(l) : ''}`;
+  ${l.wordsAfter ? '' : `<section class="vbox"><h3>⭐ ${l.examples ? 'Examples' : 'Words to learn'}</h3>${wordsTable(l.examples ? l.words.slice(0, l.examples) : l.words, 0)}${l.examples ? '' : saveBox()}</section>${l.examples ? '' : fcHTML()}`}
+  ${l.exercises.map((ex, i) => (l.examples && ex.type === 'speak' ? fullList(l) : '') + exHTML(ex, i)).join('')}${l.wordsAfter || (l.examples && !l.exercises.some(ex => ex.type === 'speak')) ? fullList(l) : ''}`;
   hwMark(); rushInitAll(); restoreAll();
 }
 
@@ -558,6 +562,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.ap){ apClick(b); return; }
   if(b.dataset.sopen){ toggleSplit(+b.dataset.sopen); return; }
+  if(b.dataset.guess){ GuessGame.open(cur.id, cur.words); return; }
   if(b.dataset.rushgo){ startRush(+b.dataset.rushgo); return; }
   if(b.dataset.fc){ fcDo(b.dataset.fc); return; }
   if(b.dataset.upvoice){ upVoiceGo(+b.dataset.upvoice); return; }
@@ -639,7 +644,7 @@ selBar.addEventListener('click', async e => {
 if(window.speechSynthesis) speechSynthesis.getVoices();
 draw(); pullWork();
 // browser Back / Forward between the list and a lesson
-addEventListener('popstate', () => { const seg = location.hash.slice(1).split('/'); if(window.speechSynthesis) speechSynthesis.cancel();
+addEventListener('popstate', () => { GuessGame.close(); const seg = location.hash.slice(1).split('/'); if(window.speechSynthesis) speechSynthesis.cancel();
   cur = seg[0] ? pick(LESSONS.find(l => l.id === seg[0]), (seg[1] || '').replace(/^hw=.*/, '')) || null : null; const m = location.hash.match(/hw=([\d,]+)/); hw = cur && m ? m[1].split(',').map(Number) : []; draw(); });
 if(hw.length) setTimeout(() => { const b = document.querySelector('.hwbox'); if(b) b.scrollIntoView({block: 'start'}); }, 50);
 if(window.WordSync){ WordSync.watch(() => { count(); }); WordSync.schedule(100); }
