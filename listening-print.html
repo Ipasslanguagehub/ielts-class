@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Listening handout</title>
+<!-- Student handout of a Listening test (print, or a Word file made by handout-word.js): listening-print.html?id=<test id>. No answers, audio or script.
+     The same file is on the IELTS, L19-20 and Roll and Speak sites; only handout-source.js (where the questions come from) is different. -->
+<style>
+@page{size:A4;margin:12mm 14mm}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e9e9;color:#000;font:11.5pt/1.4 Arial,Helvetica,sans-serif}
+.bar{position:sticky;top:0;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;background:#fff;border-bottom:1px solid #bbb}
+.bar button{font:700 12pt Arial,Helvetica,sans-serif;padding:9px 20px;border:0;border-radius:8px;background:#3558c0;color:#fff;cursor:pointer}
+.bar #parts{display:flex;gap:8px;flex-wrap:wrap}.bar #parts[hidden]{display:none}
+.bar label{display:flex;gap:6px;align-items:center;padding:7px 12px;border:2px solid #bbb;border-radius:8px;cursor:pointer;font-weight:700}
+.bar label:has(:checked){border-color:#3558c0;background:#e8edff}
+.bar input{width:17px;height:17px;margin:0;accent-color:#3558c0}
+.bar button:disabled{opacity:.5}
+.sheet{width:210mm;min-height:297mm;margin:16px auto;padding:12mm 14mm;background:#fff}
+h1{font-size:17pt;line-height:1.2;margin:0 0 4mm}
+.who{display:flex;gap:6mm;margin-bottom:5mm}
+.who span{display:flex;gap:2mm;align-items:flex-end;flex:1}
+.who span:first-child{flex:2.2}
+.line{flex:1;border-bottom:1px solid #000;min-width:18mm}
+h2{font-size:13.5pt;margin:0 0 1mm;padding-bottom:1mm;border-bottom:2px solid #000;break-after:avoid}
+section+section{margin-top:7mm}
+p{margin:1.5mm 0}
+.q{break-inside:avoid;margin-top:4.5mm;padding-left:9mm;position:relative}
+.q.wide{padding-left:15mm}
+.n{position:absolute;left:0;font-weight:700}
+.qt{font-weight:700}
+.pics{display:flex;gap:7mm;margin-top:1.5mm}
+.pics div{display:flex;gap:2mm;align-items:flex-start}
+.pics img{display:block;height:34mm;width:auto;max-width:46mm;object-fit:contain}
+.small .pics img{height:26mm}
+.p1 .q{margin-top:3.6mm}
+/* Parts 2 + 3 share one page */
+.tight .q{margin-top:3mm}.tight .opt{margin-top:.4mm}.tight section+section{margin-top:5mm}.tight td,.tight th{padding:1.8mm 3mm}
+.box{display:inline-block;flex:none;width:4.5mm;height:4.5mm;border:1px solid #000}
+.opt{display:flex;gap:2.5mm;align-items:center;margin-top:1.2mm}
+.opt b,.pics b{width:4.5mm;text-align:center}
+.pics .m{display:flex;flex-direction:column;gap:1.5mm;align-items:center}
+table{border-collapse:collapse;width:100%;margin-top:3mm}
+td,th{border:1px solid #000;padding:2mm 3mm;text-align:left}
+.notes th{text-align:center;font-size:12.5pt}
+.notes td:first-child{width:48%}
+.gap{display:inline-block;width:46mm;border-bottom:1px solid #000;margin:0 1.5mm}
+.match{display:flex;gap:12mm;margin-top:4mm}
+.match>div{flex:1}
+.match h3{font-size:11.5pt;margin:0 0 1mm}
+.row{display:flex;gap:2.5mm;align-items:flex-end;margin-top:4.5mm}
+.row .n{position:static;width:8mm}
+.row .nm{flex:1}
+.ans{width:16mm;border-bottom:1px solid #000;text-align:center;font-weight:700}
+.html p{margin:1.1mm 0}.html h3,.html h4{font-size:12pt;margin:3mm 0 1mm;break-after:avoid}
+.html ul{margin:1mm 0;padding-left:7mm}.html li{margin:1.1mm 0}
+.html table{margin:2mm 0}.html td{padding:1mm 2.5mm;vertical-align:top}.html tr{break-inside:avoid}
+.html img{display:block;max-width:100%;max-height:95mm;margin:2mm 0}
+.html :has(>img){break-after:avoid}.html>:last-child{break-after:avoid}.list{break-inside:avoid}
+.html .gap{width:34mm}
+.list .row .nm{flex:0 1 auto;min-width:60mm}.list .row{margin-top:2.6mm;break-inside:avoid}
+@media print{
+  body{background:none}.bar{display:none}
+  .sheet{width:auto;min-height:0;margin:0;padding:0}
+  .sheet+.sheet{break-before:page}
+}
+</style>
+</head>
+<body>
+<div class="bar"><button type="button" id="print" disabled>🖨 Print</button><button type="button" id="word" disabled>⬇ Download as Word</button><span id="parts" hidden></span><span id="msg">Loading the test…</span></div>
+<main id="out"></main>
+<script src="handout-source.js"></script>
+<script src="handout-word.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const L = i => 'ABCDEFGH'[i];
+  const id = new URLSearchParams(location.search).get('id') || '';
+  const box = '<span class="box"></span>';
+  const head = P => `${P.n ? `<h2>Part ${P.n}</h2>` : ''}${P.instr ? `<p>${esc(P.instr)}${P.bank ? ' Write the letter (A–H) next to each name.' : P.rows || P.blocks ? '' : ' Tick (✓) one box.'}</p>` : ''}${P.intro ? `<p>${esc(P.intro)}</p>` : ''}`;
+  const q = (x, body) => `<div class="q${/–/.test(x.n) ? ' wide' : ''}"><span class="n">${x.n}</span>${x.context ? `<div>${esc(x.context)}</div>` : ''}<div class="qt">${esc(x.q)}</div>${body}</div>`;
+  const questions = list => list.map(x => q(x, x.pics
+    ? `<div class="pics">${x.pics.map((u, i) => `<div><span class="m"><b>${L(i)}</b>${box}</span><img src="${esc(HANDOUT.pic(u))}" alt="${L(i)}"></div>`).join('')}</div>`
+    : x.opts.map((o, i) => `<div class="opt">${box}<b>${L(i)}</b><span>${esc(o)}</span></div>`).join(''))).join('');
+  const choice = P => head(P) + questions(P.questions);
+  // a part made of blocks: {html} text, tables and maps with gaps · {questions} A/B/C… · {list} questions with a line for the letter
+  const line = x => `<div class="row"><span class="n">${x.n}</span><span class="nm">${esc(x.q)}</span><span class="ans"></span></div>`;
+  const blocks = P => head(P) + P.blocks.map(b => b.html ? `<div class="html">${b.html}</div>` : b.list ? `<div class="list">${b.list.map(line).join('')}</div>` : `<div>${questions(b.questions)}</div>`).join('');
+  const notes = P => {
+    const cell = s => esc(s).replace(/\{(\d)\}/g, (m, k) => `<b>${P.questions[k - 1].n}</b><span class="gap"></span>`);
+    return head(P) + `<table class="notes">${P.title ? `<tr><th colspan="2">${esc(P.title)}</th></tr>` : ''}${P.rows.map(r => `<tr>${r[0] ? r.map(c => `<td>${cell(c)}</td>`).join('') : `<td colspan="2">${cell(r[1])}</td>`}</tr>`).join('')}</table>`;
+  };
+  const match = P => head(P) + (P.example ? `<p><b>${esc(P.example)}</b></p>` : '') + `<div class="match"><div>${P.questions.map(line).join('')}</div>
+    <div><h3>${esc(P.bankTitle || '')}</h3>${P.bank.map((o, i) => `<div class="opt"><b>${L(i)}</b><span>${esc(o)}</span></div>`).join('')}</div></div>`;
+  try{
+    const p = await HANDOUT.load(id), all = p.parts, count = P => P.count || P.questions.length;
+    const who = n => `<h1>Listening · ${esc(p.title)}</h1><div class="who"><span>Name:<i class="line"></i></span><span>Class:<i class="line"></i></span><span>Date:<i class="line"></i></span><span>Score:<i class="line"></i>/${n}</span></div>`;
+    const part = P => `<section${P.questions && P.questions[0].pics ? ` class="p1${P.questions.length > 5 ? ' small' : ''}"` : ''}>${P.blocks ? blocks(P) : P.bank ? match(P) : P.rows ? notes(P) : choice(P)}</section>`;
+    const A4 = 297 / 25.4 * 96 - 4, MIN = 0.8;
+    const tall = sh => { sh.style.minHeight = '0'; const t = sh.offsetHeight > A4; sh.style.minHeight = ''; return t; };
+    let run = 0;
+    const buttons = on => { $('print').disabled = $('word').disabled = !on; };
+    const draw = async chosen => {
+      const me = ++run, out = $('out');
+      buttons(false); out.innerHTML = '';
+      document.title = p.title + (chosen.length < all.length ? ' Part ' + chosen.map(P => P.n).join(', ') : '') + ' - Student handout';
+      if(!chosen.length){ $('msg').textContent = 'Choose at least one part.'; return; }
+      // Each part goes under the one before it if there is room, else on a new page. KET Parts 2 + 3 always share a page.
+      let sh = null, prev = null;
+      const newSheet = () => { sh = document.createElement('div'); sh.className = 'sheet'; sh.parts = []; sh.z = 1; out.append(sh); };
+      // wait for the pictures: their size is needed for the page breaks, and none may be missing on paper
+      const loaded = async el => (await Promise.all([...el.querySelectorAll('img')].map(i => i.decode().then(() => 0, () => 1)))).reduce((a, b) => a + b, 0);
+      let bad = 0;
+      for(const P of chosen){
+        if(!sh){ newSheet(); sh.innerHTML = who(chosen.reduce((n, x) => n + count(x), 0)); }
+        const pair = p.pair && prev && prev.n === 2 && P.n === 3;
+        if(pair) sh.classList.add('tight');
+        sh.insertAdjacentHTML('beforeend', part(P));
+        bad += await loaded(sh.lastElementChild);
+        if(me !== run) return;   // another choice was made while the pictures loaded
+        if(prev && !pair && tall(sh)){ const sec = sh.lastElementChild; newSheet(); sh.append(sec); }
+        sh.parts.push(P);
+        prev = P;
+      }
+      // a page that is a little too long is made smaller, so it stays on one A4 page; a much longer one goes on to the next page
+      const zoom = (x, z) => { x.z = z; [...x.children].forEach(c => c.style.zoom = z === 1 ? '' : z); };
+      let n = 0;
+      [...out.children].forEach(x => {
+        let z = 1; while(tall(x) && z > MIN) zoom(x, z = Math.round(z * 100 - 2) / 100);
+        if(tall(x)) zoom(x, 1);
+        x.style.minHeight = '0'; n += Math.max(1, Math.ceil((x.offsetHeight / 96 * 25.4 - 24) / 273 - 0.01)); x.style.minHeight = '';
+      });
+      $('msg').textContent = bad ? `⚠ ${bad} picture(s) did not load. Check the internet and reload this page.` : `A4 · ${n} page${n > 1 ? 's' : ''}`;
+      buttons(true);
+    };
+    $('print').onclick = () => print();
+    $('word').onclick = async () => {
+      const b = $('word'), label = b.textContent, name = document.title;
+      buttons(false); b.textContent = 'Making the Word file…';
+      try{
+        const sheets = [...$('out').children];
+        const blob = await handoutWord({title: p.title, total: sheets.flatMap(x => x.parts).reduce((n, P) => n + count(P), 0),
+          pages: sheets.map(x => ({z: x.z, parts: x.parts, els: [...x.querySelectorAll('section')]}))});
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name.replace(/[\\/:*?"<>|]+/g, '-') + '.docx';
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        $('msg').textContent = '✓ Word file downloaded. Open it from your Downloads folder.';
+      }catch(e){ $('msg').textContent = '⚠ The Word file could not be made (' + e.message + '). Check the internet and try again.'; }
+      b.textContent = label; buttons($('out').children.length);
+    };
+    if(all.length > 1){
+      const box = (v, t) => `<label><input type="checkbox" value="${v}" checked> ${t}</label>`;
+      $('parts').innerHTML = box('all', 'All parts') + all.map((P, i) => box(i, 'Part ' + P.n)).join('');
+      $('parts').hidden = false;
+      const [allBox, ...boxes] = $('parts').querySelectorAll('input');
+      $('parts').onchange = e => {
+        if(e.target === allBox) boxes.forEach(b => b.checked = allBox.checked);
+        allBox.checked = boxes.every(b => b.checked);
+        draw(all.filter((P, i) => boxes[i].checked));
+      };
+      // the browser may bring back old ticks on reload
+      [allBox, ...boxes].forEach(b => b.checked = true);
+    }
+    await draw(all);
+  }catch(e){ $('msg').textContent = '⚠ The test could not be loaded (' + e.message + ').'; }
+})();
+</script>
+</body>
+</html>

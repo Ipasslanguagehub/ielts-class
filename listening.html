@@ -61,6 +61,8 @@ textarea:focus,input.gap:focus{outline:none;border-color:var(--blue)}
 .donebar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;background:light-dark(#e3f6ea,#1f3a2b);border:2px solid var(--green);border-radius:16px;padding:10px 16px;margin:0 0 16px}
 .donebar .btn{padding:8px 16px;font-size:16px}
 .finished .pics label,.finished .abc label,.pchecked .pics label,.pchecked .abc label{cursor:default}
+.hand{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:14px;padding-top:12px;border-top:1.5px solid var(--line)}
+.hand .btn{padding:8px 16px;font-size:16px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:12px;transition:transform .25s;z-index:9}
 #toast.show{transform:translateX(-50%) translateY(0)}
 /* questions */
@@ -157,6 +159,7 @@ details.script p{margin:6px 0}
   <section class="card">
     <h2>Choose your test</h2>
     <div id="tests"></div>
+    <div class="hand" id="hand"></div>
   </section>
 
   <div id="lnav"></div>
@@ -235,6 +238,7 @@ const doneList = () => { try { return JSON.parse(store.get(doneKey) || '[]').map
 const allNos = () => partsOf(test).flatMap(qnums);
 
 function drawTests(){
+  drawHand();
   const done = doneList();
   const was = [...$('tests').querySelectorAll('details')].map(d => d.open);   // keep folders the student opened
   $('tests').innerHTML = [['B1 listening tests', B1], [(window.KET || {}).folder || '', KETS]].filter(x => x[1].length).map(([name, list], i) => {
@@ -242,6 +246,8 @@ function drawTests(){
     return `<details class="tfold"${was[i] || list.includes(test) ? ' open' : ''}><summary>📁 ${esc(name)} <small>${list.length} tests${list === KETS ? ' · A2 Key (KET)' : ''}${n ? ` · ${n} done ✓` : ''}</small></summary><div class="tests">${list.map(t => `<button type="button" data-t="${t}" class="${t === test ? 'on' : ''}">${nameOf(t)}${done.includes(t) ? ' <span class="done">✓</span>' : ''}</button>`).join('')}</div></details>`;
   }).join('');
 }
+// 🖨 handout of the chosen test, to print or download as Word (listening-print.html)
+function drawHand(){ $('hand').innerHTML = `<a class="btn ghost" href="listening-print.html?id=${isKet(test) ? test : 'test-' + test}" target="_blank" rel="noopener">🖨 Print / Word handout: ${esc(nameOf(test))}</a><span class="why" style="margin:0">Questions only, without the answers. Choose all parts or some parts.</span>`; }
 function load(){ try { return JSON.parse(store.get(draftKey(test)) || '{}'); } catch (e) { return {}; } }
 function save(){ if (DATA[test]) store.set(draftKey(test), JSON.stringify(read())); }
 function read(){
