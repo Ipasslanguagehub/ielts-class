@@ -94,6 +94,10 @@ table.grid th.ex{white-space:normal;min-width:90px;max-width:150px;font-weight:6
 table.grid th.tk{background:var(--paper);border-left:2px solid var(--blue);text-align:left}
 table.grid .sticky{position:sticky;left:0;background:var(--paper);z-index:1}
 table.grid thead th{background:var(--paper)}
+/* results grid: the student list scrolls in its own box, the top bar and the names stay in place */
+.gridwrap{overflow:auto;max-height:80vh;max-height:80dvh}
+.gridwrap table.grid thead{position:sticky;top:0;z-index:3}
+.gridwrap table.grid thead .sticky{z-index:4}
 .g{text-align:center}.g.hi{background:#dff3e6}.g.mid{background:#fff1c9}.g.lo{background:#ffdede}.g.nd{color:#999}
 .pill{display:inline-block;min-width:68px;border-radius:999px;padding:1px 8px;font-weight:700;font-size:13px}
 tr.avg td{border-top:2px solid var(--ink)}
