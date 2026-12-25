@@ -513,6 +513,10 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
     <div class="card empty" id="card" aria-live="polite">
      <div class="meta"><span id="count">Question –</span><span id="left"></span></div>
      <div class="q" id="q">Your question will appear here.</div>
+     <div class="row" id="qTools" hidden>
+      <button class="btn ghost" id="listenQ" type="button">🔊 Listen again</button>
+      <button class="btn ghost" id="hintQ" type="button">👁 See the question</button>
+     </div>
      <div class="p2help" id="p2help" hidden></div>
      <div class="savedans" id="savedAns" hidden></div>
      <p class="note" data-recwho style="margin:0"></p>
@@ -522,8 +526,6 @@ dialog.bank::backdrop{background:rgba(29,27,46,.55)}
        <div class="row">
         <button class="btn coral" id="start">Start speaking</button>
         <button class="btn ghost" id="stop" hidden>I'm finished</button>
-        <button class="btn ghost" id="listenQ" hidden>Hear question</button>
-        <button class="btn ghost" id="hintQ" hidden>Hint: show the question</button>
         <button class="btn ghost" id="outlineBtn" type="button" aria-pressed="false" aria-controls="outlineBox" hidden>📝 Outline</button>
        </div>
        <p class="status" id="status">Think for a moment, then press Start.</p>
@@ -736,7 +738,7 @@ function resetCard(){
   $('count').textContent = PARTS[part].name+' · '+topic.name; $('q').className='q'; $('q').textContent = part===2 ? 'Choose a cue card above.' : 'Tap the dice to get a question about '+topic.name.toLowerCase()+'.';
   $('p2help').hidden = true; $('savedAns').hidden = true; $('aiBox').hidden = true; c.hidden = part===2;
   $('notesBox').hidden = true; phase = 'ready';
-  $('timerRow').hidden = true; $('answerBox').hidden = true; $('afterRow').hidden = true; $('resultWrap').hidden = true; $('sampleWrap').hidden = true;
+  $('timerRow').hidden = $('qTools').hidden = true; $('answerBox').hidden = true; $('afterRow').hidden = true; $('resultWrap').hidden = true; $('sampleWrap').hidden = true;
   showOutline(false);
   $('hint').textContent = 'Tap the dice!';
 }
@@ -821,7 +823,7 @@ function roll(){
   setTimeout(()=>{ rolling=false; showQuestion(); }, delay);
 }
 function showQuestion(keepQ){
-  stopClip();
+  stopClip(); SAY.stop(); if(window.speechSynthesis) speechSynthesis.cancel();   // the last question must not still be playing
   const c = $('card'); c.classList.remove('empty','pop'); void c.offsetWidth; c.classList.add('pop');
   
   $('count').textContent = PARTS[part].name + ' · ' + topic.name + (current.topic ? ' · ' + current.topic : '');
@@ -830,8 +832,7 @@ function showQuestion(keepQ){
   testRedo = !!keepQ;
   c.hidden = false; $('aiBox').hidden = true; lastRec = null; renderP2Help();
   secs = +$('secs').value || 60; left = secs; setRing();
-  $('timerRow').hidden = false; $('start').hidden = false; $('start').disabled = false; $('stop').hidden = true;
-  $('listenQ').hidden = !canSpeak(qSay(current));
+  $('timerRow').hidden = false; $('qTools').hidden = !canSpeak(qSay(current)); $('start').hidden = false; $('start').disabled = false; $('stop').hidden = true;
   phase = 'ready';
   if(!keepQ){ listens = 0; revealed = part===2 || !canSpeak(qSay(current)); hintUsed = false; outlineUsed = false; $('notes').value = part===2 ? myNotes() : ''; }
   showOutline(!!keepQ && $('outlineBtn').getAttribute('aria-pressed')==='true'); $('outlineBtn').hidden = false;
@@ -976,15 +977,17 @@ function showQText(){
   q.classList.toggle('cue', part===2);
   if(part===2){
     q.innerHTML = esc(current.title) + '<span class="cue-s">You should say:</span><ul>' + current.bullets.map(b=>'<li>'+esc(b)+'</li>').join('') + '</ul>' + (current.explain ? '<span class="cue-e">'+esc(current.explain)+'</span>' : '');
-    $('listenQ').textContent = 'Hear the card'; $('hintQ').hidden = true; return;
+    listenLabel(listens ? '🔊 Listen again' : '🔊 Listen to the card'); $('hintQ').hidden = true; return;
   }
-  q.textContent = revealed ? current.q : (listens<2 ? 'Listen carefully to the question.' : 'Listen again, or use the hint.');
-  $('listenQ').textContent = listens ? 'Hear it again' : 'Hear question';
-  $('hintQ').hidden = revealed || listens < 2;
+  q.textContent = revealed ? current.q : (listens<2 ? 'Listen carefully to the question.' : 'Can’t hear it well? Listen again or see the question.');
+  listenLabel(listens ? '🔊 Listen again' : '🔊 Listen');
+  $('hintQ').hidden = false; $('hintQ').textContent = revealed ? '🙈 Hide the question' : '👁 See the question';
 }
+// While the question is being read the button says "⏹ Stop"; the new label then comes when the reading ends.
+function listenLabel(t){ const b = $('listenQ'); if(b.dataset.label) b.dataset.label = t; else b.textContent = t; }
 function listenQ(){
   if(!current) return;
-  listens++; showQText();
+  if(!$('listenQ').dataset.label){ listens++; showQText(); }   // pressing Stop is not one more listen
   speak(current.say || current.q, $('listenQ'));
 }
 
@@ -1134,7 +1137,7 @@ $('again').onclick = tryAgain;
 $('listenQ').onclick = listenQ;
 $('voice').onchange = () => { store.set('rs_voice',$('voice').value); };
 $('testVoice').onclick = () => speak('Why do some people enjoy looking at paintings and sculptures?', $('testVoice'));
-$('hintQ').onclick = () => { revealed = true; hintUsed = true; showQText(); };
+$('hintQ').onclick = () => { revealed = !revealed; if(revealed) hintUsed = true; showQText(); };
 $('saveQ').onclick = () => { store.set(qKey(topic),$('qlist').value); store.set('ls_secs_p'+part,$('secs').value); parseQs(); $('saved').textContent = 'Saved: '+questions.length+' questions.'; };
 $('resetQ').onclick = () => { $('qlist').value = topic.text; parseQs(); $('saved').textContent = 'Sample questions loaded. Press Save to keep them.'; };
 $('secs').onchange = () => { secs = +$('secs').value; if(!tick){ left=secs; setRing(); } };
@@ -1682,7 +1685,7 @@ function savedAnswer(){
 function showSaved(){
   const box = $('savedAns'), S = !testRedo && savedAnswer(); box.hidden = !S; box.innerHTML = ''; if(!S) return;
   const a = S.a, ai = S.ai, heard = ai && ai.transcript;
-  $('timerRow').hidden = true; $('notesBox').hidden = true;
+  $('timerRow').hidden = $('qTools').hidden = true; $('notesBox').hidden = true;
   box.innerHTML = '<h4>✅ Your answer is saved</h4><p class="note">' + new Date(a.t).toLocaleDateString('en-GB', {day:'numeric', month:'short'}) + (a.secs ? ' · ' + a.secs + ' s' : '') + '</p>'
     + '<div data-svrec></div>' + (heard ? '' : '<p class="said">' + esc(a.a) + '</p>') + (ai ? '<div class="aibox"><h4>✨ AI feedback on my answer</h4><div class="up-out"></div></div>' : '')
     + '<div class="row"><button type="button" class="btn coral" id="testAgain">🔁 Do it again?</button></div>';
@@ -1690,7 +1693,7 @@ function showSaved(){
   $('testAgain').onclick = testAgain;
   if(window.RecStore) RecStore.get(spRecKey(S.item, S.q)).then(r => { const el = box.querySelector('[data-svrec]'); if(r && el && new Date(r.t).getTime() > (cardRec().r || 0)) el.innerHTML = '<audio controls preload="metadata" src="' + URL.createObjectURL(r.blob) + '"></audio>'; });
 }
-function testAgain(){ if(tick) return; testRedo = true; $('savedAns').hidden = true; $('savedAns').innerHTML = ''; $('timerRow').hidden = false; $('notesBox').hidden = !$('notes').value; }
+function testAgain(){ if(tick) return; testRedo = true; $('savedAns').hidden = true; $('savedAns').innerHTML = ''; $('timerRow').hidden = false; $('qTools').hidden = !canSpeak(qSay(current)); $('notesBox').hidden = !$('notes').value; }
 const stepsHTML = f => STEPS.map(([c, k, ic, name]) => '<span class="' + (f[k] ? 'ok' : '') + '">' + (f[k] ? '✓' : ic) + ' ' + name + '</span>').join('');
 function renderP2List(){
   const box = $('p2list'); if(part!==2){ box.innerHTML = ''; return; }
