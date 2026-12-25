@@ -113,6 +113,17 @@ function syncAccounts(c, opts = {}) {
     setTimeout(render); return text;
   }, "Student accounts " + c);
 }
+// Reset password: the Worker checks the teacher password, then the student's password is the class password again.
+async function resetPw(user) {
+  const say = (m, err) => { st.rpMsg = m; st.rpErr = !!err; render(); if (m) toast(m) };
+  if (!R.tpass) { st.rpAsk = user; say(""); $("#rpassIn")?.focus(); return }
+  st.rpAsk = ""; say("Resetting " + user + "…");
+  let j = null;
+  try { const r = await fetch(WORKER.replace(/class$/, "account"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "reset", user, tpass: R.tpass }) }); j = await r.json() } catch (e) { }
+  if (j && j.ok && j.reset) { store.set("t-pass", R.tpass); say("Done! " + user + " can log in with the class password now."); return }
+  if (j && j.error === "wrong teacher password") { R.tpass = ""; store.del("t-pass"); st.rpAsk = user; say("That teacher password is not right. Please type it again.", true); $("#rpassIn")?.focus(); return }
+  say(!j ? "Can't reach the class service. Check your internet and try again." : j.error === "missing" ? "Not ready yet: paste the newest Worker code into Cloudflare first, then try again." : j.error === "no such user" ? "This log-in is new. Wait 2 minutes and try again." : "Could not reset the password (" + (j.error || "unknown problem") + ").", true);
+}
 async function connect() {
   st.msg = "Connecting…"; render();
   try {
@@ -167,9 +178,12 @@ function accountsHTML() {
   return `<div class="classes">${CLASSES.map(x => `<button class="cls ${c === x ? "on" : ""}" data-tcls="${x}">${x}<small>${st.data[x].students.length} students</small></button>`).join("")}</div>
   <section class="card"><h2>👥 Student accounts – ${esc(c)} (${list.length})</h2>
    <form class="inline" id="fOne"><input id="sGiven" placeholder="Family and middle name, e.g. Nguyễn Thị Hương"><input id="sFirst" placeholder="First name, e.g. Giang" required><button class="pri" type="submit">Add student</button></form>
-   <div class="scroll" style="margin-top:12px"><table><thead><tr><th>#</th><th>Family and middle name</th><th>First name</th><th>Username</th><th></th></tr></thead><tbody>
-   ${list.map((s, i) => `<tr><td class="n">${i + 1}</td><td><input value="${esc(s.given)}" data-edit="${esc(s.id)}" data-f="given" aria-label="Family and middle name"></td><td><input value="${esc(s.first)}" data-edit="${esc(s.id)}" data-f="first" aria-label="First name"></td><td class="note">${esc((accOf(c, full(s)) || {}).user || "– no log-in yet")}</td><td><button class="del" data-delstu="${esc(s.id)}">Remove</button></td></tr>`).join("") || `<tr><td colspan="4" class="note">No students yet.</td></tr>`}
+   <div class="scroll" style="margin-top:12px;overflow-x:auto"><table><thead><tr><th>#</th><th>Family and middle name</th><th>First name</th><th>Username</th><th></th></tr></thead><tbody>
+   ${list.map((s, i) => `<tr><td class="n">${i + 1}</td><td><input value="${esc(s.given)}" data-edit="${esc(s.id)}" data-f="given" aria-label="Family and middle name"></td><td><input value="${esc(s.first)}" data-edit="${esc(s.id)}" data-f="first" aria-label="First name"></td><td class="note">${esc((accOf(c, full(s)) || {}).user || "– no log-in yet")}</td><td style="white-space:nowrap">${accOf(c, full(s)) ? `<button type="button" data-resetpw="${esc(accOf(c, full(s)).user)}">Reset password</button> ` : ""}<button class="del" data-delstu="${esc(s.id)}">Remove</button></td></tr>`).join("") || `<tr><td colspan="4" class="note">No students yet.</td></tr>`}
    </tbody></table></div>
+   ${st.rpAsk ? `<form class="inline" id="fRpass" style="margin-top:12px"><span class="note">To reset the password of <b>${esc(st.rpAsk)}</b>, type your <b>teacher password</b> (the one for Student results; kept in this browser only):</span><input id="rpassIn" type="password" autocomplete="off" required style="max-width:14em"><button class="pri" type="submit">Reset password</button></form>` : ""}
+   <p class="note" id="rpMsg" role="status" style="font-weight:600${st.rpErr ? ";color:var(--red)" : ""}">${esc(st.rpMsg || "")}</p>
+   <p class="note"><b>Reset password</b>: for a student who forgot their password. Their password becomes the ${esc(c)} class password again; the username, scores and recordings stay the same.</p>
    ${store.get(startKey(c)) ? `<p class="note">New students get a log-in automatically: username = full name with no accents or spaces, password = the ${esc(c)} class password. They can change it after logging in. ${st.accMsg ? `<b>${esc(st.accMsg)}</b>` : ""}</p>`
      : `<form class="inline" id="fStart" data-c="${esc(c)}"><span class="note">So new students get a log-in automatically, type the <b>${esc(c)}</b> starting password once (kept in this browser only):</span><input id="startIn" type="password" autocomplete="off" required style="max-width:14em"><button class="pri" type="submit">Save</button><span class="note" style="color:var(--red)">${esc(st.startErr || "")}</span></form>`}
    <details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:600">Paste a whole class list</summary>
@@ -841,12 +855,14 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || !st.ready) return;
   const c = st.tcls, d = st.data[c];
   if (b.dataset.signout) { store.del("gh-token"); st.token = ""; st.ready = false; render(); return }
+  if (b.dataset.tcls || b.dataset.ttab) { st.rpAsk = ""; st.rpMsg = "" }
   if (b.dataset.tcls) { st.tcls = b.dataset.tcls; R.err = ""; R.who = ""; render(); return }
   if (b.dataset.ttab) { st.ttab = b.dataset.ttab; st.edit = ""; render(); return }
   if (b.dataset.edititem !== undefined) { st.edit = b.dataset.edititem; render(); document.getElementById("iTitle")?.focus(); return }
   if (b.dataset.delitem) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return } lib[st.ttab] = lib[st.ttab].filter(x => x.id !== b.dataset.delitem); saveLib(); render(); return }
   if (b.dataset.all || b.dataset.none) { const id = b.dataset.all || b.dataset.none; d.done[id] = {}; if (b.dataset.all) d.students.forEach(s => d.done[id][s.id] = true); st.open = id; saveClass(c); render(); return }
   if (b.dataset.deltask) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; return } d.tasks = d.tasks.filter(x => x.id !== b.dataset.deltask); delete d.done[b.dataset.deltask]; saveClass(c); render(); return }
+  if (b.dataset.resetpw) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to reset"; return } resetPw(b.dataset.resetpw); return }
   if (b.dataset.delstu) { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again"; return } const gone = d.students.find(s => s.id === b.dataset.delstu); d.students = d.students.filter(s => s.id !== b.dataset.delstu); Object.values(d.done).forEach(m => delete m[b.dataset.delstu]); saveClass(c); if (gone) syncAccounts(c, { removed: [full(gone)] }); render(); return }
 });
 let tickT;
@@ -882,6 +898,7 @@ document.addEventListener("submit", async e => {
     const A = (st.acc || []).filter(a => a.cls === c); let ok = !A.length; for (const a of A.slice(0, 5)) if (await sha(a.user + ":" + pass) === a.hash) { ok = true; break }
     if (!ok) { st.startErr = "That is not the " + c + " starting password."; render(); return }
     st.startErr = ""; store.set(startKey(c), pass); syncAccounts(c); render(); return }
+  if (f === "fRpass") { R.tpass = $("#rpassIn").value.trim(); if (R.tpass) resetPw(st.rpAsk); return }
   if (f === "fOne") { const first = clean($("#sFirst").value); if (!first) return; d.students.push({ id: uid(), given: clean($("#sGiven").value), first }); saveClass(c); syncAccounts(c); render(); $("#sGiven").focus(); return }
   if (f === "fPaste") {
     const have = new Set(d.students.map(s => full(s).toLowerCase())); let n = 0, skip = 0;

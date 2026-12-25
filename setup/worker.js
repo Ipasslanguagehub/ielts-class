@@ -128,7 +128,8 @@ export default {
       const user = String(body.user || "").trim().toLowerCase().slice(0, 60);
       const hex = v => /^[0-9a-f]{64}$/.test(String(v || "")) ? String(v) : "";
       const hash = hex(body.hash), newHash = hex(body.newHash);
-      if (!user || !hash) return json({ acc: true, ok: false, error: "missing" }, 200, cors);
+      const reset = body.action === "reset";   // teacher page → Student accounts → Reset password (needs the teacher password)
+      if (!user || (!hash && !reset)) return json({ acc: true, ok: false, error: "missing" }, 200, cors);
       const sheet = async msg => {
         const r = await fetch(env.SHEET_URL, { method: "POST", headers: { "Content-Type": "text/plain" },
           body: JSON.stringify({ ...msg, secret: String(env.SHEET_SECRET).trim() }) });
@@ -138,6 +139,13 @@ export default {
         const list = await defaultAccounts(env);
         const acc = list.find(a => a.user === user);
         if (!acc) return json({ acc: true, ok: false, error: "no such user" }, 200, cors);
+        if (reset) {
+          // The sheet script checks the teacher password; then the saved password becomes the class password again.
+          const chk = await sheet({ type: "asg_all", tpass: String(body.tpass || "").slice(0, 200) });
+          if (!chk.ok) return json({ acc: true, reset: true, ok: false, error: chk.error || "sheet problem" }, 200, cors);
+          const put = await sheet({ type: "acc_set", user, name: acc.name, cls: acc.cls, hash: acc.hash });
+          return json({ acc: true, reset: true, ok: !!put.ok, error: put.ok ? undefined : (put.error || "sheet problem") }, 200, cors);
+        }
         const got = await sheet({ type: "acc_get", user });
         if (!got.ok) return json({ acc: true, ok: false, error: got.error || "sheet problem – is the sheet script version 9?" }, 200, cors);
         const current = got.hash || acc.hash;
@@ -147,7 +155,7 @@ export default {
           const put = await sheet({ type: "acc_set", user, name: acc.name, cls: acc.cls, hash: newHash });
           return json({ acc: true, ok: !!put.ok, error: put.ok ? undefined : (put.error || "sheet problem") }, 200, cors);
         }
-        return json({ acc: true, ok: true, isDefault: !got.hash }, 200, cors);
+        return json({ acc: true, ok: true, isDefault: current === acc.hash }, 200, cors);
       } catch (e) {
         return json({ acc: true, ok: false, error: e.message }, 200, cors);
       }
@@ -211,7 +219,7 @@ Give at most 5 errors. Write in simple, clear English (B1 level) because the tea
     }
 
     // Which version of this file is running (to check that the newest one was pasted and deployed).
-    if (body.mode === "version") return json({ version: "2026-12-15 test-maker" }, 200, cors);
+    if (body.mode === "version") return json({ version: "2026-12-25 reset-password" }, 200, cors);
 
     // Teacher page → Test design: a printable test on the words / grammar points the teacher picked.
     if (body.mode === "test") {
