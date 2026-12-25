@@ -26,6 +26,7 @@ for(const t of w.SPEAK_P2) for(const block of t.text.split(/\n\s*\n/)){   // the
 for(const [q, s] of Object.entries(w.SAMPLES)) if(!w.SAMPLE_AUDIO[q]) add(s.a, 'gb');
 const word = x => { add(w.SAY.word(x[0]), 'gb'); };
 for(const r of Object.values(w.REVIEWS)){ (r.ideas || []).forEach(i => i.say && add(i.say, 'gb')); (r.vocab || []).forEach(word); }
-for(const c of Object.values(w.CARD_LESSONS)){ c.points.forEach(p => add(p.say, 'gb')); c.words.forEach(word); }
+for(const c of Object.values(w.CARD_LESSONS)){ c.points.forEach(p => add(p.say, 'gb')); c.words.forEach(word);
+  if(c.gaps) add(c.gaps.map((g, i) => (i+1) + '. ' + g.replace(/\{([^}]+)\}/, '$1')).join('\n'), 'gb'); }   // "Complete the sentences": the full answer
 add('Why do some people enjoy looking at paintings and sculptures?', 'gb');   // "Test voice"
 console.log(JSON.stringify(out));

@@ -988,7 +988,7 @@ function showQText(){
 function listenLabel(t){ const b = $('listenQ'); if(b.dataset.label) b.dataset.label = t; else b.textContent = t; }
 function listenQ(){
   if(!current) return;
-  if(!$('listenQ').dataset.label){ listens++; showQText(); }   // pressing Stop is not one more listen
+  if(!(speakingBtn === $('listenQ') && (SAY.playing() || (window.speechSynthesis && speechSynthesis.speaking)))){ listens++; showQText(); }   // pressing Stop is not one more listen
   speak(current.say || current.q, $('listenQ'));
 }
 
@@ -2260,18 +2260,20 @@ function renderFill(){
     box.querySelectorAll('.gap').forEach(g => { g.textContent = g.dataset.ans; g.classList.remove('empty','bad'); g.classList.add('ok'); g.removeAttribute('data-drop'); delete g.dataset.filled; });
     bank.innerHTML = '';
     $('fMsg').innerHTML = 'Here is the full answer. <button class="btn ghost sm" type="button" id="fHear">🔊 Listen</button>';
-    $('fHear').onclick = () => speak(text, $('fHear'));
+    $('fHear').onclick = () => hearFill(fill.items[fill.i], text);
   };
   $('fNext').onclick = () => { f.i = (f.i + 1) % f.items.length; renderFill(); };
 }
 function redoFill(){ const k = fill.items[fill.i].k, rec = cardRec(); cardSave(workItem(), {fd: (rec.fd || []).filter(x => x !== k), fp: {...rec.fp, [k]: undefined}}); renderFill(); }
+// The full answer: its recording if there is one
+function hearFill(it, text){ const c = part===2 ? it.sm === sampleFor(current) && clipFor(current) : clipFor(it.q); if(c) playClip(c, $('fHear')); else speak(text, $('fHear')); }
 function fillAnswerDone(){
   const f = fill, k = f.items[f.i].k, rec = cardRec(), fd = [...new Set([...(rec.fd || []), k])];
   saveAct({fd, fp: {...rec.fp, [k]: undefined}, ...(f.items.every(x => fd.includes(x.k)) ? {f:1} : {})});
   $('fDone').textContent = '✅ ' + fillCount() + ' completed'; $('fCheck').hidden = $('fShow').hidden = true;
   const text = f.items[f.i].sm.a;
   $('fMsg').innerHTML = `🎉 All correct! <button class="btn ghost sm" type="button" id="fHear">🔊 Listen</button> <button class="btn ghost sm" type="button" id="fRedo">🔁 Do it again?</button>`;
-  $('fHear').onclick = () => speak(text, $('fHear')); $('fRedo').onclick = redoFill;
+  $('fHear').onclick = () => hearFill(fill.items[fill.i], text); $('fRedo').onclick = redoFill;
   $('fBank').innerHTML = '<span class="note">' + (part===2 ? 'Great! Now use these words in your own answer: 3 Practise the test.' : 'Great – press “Next answer” for another one, or roll the dice and use these words yourself.') + '</span>';
 }
 
