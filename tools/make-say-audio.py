@@ -9,19 +9,31 @@ import asyncio, json, pathlib, subprocess
 import edge_tts
 
 VOICES = {"gb": "en-GB-RyanNeural", "us": "en-US-AriaNeural"}   # Speaking (same as the sample answers) / Pronunciation
-# How to spell a text for the voice when the normal spelling is read in the wrong way (one word alone has no context)
-SPOKEN = {"live": "liv", "lead": "leed", "use": "yooz"}
+# How to spell a text for the voice when the normal spelling is read in the wrong way (one word alone has no context).
+# "to |live" = the voice reads "to live", only what comes after the | is kept ("live" alone is read as in "live music").
+SPOKEN = {"live": "to |live", "lead": "leed", "use": "yooz"}
 spoken = lambda t: SPOKEN.get(t, t).replace("(Why/Why not?)", "Why, or why not?")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "audio" / "say"
 NAMES = "const fs=require('fs');globalThis.window=globalThis;eval(fs.readFileSync('say.js','utf8'));" \
         "const t=JSON.parse(fs.readFileSync(0,'utf8'));console.log(JSON.stringify(Object.keys(t).map(x=>[window.SAY.name(x),x,t[x]])))"
 
+async def speech(text, voice):
+    before, _, after = text.rpartition("|")
+    data, starts = b"", []
+    async for c in edge_tts.Communicate(before + after, voice, rate="-8%", boundary="WordBoundary").stream():
+        if c["type"] == "audio": data += c["data"]
+        elif c["type"] == "WordBoundary": starts.append(c["offset"] / 1e7)
+    if before:   # MP3 at 48 kbit/s: every frame is 144 bytes and 24 ms, so it can be cut between two frames
+        data = data[round(starts[len(before.split())] / 0.024) * 144:]
+        assert data[:1] == b"\xff", "not cut at the start of an MP3 frame"
+    return data
+
 async def record(gate, name, text, voice):
     async with gate:
         for attempt in range(6):
             try:
-                await edge_tts.Communicate(text, VOICES[voice], rate="-8%").save(str(OUT / (name + ".mp3"))); return
+                (OUT / (name + ".mp3")).write_bytes(await speech(text, VOICES[voice])); return
             except Exception as e:
                 print("retry", name, e); await asyncio.sleep(5 * (attempt + 1))
         raise SystemExit("could not record " + name + ": " + text)
