@@ -1,0 +1,34 @@
+# Records what the Speaking and Pronunciation pages read aloud (edge-tts) and commits the MP3s.
+# Runs when their texts or the recording tool change, or by hand (Actions → Speaking and Pronunciation audio → Run workflow).
+name: Speaking and Pronunciation audio
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['speaking-data.js', 'speaking-samples.js', 'speaking-audio.js', 'speaking-reviews.js', 'speaking-cards.js', 'pron-data.js', 'minpairs.js', 'say.js', 'tools/say-texts.mjs', 'tools/make-say-audio.py', '.github/workflows/say-audio.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: say-audio-${{ github.ref }}
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install edge-tts
+      - run: python tools/make-say-audio.py
+      - name: Commit the recordings
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add audio/say say-list.js
+          git diff --cached --quiet && echo "No new recordings" && exit 0
+          git commit -m "Speaking and Pronunciation: natural-voice recordings"
+          git pull --rebase && git push
+      - name: Publish the site again with the new recordings
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run pages.yml --ref main
