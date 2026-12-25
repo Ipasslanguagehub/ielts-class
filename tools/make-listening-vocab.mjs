@@ -29,7 +29,7 @@ const P = list('tools/listening-vocab-phrases.txt', f => { const [word, pos, vi,
   P.forEach(x => { if(!x.gap.length && !x.ex.toLowerCase().includes(x.word.toLowerCase())) throw new Error('example without its phrase: ' + x.word); }); }
 
 // register / registration, predict / unpredictable: one of the family is enough in a part
-const kin = (a, b) => { const x = a.word.toLowerCase(), y = b.word.toLowerCase(), n = 6; return x.length >= n && y.length >= n ? x.slice(0, n) === y.slice(0, n) : x.startsWith(y + ' ') || y.startsWith(x + ' '); };
+const kin = (a, b) => { const x = a.word.toLowerCase().replace(/-/g, " "), y = b.word.toLowerCase().replace(/-/g, " "), n = 6; return x === y || x.length >= n && y.length >= n ? x.slice(0, n) === y.slice(0, n) : x.startsWith(y + ' ') || y.startsWith(x + ' '); };
 
 // "part of a team" is close to "as part of a team", but "full-time" is not "part-time job": loose matches are used only when a part has nothing better
 const PAST = {came: 'come', went: 'go', took: 'take', made: 'make', gave: 'give', got: 'get', held: 'hold', sold: 'sell', fell: 'fall', found: 'find', left: 'leave', wrote: 'write', thought: 'think', won: 'win', stood: 'stand', caught: 'catch', sank: 'sink', laid: 'lay', felt: 'feel', did: 'do', had: 'have', spent: 'spend', lost: 'lose', was: 'be', dying: 'die', using: 'use'};

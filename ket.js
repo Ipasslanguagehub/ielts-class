@@ -17,7 +17,7 @@
   function convert(T){
     return {url: T.url, parts: T.parts.map(P => {
       const Q = P.questions, gap = Q.every(q => q.acc), kind = gap ? 'gap' : P.bank ? 'match' : Q[0].pics ? 'pic' : 'abc';
-      const out = {title: 'Part ' + P.n, qs: `Questions ${Q[0].n}–${Q[Q.length - 1].n}`, kind, audio: P.audio, script: P.script,
+      const out = {title: 'Part ' + P.n, qs: `Questions ${Q[0].n}–${Q[Q.length - 1].n}`, kind, audio: P.audio, script: P.script, dictation: P.dictation,
         instr: [P.intro, P.instr, P.example].filter(Boolean).map(esc).join('<br>')};
       if(gap){
         let k = 0;   // {1}…{5} in the rows are the 1st…5th gap of the part

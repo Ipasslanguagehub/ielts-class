@@ -292,6 +292,8 @@ in the house|phrase|ở trong nhà|inside, not outside|The children are playing 
 in a good position|phrase|ở vị trí đẹp / thuận tiện|in a place that is good for something|The hotel is {in a good position} near the beach.|in a (good|wonderful|great) position
 please note|phrase|xin lưu ý|used before important information|{Please note} that the shop is closed on Monday.|please note
 use of the|phrase|(được) sử dụng (cái gì)|when you are allowed to use something|The price includes {use of the} swimming pool.|use of the
+play ball|phrase|chơi bóng|to throw or kick a ball for fun|Don't {play ball} near the windows.|(play|playing|played) ball
+I've told you before|expression|đã bảo rồi mà|used when you are angry because someone did not listen|{I've told you before}: shut the door!|I've told you before
 # basic (used only when a part has too few others)
 can't wait to|idiom|háo hức, nóng lòng|to be very excited about something in the future|I can't wait to see you again.|(can't|cannot) wait\b
 sounds great|idiom|nghe tuyệt đấy|say this when you like someone's idea|A picnic by the lake sounds great!|sounds? (great|good|fun|lovely|nice|perfect|brilliant|interesting|amazing|like a good idea|like fun|delicious)|sounds really
