@@ -229,7 +229,7 @@ function editForm(k, it) {
 // What students see: open each student page as the teacher, and the answer keys for the lessons.
 const PAGES = [["words.html", "⭐", "My word bank", "Words students save from lessons, Speaking and the dictionary. Flashcards and a quiz."],
   ["vocabulary.html", "📚", "Lessons", "Our class lessons with words to learn, exercises and listening. Speaking activities have ✨ Upgrade my answer (AI)."],
-  ["listening.html", "🎧", "Listening", "B1 listening Tests 1–32 and the folder New KET Listening tests (44 A2 Key tests), all on our page: recordings, pictures and questions (from englishpracticetest.net); students answer all 25 questions here (with the key information for multiple-choice questions; gap fills have no key information box), and check each part when they finish it (or skip that and check everything at the end). A checked part can't be changed. You get the score when all the parts are checked. Every part has 📚 vocabulary (words + 5 phrases, the Vietnamese meaning opens with the flag, word quiz for the whole test) and, after that part is checked, a ✍️ dictation (5 phrases that are hard to hear). Results come to Students' work."],
+  ["listening.html", "🎧", "Listening", "B1 listening Tests 1–32 and the folder New KET Listening tests (44 A2 Key tests), all on our page: recordings, pictures and questions (from englishpracticetest.net); students answer all 25 questions here (with the key information for multiple-choice questions; gap fills have no key information box), and check each part when they finish it (or skip that and check everything at the end). Unfinished work is saved too: students go on from there next time, on any device. A checked part has 🔁 Do it again? to retake only that part. You get the score when all the parts are checked, and a new score after a retake. Every part has 📚 vocabulary (words + 5 phrases, the Vietnamese meaning opens with the flag, word quiz for the whole test) and, after that part is checked, a ✍️ dictation (5 phrases that are hard to hear). Results come to Students' work."],
   ["pronunciation.html", "🗣️", "Pronunciation", "Sounds, minimal pairs with Listen and choose, and videos."],
   ["speaking.html", "🎤", "Speaking", "IELTS Speaking Part 1 and Part 2: vocabulary by topic, ideas, sample answers. 🔎 Search box for topics, questions, cue cards and key words. Part 2: every cue card is a lesson with 3 parts (explore the ideas, learn the words, practise the test) + AI feedback. Answers, plans, word activities and AI feedback stay for the student, and each part has a 🔁 Do it again? button."]];
 function answerKey(ex) {
@@ -324,7 +324,7 @@ document.addEventListener("toggle", e => { const d = e.target; if (!d.matches?.(
   }).catch(err => { box.innerHTML = `<p class="note">⚠ Could not load the answers (${esc(err.message)}). Close and open this row to try again.</p>` }) }, true);
 function pagesHTML() {
   const L = flatLessons();
-  return `<section class="card"><h2>Student pages</h2><p class="note">💾 Finished work stays: when students come back they see their answers and score, on any device (recordings: on the device they used). Every task has a <b>🔁 Redo from the beginning</b> button. In Speaking, every question, cue-card part and word activity also has its own <b>🔁 Do it again?</b> button; the old answer stays until the new one is finished. Word activities and plans, also unfinished ones, are in Student results as “Word activities and notes”. Each try is sent to you, and a redo never turns finished homework back into “not done”.</p><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
+  return `<section class="card"><h2>Student pages</h2><p class="note">💾 Finished work stays: when students come back they see their answers and score, on any device (recordings: on the device they used). Every task has a <b>🔁 Redo from the beginning</b> button. In Speaking, every question, cue-card part and word activity also has its own <b>🔁 Do it again?</b> button; a spoken answer stays until the new one is finished (a plan is cleared so they can write a new one). Word activities and plans, also unfinished ones, are in Student results as “Word activities and notes”. Listening tests also save unfinished work, and each checked part has <b>🔁 Do it again?</b>; tests in progress are listed under the student's name in Student results. Each try is sent to you, and a redo never turns finished homework back into “not done”.</p><p class="note">Open any page the way students see it. Choose the class to view it as.</p>
   <div class="inline">${CLASSES.map(c => `<button data-tcls="${c}" class="${st.tcls === c ? "on pri" : ""}">${c}</button>`).join("")}</div>
   <div class="parts">${PAGES.map(([h, i, t, n]) => `<a class="part" href="${h}" target="_blank" rel="noopener" data-preview="1"><span class="ico">${i}</span><span><b>${t}</b><span class="note">${n}</span></span></a>`).join("")}</div></section>
   ${(window.SPEAK_P2 || []).map(t => { const Q = SPEAK_QS(2, t.text); return `<details class="card"><summary><b>🎤 Speaking Part 2 · ${esc(t.name)} – ${Q.length} cue cards</b></summary><p class="note">Each card has 3 parts: 1 Explore the ideas (students write a plan; you see it in Student results), 2 Learn the words (done when Match and Complete are finished; Word Rush is extra), 3 Practise the test (recording + AI feedback).</p>
@@ -358,7 +358,8 @@ async function loadResults(c) {
   try { const j = await workerCall({ type: "asg_report", id: "ALL:" + c });
     if (!(j.version >= 10)) throw new Error("OLD_SCRIPT");
     R.v = j.version;
-    R.data[c] = { results: j.results || [], voices: j.voices || [], feedback: j.feedback || [], at: new Date() };
+    const all = j.results || [], isWip = r => /^listenwip:/.test(r.item);   // listening tests students have started but not finished: never counted as results
+    R.data[c] = { results: all.filter(r => !isWip(r)), wip: all.filter(isWip), voices: j.voices || [], feedback: j.feedback || [], at: new Date() };
   } catch (e) { R.err = e.message; }
   R.busy = false; render();
 }
@@ -809,6 +810,12 @@ function answersHTML(x) {
   const right = /^(lvocab|ldict):/.test(x.item);   // the listening word quiz and dictation: ✓ / ✗ and the right answer
   return A.length ? `<details class="ans"><summary>See answers</summary><ol>${A.map(a => `<li>${a.s ? `<b>${esc(a.s)}</b><br>` : ""}${right ? `<span class="${a.ok ? "aok" : "ano"}">${a.ok ? "✓" : "✗"}</span> ` : ""}${esc(a.a || (right ? "(nothing)" : ""))}${right && !a.ok ? ` <span class="note">→ ${esc(a.c)}</span>` : ""}</li>`).join("")}</ol></details>` : "";
 }
+function wipHTML(r) {   // listening tests in progress: the newest saved work of each test, unless the student finished the test after that
+  const m = {}, at = x => +((x.state || {}).u || Date.parse(x.t)); (R.data[st.tcls].wip || []).filter(x => nm(x.name) === r.key).forEach(x => { if (!m[x.item] || at(x) >= at(m[x.item])) m[x.item] = x });
+  const L = Object.values(m).filter(x => !r.res.some(y => y.item === x.item.replace("listenwip", "listen") && at(y) >= at(x)));
+  return L.length ? `<h4>Listening tests not finished yet</h4><table><thead><tr><th>Test</th><th>Parts checked</th><th>Score so far</th><th>When</th></tr></thead><tbody>${L.map(x => { const p = (x.state || {}).parts || [];
+    return `<tr><td>${esc(x.label.replace(/ \(not finished yet\)$/, ""))}</td><td>${p.length ? p.map(k => k + 1).join(", ") : "none yet"}${x.state && x.state.n ? ` <span class="note">(${p.length} of ${x.state.n})</span>` : ""}</td><td>${x.total ? `${x.score} / ${x.total}` : "–"}</td><td>${new Date(x.t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td></tr>` }).join("")}</tbody></table>` : "";
+}
 function detailHTML(r) {
   const L = latestBy(r.res), cols = taskColumns(st.tcls).cols.filter(({ t }) => isFor(t, r.id));
   const tasksH = cols.length ? `<h3>📝 Homework</h3>${cols.map(({ t, items }) => `<div class="tdet"><b>${esc(t.title)}</b>${t.due ? ` <span class="note">· due ${fmtDue(t)}</span>` : ""}
@@ -821,7 +828,7 @@ function detailHTML(r) {
   const units = []; V.forEach(v => { if (!isP1(v)) units.push(v); else if (!units.some(u => u.set && u.item === v.item)) units.push(setOf(r.key, v.item, V)); });   // Part 1: one card for each topic
   const FB = fbFor(st.tcls, r.name);
   const fbH = `<h3>💬 Feedback</h3>${FB.length ? FB.map(f => fbCard(f, true)).join("") : `<p class="note">No feedback yet.</p>`}<div class="inline"><button data-fbwrite="${esc(r.name)}" class="pri">✍️ Write feedback to ${esc(r.name.split(" ").pop())}</button></div>`;
-  return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${fbH}${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Listening")}${sec("Pronunciation")}${sec("Speaking")}${sec("Other")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
+  return `<section class="card" style="margin-top:14px" id="rdetail"><h2>${esc(r.name)}</h2>${fbH}${tasksH}<h3 style="margin-top:18px">All work</h3>${sec("Lessons")}${sec("Listening")}${wipHTML(r)}${sec("Pronunciation")}${sec("Speaking")}${sec("Other")}${L.length ? "" : `<p class="note">No exercises checked yet.</p>`}
    <h3 id="rrecs">🎙️ Recordings (${V.length})</h3><p class="note">Listen, check the AI feedback, and write your own feedback beside it. Speaking Part 1: all answers of a topic are together, with one feedback for the whole part. Your feedback goes to the student's home page.</p>${V.length ? units.map(v => recCard(r, v)).join("") : `<p class="note">No recordings yet.</p>`}</section>`;
 }
 document.addEventListener("click", async e => {

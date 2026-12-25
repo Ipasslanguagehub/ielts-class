@@ -95,7 +95,7 @@
       if(b = t('[data-ldhear]')){ const [from, to] = items[+b.dataset.ldhear].t; o.play(from, to, b); }
       else if(t('[data-ldcheck]')) check();
       else if(t('[data-ldkey]')){ st.key = st.seen = true; o.save(); marks(); showKey(); keyBox.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
-      else if(t('[data-ldagain]')){ o.stop(); st.v = items.map(() => ''); delete st.done; delete st.key; o.save(); draw(el, o); }
+      else if(t('[data-ldagain]')){ o.stop(); st.v = items.map(() => ''); delete st.done; delete st.key; st.again = 1; o.save(); draw(el, o); }
       else if(b = t('[data-ldsave]')){ const i = +b.dataset.ldsave, x = items[i];
         if(!has(i) && window.MyWords) MyWords.add([{word: x.p, vi: x.vi, note: x.say, example: '', topic: 'Listening dictation · ' + o.test}]); saved(); }
     };
