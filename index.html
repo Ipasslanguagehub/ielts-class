@@ -7,7 +7,7 @@
 <title>IELTS L19 · L20</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script src="eye.js" defer></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
 <div class="toast" id="toast" role="status"></div>
 <script>window.ROLL_SPEAK_CONFIG = {aiUrl: "https://ielts-l19-l20.dothithanhdung.workers.dev"};</script>
 <script src="accounts.js"></script>
-<script src="common.js"></script>
+<script src="common.js?v=2"></script>
 <script src="vocab-lessons.js"></script>
 <script>
 {
@@ -100,7 +100,7 @@ function render() {
   const d = st.data, me = d && d.students.find(s => key(full(s)) === key(student.name));
   if (!d) body += `<p class="status">${esc(st.err || "Loading…")}</p>`;
   else {
-    const tasks = [...d.tasks].sort((a, b) => (b.due || "").localeCompare(a.due || ""));
+    const tasks = d.tasks.filter(t => isFor(t, me && me.id)).sort((a, b) => (b.due || "").localeCompare(a.due || ""));
     // a task named after a lesson ("Lesson 22") opens it even without a link
     tasks.forEach(t => { if (!t.link) { const l = (window.VOCAB_LESSONS || []).find(x => x.unit && new RegExp("\\b" + x.unit + "\\b", "i").test(t.title)); if (l) t.link = "vocabulary.html#" + l.id } });
     const ok = t => me && d.done?.[t.id]?.[me.id];
