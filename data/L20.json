@@ -196,6 +196,33 @@
      "label": "Speaking Part 1 · Daily routine"
     }
    ]
+  },
+  {
+   "id": "my5vdir544vpy",
+   "title": "HW for 22.12.2026",
+   "due": "2026-12-29",
+   "dueTime": "19:00",
+   "note": "",
+   "created": "2026-12-27",
+   "items": [
+    {
+     "link": "listening.html#ket-1",
+     "label": "Listening KET Test 1"
+    },
+    {
+     "link": "listening.html#ket-1/vocab",
+     "label": "Listening vocabulary · KET Test 1"
+    },
+    {
+     "link": "pronunciation.html#sound/%C9%94%CB%90",
+     "label": "Pronunciation /ɔː/ (saw)"
+    },
+    {
+     "link": "speaking.html#p1/gifts",
+     "label": "Speaking Part 1 · Giving gifts"
+    }
+   ],
+   "link": "listening.html#ket-1"
   }
  ],
  "done": {}
