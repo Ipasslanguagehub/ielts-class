@@ -120,6 +120,11 @@
    "id": "mxyt39bxhxfox",
    "given": "Nguyễn Trường",
    "first": "Phúc"
+  },
+  {
+   "id": "my5w4bf2nusl0",
+   "given": "Trần Bảo",
+   "first": "Ngân"
   }
  ],
  "tasks": [
@@ -204,6 +209,7 @@
    "dueTime": "19:00",
    "note": "",
    "created": "2026-12-27",
+   "link": "listening.html#ket-1",
    "items": [
     {
      "link": "listening.html#ket-1",
@@ -221,8 +227,7 @@
      "link": "speaking.html#p1/gifts",
      "label": "Speaking Part 1 · Giving gifts"
     }
-   ],
-   "link": "listening.html#ket-1"
+   ]
   }
  ],
  "done": {}
